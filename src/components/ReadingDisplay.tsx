@@ -2,7 +2,9 @@ import { useState, useCallback, useEffect } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData } from '@/types/reading';
 import { simplifyText, highlightKeywords } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Volume2, VolumeX } from 'lucide-react';
+import { Button } from './ui/button';
+import { useSpeech } from '@/hooks/useSpeech';
 
 interface ReadingDisplayProps {
   chunks: TextChunk[];
@@ -11,6 +13,7 @@ interface ReadingDisplayProps {
 
 export function ReadingDisplay({ chunks, settings }: ReadingDisplayProps) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
+  const { isSpeaking, toggle, stop } = useSpeech();
 
   const handleMouseUp = useCallback(() => {
     const selectedText = window.getSelection()?.toString().trim();
@@ -40,6 +43,11 @@ export function ReadingDisplay({ chunks, settings }: ReadingDisplayProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [handleClickOutside]);
 
+  // Stop speech when chunks change
+  useEffect(() => {
+    stop();
+  }, [chunks, stop]);
+
   const getDisplayContent = (chunk: TextChunk) => {
     let content = settings.isSimplified 
       ? (chunk.simplifiedContent || simplifyText(chunk.content))
@@ -52,15 +60,23 @@ export function ReadingDisplay({ chunks, settings }: ReadingDisplayProps) {
     return content;
   };
 
+  const getPlainText = () => {
+    return chunks.map(chunk => 
+      settings.isSimplified 
+        ? (chunk.simplifiedContent || simplifyText(chunk.content))
+        : chunk.content
+    ).join(' ');
+  };
+
   if (chunks.length === 0) {
     return (
       <div className="h-full flex flex-col">
         <div className="mb-4">
-          <h2 className="text-lg font-semibold font-display">Reading View</h2>
+          <h2 className="text-lg font-semibold">Reading View</h2>
           <p className="text-sm text-muted-foreground">Select any text for translation, definitions, or simplified explanations</p>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-muted-foreground/60 font-reading">Enter text on the left to begin reading</p>
+          <p className="text-muted-foreground/60">Enter text on the left to begin reading</p>
         </div>
       </div>
     );
@@ -68,13 +84,33 @@ export function ReadingDisplay({ chunks, settings }: ReadingDisplayProps) {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold font-display">Reading View</h2>
-        <p className="text-sm text-muted-foreground">Select any text for translation, definitions, or simplified explanations</p>
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h2 className="text-lg font-semibold">Reading View</h2>
+          <p className="text-sm text-muted-foreground">Select any text for translation, definitions, or simplified explanations</p>
+        </div>
+        <Button
+          variant={isSpeaking ? "default" : "outline"}
+          size="sm"
+          onClick={() => toggle(getPlainText())}
+          className="shrink-0"
+        >
+          {isSpeaking ? (
+            <>
+              <VolumeX className="w-4 h-4 mr-2" />
+              Stop
+            </>
+          ) : (
+            <>
+              <Volume2 className="w-4 h-4 mr-2" />
+              Listen
+            </>
+          )}
+        </Button>
       </div>
 
       <div 
-        className="flex-1 overflow-y-auto pr-2 font-reading"
+        className="flex-1 overflow-y-auto pr-2"
         onMouseUp={handleMouseUp}
         style={{
           fontSize: `${settings.fontSize}px`,

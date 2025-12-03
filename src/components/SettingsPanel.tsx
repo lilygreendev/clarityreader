@@ -26,8 +26,8 @@ const themes = [
 
 export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps) {
   return (
-    <div className="space-y-5">
-      <h2 className="text-lg font-semibold font-display">Reading Settings</h2>
+    <div className="space-y-4">
+      <h2 className="text-lg font-semibold">Reading Settings</h2>
 
       {/* Theme Selection */}
       <div className="space-y-2">
@@ -39,9 +39,9 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
               variant={settings.theme === value ? 'default' : 'outline'}
               size="sm"
               onClick={() => onUpdateSetting('theme', value)}
-              className="flex-1 h-9"
+              className="flex-1 h-8 text-xs"
             >
-              <Icon className="w-4 h-4 mr-1.5" />
+              <Icon className="w-3.5 h-3.5 mr-1" />
               {label}
             </Button>
           ))}
@@ -49,13 +49,13 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
       </div>
 
       {/* Font Size */}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-sm text-muted-foreground flex items-center gap-2">
-            <Type className="w-4 h-4" />
+          <label className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <Type className="w-3.5 h-3.5" />
             Font Size
           </label>
-          <span className="text-sm font-medium tabular-nums">{settings.fontSize}px</span>
+          <span className="text-xs font-medium tabular-nums">{settings.fontSize}px</span>
         </div>
         <Slider
           value={[settings.fontSize]}
@@ -67,13 +67,13 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
       </div>
 
       {/* Line Spacing */}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-sm text-muted-foreground flex items-center gap-2">
-            <MoveVertical className="w-4 h-4" />
+          <label className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <MoveVertical className="w-3.5 h-3.5" />
             Line Spacing
           </label>
-          <span className="text-sm font-medium tabular-nums">{settings.lineHeight.toFixed(1)}</span>
+          <span className="text-xs font-medium tabular-nums">{settings.lineHeight.toFixed(1)}</span>
         </div>
         <Slider
           value={[settings.lineHeight * 10]}
@@ -85,13 +85,13 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
       </div>
 
       {/* Letter Spacing */}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-sm text-muted-foreground flex items-center gap-2">
-            <ArrowLeftRight className="w-4 h-4" />
+          <label className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <ArrowLeftRight className="w-3.5 h-3.5" />
             Letter Spacing
           </label>
-          <span className="text-sm font-medium tabular-nums">{settings.letterSpacing.toFixed(2)}em</span>
+          <span className="text-xs font-medium tabular-nums">{settings.letterSpacing.toFixed(2)}em</span>
         </div>
         <Slider
           value={[settings.letterSpacing * 100]}
@@ -103,9 +103,9 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
       </div>
 
       {/* Simplify Toggle */}
-      <div className="flex items-center justify-between py-3 px-3 bg-muted/50 rounded-xl">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center">
+      <div className="flex items-center justify-between py-2.5 px-3 bg-muted/50 rounded-lg">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center">
             <Sparkles className="w-4 h-4 text-primary" />
           </div>
           <div>

@@ -50,11 +50,11 @@ const Index = () => {
         {/* Settings Sidebar */}
         <aside 
           className={cn(
-            "bg-card border-r border-border transition-all duration-300 ease-in-out overflow-hidden",
-            showSettings ? "w-72" : "w-0"
+            "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
+            showSettings ? "w-64" : "w-0 overflow-hidden"
           )}
         >
-          <div className="w-72 h-full flex flex-col p-4 overflow-y-auto">
+          <div className="w-64 h-full p-4 flex flex-col">
             <SettingsPanel
               settings={settings}
               onUpdateSetting={updateSetting}
