@@ -1,4 +1,5 @@
-import { ReadingSettings } from '@/types/reading';
+import { memo } from 'react';
+import { ReadingSettings, FONT_OPTIONS, VOICE_OPTIONS } from '@/types/reading';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
@@ -9,8 +10,16 @@ import {
   Highlighter,
   Type,
   AlignJustify,
-  LetterText
+  LetterText,
+  Volume2
 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface SettingsPanelProps {
   settings: ReadingSettings;
@@ -24,7 +33,7 @@ const themes = [
   { value: 'high-contrast' as const, icon: Contrast, label: 'High' },
 ];
 
-export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps) {
+export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps) {
   return (
     <div className="space-y-4">
       <h2 className="text-base font-semibold">Reading Settings</h2>
@@ -48,13 +57,50 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
         </div>
       </div>
 
+      {/* Font Family */}
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-1.5">
+          <Type className="w-3.5 h-3.5 text-muted-foreground" />
+          <label className="text-xs text-muted-foreground">Font</label>
+        </div>
+        <Select value={settings.fontFamily} onValueChange={(v) => onUpdateSetting('fontFamily', v)}>
+          <SelectTrigger className="h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FONT_OPTIONS.map((font) => (
+              <SelectItem key={font.value} value={font.value} className="text-xs">
+                {font.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Voice Selection */}
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-1.5">
+          <Volume2 className="w-3.5 h-3.5 text-muted-foreground" />
+          <label className="text-xs text-muted-foreground">Reading Voice</label>
+        </div>
+        <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
+          <SelectTrigger className="h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {VOICE_OPTIONS.map((voice) => (
+              <SelectItem key={voice.id} value={voice.id} className="text-xs">
+                {voice.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       {/* Font Size */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Type className="w-3.5 h-3.5 text-muted-foreground" />
-            <label className="text-xs text-muted-foreground">Font Size</label>
-          </div>
+          <label className="text-xs text-muted-foreground">Font Size</label>
           <span className="text-xs font-medium tabular-nums">{settings.fontSize}px</span>
         </div>
         <Slider
@@ -123,4 +169,4 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
       </div>
     </div>
   );
-}
+});

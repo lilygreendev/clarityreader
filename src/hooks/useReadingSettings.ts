@@ -9,6 +9,8 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   theme: 'light',
   isSimplified: false,
   highlightKeywords: true,
+  fontFamily: 'Lexend',
+  voiceId: 'default',
 };
 
 const STORAGE_KEY = 'clearread-settings';
@@ -41,7 +43,8 @@ export function useReadingSettings() {
     
     root.style.setProperty('--letter-spacing', `${settings.letterSpacing}em`);
     root.style.setProperty('--line-height', `${settings.lineHeight}`);
-  }, [settings.theme, settings.letterSpacing, settings.lineHeight]);
+    root.style.setProperty('--font-family', settings.fontFamily);
+  }, [settings.theme, settings.letterSpacing, settings.lineHeight, settings.fontFamily]);
 
   const updateSetting = useCallback(<K extends keyof ReadingSettings>(
     key: K,
