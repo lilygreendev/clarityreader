@@ -99,11 +99,18 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: var(--font-family), 'Lexend', sans-serif;
+    font-family: var(--font-family, 'Lexend'), sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
+
+  /* Apply font family dynamically */
+  [data-font="Lexend"] { font-family: 'Lexend', sans-serif !important; }
+  [data-font="OpenDyslexic"] { font-family: 'OpenDyslexic', sans-serif !important; }
+  [data-font="Atkinson Hyperlegible"] { font-family: 'Atkinson Hyperlegible', sans-serif !important; }
+  [data-font="Comic Neue"] { font-family: 'Comic Neue', cursive !important; }
+  [data-font="Verdana"] { font-family: Verdana, Geneva, sans-serif !important; }
   
   /* Reading chunks */
   .reading-chunk {

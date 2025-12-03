@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { FileText, Trash2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { FileText, Trash2, Link, Loader2 } from 'lucide-react';
 import { FileUpload } from './FileUpload';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface TextInputProps {
   onSubmit: (text: string) => void;
@@ -19,8 +22,15 @@ Dense paragraphs and complex sentence structures can significantly impede compre
 
 Accessible reading technology aims to transform text presentation. By highlighting key terms and offering instant definitions, we make content more approachable.`;
 
-export function TextInput({ onSubmit, onClear, hasContent, initialText }: TextInputProps) {
+export const TextInput = memo(function TextInput({ 
+  onSubmit, 
+  onClear, 
+  hasContent, 
+  initialText 
+}: TextInputProps) {
   const [text, setText] = useState(initialText || '');
+  const [url, setUrl] = useState('');
+  const [isLoadingUrl, setIsLoadingUrl] = useState(false);
 
   useEffect(() => {
     if (initialText) {
@@ -44,11 +54,44 @@ export function TextInput({ onSubmit, onClear, hasContent, initialText }: TextIn
 
   const handleClear = () => {
     setText('');
+    setUrl('');
     onClear();
   };
 
   const handleFileExtracted = (extractedText: string) => {
     setText(extractedText);
+  };
+
+  const handleUrlExtract = async () => {
+    if (!url.trim()) return;
+    
+    // Basic URL validation
+    let finalUrl = url.trim();
+    if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
+      finalUrl = 'https://' + finalUrl;
+    }
+    
+    setIsLoadingUrl(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('extract-url', {
+        body: { url: finalUrl }
+      });
+
+      if (error) throw error;
+      
+      if (data.text) {
+        setText(data.text);
+        setUrl('');
+        toast.success('Content extracted successfully');
+      } else {
+        throw new Error('No content extracted');
+      }
+    } catch (err) {
+      console.error('URL extraction error:', err);
+      toast.error('Failed to extract content from URL');
+    } finally {
+      setIsLoadingUrl(false);
+    }
   };
 
   return (
@@ -79,6 +122,33 @@ export function TextInput({ onSubmit, onClear, hasContent, initialText }: TextIn
         </div>
       </div>
 
+      {/* URL Input */}
+      <div className="flex gap-1.5">
+        <div className="relative flex-1">
+          <Link className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+          <Input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="Paste article URL..."
+            className="h-8 text-xs pl-7"
+            onKeyDown={(e) => e.key === 'Enter' && handleUrlExtract()}
+          />
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={handleUrlExtract}
+          disabled={isLoadingUrl || !url.trim()}
+          className="h-8 px-2 text-xs"
+        >
+          {isLoadingUrl ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            'Import'
+          )}
+        </Button>
+      </div>
+
       <FileUpload onTextExtracted={handleFileExtracted} />
       
       <Textarea
@@ -89,4 +159,4 @@ export function TextInput({ onSubmit, onClear, hasContent, initialText }: TextIn
       />
     </div>
   );
-}
+});
