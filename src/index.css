@@ -2,87 +2,90 @@
 @tailwind components;
 @tailwind utilities;
 
-/* OpenDyslexic-like readable font + Lexend for body */
+/* Lexend - highly readable, dyslexia-friendly font */
 @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
 
 @layer base {
   :root {
-    /* Warm cream background - easier on eyes for dyslexic readers */
-    --background: 40 35% 95%;
+    /* Warm cream background - easier on eyes */
+    --background: 40 30% 96%;
     --foreground: 30 20% 20%;
     
-    --card: 40 30% 98%;
+    --card: 40 25% 99%;
     --card-foreground: 30 20% 20%;
     
     --popover: 40 30% 99%;
     --popover-foreground: 30 20% 20%;
     
-    --primary: 25 85% 50%;
+    --primary: 25 80% 55%;
     --primary-foreground: 0 0% 100%;
     
-    --secondary: 40 25% 90%;
+    --secondary: 40 20% 92%;
     --secondary-foreground: 30 20% 25%;
     
-    --muted: 40 20% 88%;
-    --muted-foreground: 30 15% 40%;
+    --muted: 40 15% 90%;
+    --muted-foreground: 30 12% 45%;
     
-    --accent: 200 65% 50%;
+    --accent: 210 65% 55%;
     --accent-foreground: 0 0% 100%;
     
     --destructive: 0 60% 50%;
     --destructive-foreground: 0 0% 100%;
     
-    --border: 40 20% 85%;
-    --input: 40 20% 88%;
-    --ring: 25 85% 50%;
+    --border: 40 15% 88%;
+    --input: 40 15% 90%;
+    --ring: 25 80% 55%;
     
     --radius: 0.625rem;
     
-    /* Dyslexia-friendly highlight colors - soft, not harsh */
-    --highlight-keyword: 210 70% 85%;
-    --highlight-complex: 35 80% 82%;
+    /* Highlight colors */
+    --highlight-keyword: 25 75% 75%;
+    --highlight-sentence: 210 60% 85%;
+    --highlight-complex: 35 70% 85%;
   }
 
   .theme-dark {
     --background: 220 18% 12%;
-    --foreground: 40 20% 90%;
+    --foreground: 40 20% 92%;
     --card: 220 16% 16%;
-    --card-foreground: 40 20% 90%;
+    --card-foreground: 40 20% 92%;
     --popover: 220 16% 18%;
-    --popover-foreground: 40 20% 90%;
-    --primary: 30 80% 55%;
+    --popover-foreground: 40 20% 92%;
+    --primary: 30 75% 55%;
     --primary-foreground: 220 18% 12%;
     --secondary: 220 14% 22%;
-    --secondary-foreground: 40 20% 85%;
+    --secondary-foreground: 40 20% 88%;
     --muted: 220 14% 24%;
-    --muted-foreground: 40 15% 55%;
-    --accent: 200 65% 55%;
+    --muted-foreground: 40 12% 58%;
+    --accent: 200 60% 55%;
     --border: 220 14% 26%;
     --input: 220 14% 22%;
-    --ring: 30 80% 55%;
-    --highlight-keyword: 210 45% 28%;
-    --highlight-complex: 35 55% 28%;
+    --ring: 30 75% 55%;
+    --highlight-keyword: 30 50% 35%;
+    --highlight-sentence: 210 40% 30%;
+    --highlight-complex: 35 45% 32%;
   }
 
   .theme-high-contrast {
-    --background: 60 10% 8%;
-    --foreground: 55 100% 92%;
-    --card: 60 8% 12%;
-    --card-foreground: 55 100% 92%;
-    --popover: 60 8% 14%;
-    --popover-foreground: 55 100% 92%;
+    --background: 60 8% 8%;
+    --foreground: 55 100% 94%;
+    --card: 60 6% 12%;
+    --card-foreground: 55 100% 94%;
+    --popover: 60 6% 14%;
+    --popover-foreground: 55 100% 94%;
     --primary: 50 100% 50%;
-    --primary-foreground: 60 10% 8%;
-    --secondary: 60 8% 18%;
-    --secondary-foreground: 55 100% 92%;
-    --muted: 60 8% 20%;
-    --muted-foreground: 55 60% 65%;
+    --primary-foreground: 60 8% 8%;
+    --secondary: 60 6% 18%;
+    --secondary-foreground: 55 100% 94%;
+    --muted: 60 6% 20%;
+    --muted-foreground: 55 50% 68%;
     --accent: 175 100% 45%;
-    --border: 55 50% 28%;
-    --input: 60 8% 18%;
+    --border: 55 40% 28%;
+    --input: 60 6% 18%;
     --ring: 50 100% 50%;
-    --highlight-keyword: 175 70% 32%;
-    --highlight-complex: 45 80% 38%;
+    --highlight-keyword: 50 70% 40%;
+    --highlight-sentence: 175 60% 28%;
+    --highlight-complex: 45 70% 38%;
   }
 }
 
@@ -94,17 +97,15 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Lexend', sans-serif;
-    /* Smoother text rendering for dyslexia */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   
-  /* Reading chunks with generous spacing */
+  /* Reading chunks */
   .reading-chunk {
-    margin-bottom: 1rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid hsl(var(--border) / 0.3);
+    padding: 0.75rem 0;
+    border-bottom: 1px solid hsl(var(--border) / 0.4);
   }
   
   .reading-chunk:last-child {
@@ -115,23 +116,37 @@
     padding: 0.75rem;
     margin: 0.5rem 0;
     border-radius: 0.5rem;
-    background: hsl(var(--highlight-complex) / 0.15);
+    background: hsl(var(--highlight-complex) / 0.2);
     border-left: 3px solid hsl(var(--highlight-complex));
     border-bottom: none;
   }
+
+  .reading-chunk.simplified {
+    padding: 0.75rem;
+    margin: 0.5rem 0;
+    border-radius: 0.5rem;
+    background: hsl(var(--primary) / 0.08);
+    border-left: 3px solid hsl(var(--primary));
+    border-bottom: none;
+  }
   
-  /* Soft keyword highlight */
+  /* Keyword highlight - orange/warm */
   .keyword-highlight {
     background: hsl(var(--highlight-keyword));
-    padding: 0.1em 0.3em;
+    padding: 0.1em 0.35em;
     border-radius: 0.25rem;
-    font-weight: 600;
+    font-weight: 500;
+  }
+
+  /* Selection highlight - blue */
+  ::selection {
+    background: hsl(var(--highlight-sentence));
   }
   
   @keyframes popup-enter {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.95);
+      transform: translateY(8px) scale(0.96);
     }
     to {
       opacity: 1;
@@ -148,7 +163,7 @@
     outline-offset: 2px;
   }
   
-  /* Wider, easier to grab scrollbar */
+  /* Scrollbar */
   ::-webkit-scrollbar {
     width: 8px;
   }
@@ -159,11 +174,11 @@
   }
   
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.25);
+    background: hsl(var(--muted-foreground) / 0.2);
     border-radius: 4px;
   }
   
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.4);
+    background: hsl(var(--muted-foreground) / 0.35);
   }
 }

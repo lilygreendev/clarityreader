@@ -2,12 +2,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { ReadingSettings } from '@/types/reading';
 
 const DEFAULT_SETTINGS: ReadingSettings = {
-  fontSize: 20,
-  letterSpacing: 0.08,
-  lineHeight: 2.2,
-  wordSpacing: 0.2,
+  fontSize: 18,
+  letterSpacing: 0.05,
+  lineHeight: 2.0,
+  wordSpacing: 0.15,
   theme: 'light',
   isSimplified: false,
+  highlightKeywords: true,
 };
 
 const STORAGE_KEY = 'clearread-settings';

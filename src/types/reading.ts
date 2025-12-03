@@ -13,6 +13,14 @@ export interface ReadingSettings {
   wordSpacing: number;
   theme: 'light' | 'dark' | 'high-contrast';
   isSimplified: boolean;
+  highlightKeywords: boolean;
+}
+
+export interface SavedWord {
+  id: string;
+  word: string;
+  definition: string;
+  createdAt: number;
 }
 
 export interface SelectionPopupData {
