@@ -14,6 +14,8 @@ export interface ReadingSettings {
   theme: 'light' | 'dark' | 'high-contrast';
   isSimplified: boolean;
   highlightKeywords: boolean;
+  fontFamily: string;
+  voiceId: string;
 }
 
 export interface SavedWord {
@@ -22,6 +24,23 @@ export interface SavedWord {
   definition: string;
   createdAt: number;
 }
+
+export const FONT_OPTIONS = [
+  { value: 'Lexend', label: 'Lexend (Default)' },
+  { value: 'OpenDyslexic', label: 'OpenDyslexic' },
+  { value: 'Atkinson Hyperlegible', label: 'Atkinson Hyperlegible' },
+  { value: 'Comic Neue', label: 'Comic Neue' },
+  { value: 'Verdana', label: 'Verdana' },
+];
+
+export const VOICE_OPTIONS = [
+  { id: 'default', name: 'Default Voice' },
+  { id: 'Google UK English Female', name: 'UK Female' },
+  { id: 'Google UK English Male', name: 'UK Male' },
+  { id: 'Google US English', name: 'US English' },
+  { id: 'Microsoft Zira', name: 'Zira (Clear)' },
+  { id: 'Microsoft David', name: 'David (Calm)' },
+];
 
 export interface SelectionPopupData {
   text: string;

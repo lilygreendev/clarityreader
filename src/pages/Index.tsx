@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Header } from '@/components/Header';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { SettingsPanel } from '@/components/SettingsPanel';
@@ -9,6 +9,7 @@ import { SessionManager } from '@/components/SessionManager';
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
+import { useBookmarks } from '@/hooks/useBookmarks';
 import { chunkText } from '@/utils/textProcessor';
 import { TextChunk } from '@/types/reading';
 import { cn } from '@/lib/utils';
@@ -29,10 +30,14 @@ const Index = () => {
     createSession, 
     loadSession, 
     deleteSession,
-    addBookmark,
-    updateProgress 
   } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
+  const { bookmarks, addBookmark, isBookmarked } = useBookmarks();
+
+  // Memoize bookmarked chunk IDs for performance
+  const bookmarkedChunkIds = useMemo(() => {
+    return bookmarks.map(b => b.chunkId);
+  }, [bookmarks]);
 
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
@@ -52,22 +57,26 @@ const Index = () => {
     setChunks(processedChunks);
   }, []);
 
-  const handleClear = () => {
+  const handleClear = useCallback(() => {
     setChunks([]);
     setCurrentText('');
-  };
+  }, []);
 
-  const handleLoadSession = (id: string) => {
+  const handleLoadSession = useCallback((id: string) => {
     const session = loadSession(id);
     if (session) {
       setCurrentText(session.text);
       setChunks(chunkText(session.text));
     }
-  };
+  }, [loadSession]);
 
-  const handleSaveSession = (name: string, text: string) => {
+  const handleSaveSession = useCallback((name: string, text: string) => {
     createSession(name, text);
-  };
+  }, [createSession]);
+
+  const handleToggleBookmark = useCallback((chunkId: string, text: string) => {
+    addBookmark(chunkId, text);
+  }, [addBookmark]);
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
@@ -161,9 +170,8 @@ const Index = () => {
             <ReadingDisplay
               chunks={chunks}
               settings={settings}
-              bookmarks={currentSession?.bookmarks}
-              onAddBookmark={addBookmark}
-              onProgressChange={updateProgress}
+              bookmarks={bookmarkedChunkIds}
+              onToggleBookmark={handleToggleBookmark}
             />
           </div>
         </section>
