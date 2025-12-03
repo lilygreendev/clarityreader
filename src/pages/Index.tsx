@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Header } from '@/components/Header';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { SettingsPanel } from '@/components/SettingsPanel';
@@ -29,10 +29,10 @@ const Index = () => {
     localStorage.setItem(ONBOARDING_KEY, 'true');
   };
 
-  const handleTextSubmit = (text: string) => {
+  const handleTextSubmit = useCallback((text: string) => {
     const processedChunks = chunkText(text);
     setChunks(processedChunks);
-  };
+  }, []);
 
   const handleClear = () => {
     setChunks([]);
@@ -50,17 +50,17 @@ const Index = () => {
         {/* Settings Sidebar */}
         <aside 
           className={cn(
-            "bg-card border-r border-border transition-all duration-300 ease-in-out overflow-hidden flex flex-col",
-            showSettings ? "w-80" : "w-0"
+            "bg-card border-r border-border transition-all duration-300 ease-in-out overflow-hidden",
+            showSettings ? "w-72" : "w-0"
           )}
         >
-          <div className="flex-1 p-5 overflow-hidden flex flex-col min-w-80">
+          <div className="w-72 h-full flex flex-col p-4 overflow-y-auto">
             <SettingsPanel
               settings={settings}
               onUpdateSetting={updateSetting}
               onReset={resetSettings}
             />
-            <div className="border-t border-border mt-5 pt-5">
+            <div className="border-t border-border mt-4 pt-4">
               <TextInput
                 onSubmit={handleTextSubmit}
                 onClear={handleClear}
@@ -71,8 +71,8 @@ const Index = () => {
         </aside>
 
         {/* Reading View */}
-        <section className="flex-1 p-6 overflow-hidden">
-          <div className="h-full bg-card rounded-2xl border border-border p-6">
+        <section className="flex-1 p-4 overflow-hidden">
+          <div className="h-full bg-card rounded-2xl border border-border p-5 overflow-hidden">
             <ReadingDisplay
               chunks={chunks}
               settings={settings}

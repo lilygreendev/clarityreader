@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { FileText, Trash2, ArrowRight } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
 
 interface TextInputProps {
   onSubmit: (text: string) => void;
@@ -18,41 +18,48 @@ Accessible reading technology aims to transform text presentation. By chunking i
 export function TextInput({ onSubmit, onClear, hasContent }: TextInputProps) {
   const [text, setText] = useState('');
 
-  const handleSubmit = () => {
-    if (text.trim()) {
+  // Auto-submit when text changes (with debounce)
+  useEffect(() => {
+    if (!text.trim()) return;
+    
+    const timer = setTimeout(() => {
       onSubmit(text);
-    }
-  };
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [text, onSubmit]);
 
   const handleSampleText = () => {
     setText(SAMPLE_TEXT);
   };
 
+  const handleClear = () => {
+    setText('');
+    onClear();
+  };
+
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold font-display">Input Text</h2>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="font-semibold font-display">Input Text</h3>
         <div className="flex gap-1">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleSampleText}
-            className="text-muted-foreground h-8 px-2"
+            className="h-7 px-2 text-xs"
           >
-            <FileText className="w-4 h-4 mr-1" />
+            <FileText className="w-3 h-3 mr-1" />
             Sample
           </Button>
           {hasContent && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => {
-                setText('');
-                onClear();
-              }}
-              className="text-destructive hover:text-destructive h-8 px-2"
+              onClick={handleClear}
+              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
             >
-              <Trash2 className="w-4 h-4 mr-1" />
+              <Trash2 className="w-3 h-3 mr-1" />
               Clear
             </Button>
           )}
@@ -63,18 +70,8 @@ export function TextInput({ onSubmit, onClear, hasContent }: TextInputProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Paste or type any text here to make it easier to read..."
-        className="flex-1 resize-none font-reading text-base leading-relaxed min-h-[200px]"
+        className="resize-none font-reading text-sm leading-relaxed h-32"
       />
-      
-      <Button
-        onClick={handleSubmit}
-        disabled={!text.trim()}
-        className="w-full mt-4"
-        size="lg"
-      >
-        Process Text
-        <ArrowRight className="w-4 h-4 ml-2" />
-      </Button>
     </div>
   );
 }
