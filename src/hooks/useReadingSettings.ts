@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   focusMode: false,
   lastTranslateLang: 'es',
   highlightColor: 'orange',
+  bionicReading: false,
 };
 
 const STORAGE_KEY = 'clearread-settings';

@@ -7,16 +7,19 @@ import { TextInput } from '@/components/TextInput';
 import { ReadingDisplay, ReadingDisplayRef } from '@/components/ReadingDisplay';
 import { SessionManager } from '@/components/SessionManager';
 import { FlashcardMode } from '@/components/FlashcardMode';
+import { ReadingStatsPanel } from '@/components/ReadingStatsPanel';
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
 import { useBookmarks } from '@/hooks/useBookmarks';
 import { useAnnotations } from '@/hooks/useAnnotations';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useReadingStats } from '@/hooks/useReadingStats';
+import { useHighlights } from '@/hooks/useHighlights';
 import { chunkText } from '@/utils/textProcessor';
 import { TextChunk } from '@/types/reading';
 import { cn } from '@/lib/utils';
-import { Settings, Book, FileText } from 'lucide-react';
+import { Settings, Book, FileText, TrendingUp } from 'lucide-react';
 
 const ONBOARDING_KEY = 'clearread-onboarding-shown';
 
@@ -24,7 +27,7 @@ const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showFlashcards, setShowFlashcards] = useState(false);
-  const [activeTab, setActiveTab] = useState<'input' | 'settings' | 'dictionary'>('input');
+  const [activeTab, setActiveTab] = useState<'input' | 'settings' | 'dictionary' | 'stats'>('input');
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState('');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
@@ -38,12 +41,19 @@ const Index = () => {
   const { savedWords, addWord, removeWord } = useDictionary();
   const { bookmarks, addBookmark, isBookmarked } = useBookmarks();
   const { annotations, addAnnotation, removeAnnotation } = useAnnotations();
+  const { stats, startSession, endSession, recordWordsRead, recordWordAdded, resetStats } = useReadingStats();
+  const { highlights, toggleHighlight, isHighlighted } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
 
   // Memoize bookmarked chunk IDs for performance
   const bookmarkedChunkIds = useMemo(() => {
     return bookmarks.map(b => b.chunkId);
   }, [bookmarks]);
+
+  // Memoize highlight texts
+  const highlightTexts = useMemo(() => {
+    return highlights.map(h => h.text);
+  }, [highlights]);
 
   // Keyboard shortcuts
   useKeyboardShortcuts({
@@ -60,6 +70,20 @@ const Index = () => {
       setShowOnboarding(true);
     }
   }, []);
+
+  // Track reading session
+  useEffect(() => {
+    if (chunks.length > 0) {
+      startSession();
+      const wordCount = chunks.reduce((acc, chunk) => acc + chunk.content.split(/\s+/).length, 0);
+      recordWordsRead(wordCount);
+    }
+    return () => {
+      if (chunks.length > 0) {
+        endSession();
+      }
+    };
+  }, [chunks.length]);
 
   const handleCloseOnboarding = () => {
     setShowOnboarding(false);
@@ -93,6 +117,11 @@ const Index = () => {
     addBookmark(chunkId, text);
   }, [addBookmark]);
 
+  const handleAddWord = useCallback((word: string, definition: string) => {
+    addWord(word, definition);
+    recordWordAdded();
+  }, [addWord, recordWordAdded]);
+
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       <Header 
@@ -115,38 +144,50 @@ const Index = () => {
               <button
                 onClick={() => setActiveTab('input')}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
                   activeTab === 'input' 
                     ? "text-primary border-b-2 border-primary bg-primary/5" 
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText className="w-3 h-3" />
                 Input
               </button>
               <button
                 onClick={() => setActiveTab('settings')}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
                   activeTab === 'settings' 
                     ? "text-primary border-b-2 border-primary bg-primary/5" 
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Settings className="w-3.5 h-3.5" />
+                <Settings className="w-3 h-3" />
                 Settings
               </button>
               <button
                 onClick={() => setActiveTab('dictionary')}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
                   activeTab === 'dictionary' 
                     ? "text-primary border-b-2 border-primary bg-primary/5" 
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Book className="w-3.5 h-3.5" />
+                <Book className="w-3 h-3" />
                 Dictionary
+              </button>
+              <button
+                onClick={() => setActiveTab('stats')}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
+                  activeTab === 'stats' 
+                    ? "text-primary border-b-2 border-primary bg-primary/5" 
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <TrendingUp className="w-3 h-3" />
+                Stats
               </button>
             </div>
 
@@ -178,12 +219,17 @@ const Index = () => {
                   onUpdateSetting={updateSetting}
                   onReset={resetSettings}
                 />
-              ) : (
+              ) : activeTab === 'dictionary' ? (
                 <DictionaryPanel
                   savedWords={savedWords}
-                  onAddWord={addWord}
+                  onAddWord={handleAddWord}
                   onRemoveWord={removeWord}
                   onOpenFlashcards={() => setShowFlashcards(true)}
+                />
+              ) : (
+                <ReadingStatsPanel
+                  stats={stats}
+                  onReset={resetStats}
                 />
               )}
             </div>
@@ -203,6 +249,9 @@ const Index = () => {
               onAddAnnotation={addAnnotation}
               onRemoveAnnotation={removeAnnotation}
               onUpdateSetting={updateSetting}
+              userHighlights={highlightTexts}
+              onToggleHighlight={toggleHighlight}
+              isHighlighted={isHighlighted}
             />
           </div>
         </section>

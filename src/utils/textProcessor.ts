@@ -145,3 +145,37 @@ export function highlightKeywords(text: string, keywords: string[]): string {
   
   return highlighted;
 }
+
+export function applyBionicReading(text: string): string {
+  // Split by HTML tags to preserve them
+  const parts = text.split(/(<[^>]+>)/);
+  
+  return parts.map(part => {
+    // If it's an HTML tag, leave it as is
+    if (part.startsWith('<')) return part;
+    
+    // Process words
+    return part.replace(/\b([a-zA-Z]+)\b/g, (word) => {
+      if (word.length <= 1) return word;
+      
+      const boldLength = Math.ceil(word.length / 2);
+      const boldPart = word.slice(0, boldLength);
+      const normalPart = word.slice(boldLength);
+      
+      return `<strong class="bionic-bold">${boldPart}</strong>${normalPart}`;
+    });
+  }).join('');
+}
+
+export function applyUserHighlights(text: string, highlights: string[]): string {
+  let result = text;
+  
+  for (const highlight of highlights) {
+    // Escape special regex characters
+    const escaped = highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`\\b(${escaped})\\b`, 'gi');
+    result = result.replace(regex, '<mark class="user-highlight">$1</mark>');
+  }
+  
+  return result;
+}

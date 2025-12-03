@@ -19,6 +19,7 @@ export interface ReadingSettings {
   focusMode: boolean;
   lastTranslateLang: string;
   highlightColor: string;
+  bionicReading: boolean;
 }
 
 export interface Annotation {
