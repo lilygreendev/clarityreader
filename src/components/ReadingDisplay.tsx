@@ -118,8 +118,47 @@ const ChunkItem = memo(function ChunkItem({
   };
   const displayContent = useMemo(() => {
     let content = translatedContent || simplifiedContent || chunk.content;
+    const originalContent = chunk.content;
     
-    // Apply user highlights first
+    // Apply TTS word highlighting first on the base content
+    if (currentWordIndex >= 0) {
+      const words = originalContent.split(/\s+/).filter(w => w.length > 0);
+      const chunkWordCount = words.length;
+      const localIndex = currentWordIndex - globalWordOffset;
+      
+      if (localIndex >= 0 && localIndex < chunkWordCount) {
+        const targetWord = words[localIndex];
+        // Find and highlight the specific word by position
+        let wordCount = 0;
+        let result = '';
+        let i = 0;
+        
+        while (i < content.length) {
+          // Check if we're at a word character
+          if (/\w/.test(content[i])) {
+            // Find the full word
+            let wordStart = i;
+            while (i < content.length && /\w/.test(content[i])) {
+              i++;
+            }
+            const word = content.slice(wordStart, i);
+            
+            if (wordCount === localIndex) {
+              result += `<span class="tts-highlight">${word}</span>`;
+            } else {
+              result += word;
+            }
+            wordCount++;
+          } else {
+            result += content[i];
+            i++;
+          }
+        }
+        content = result;
+      }
+    }
+    
+    // Apply user highlights
     if (userHighlights && userHighlights.length > 0) {
       content = applyUserHighlights(content, userHighlights);
     }
@@ -132,23 +171,6 @@ const ChunkItem = memo(function ChunkItem({
     // Apply bionic reading last
     if (settings.bionicReading) {
       content = applyBionicReading(content);
-    }
-    
-    // Apply TTS word highlighting
-    if (currentWordIndex >= 0) {
-      const words = chunk.content.split(/\s+/).filter(w => w.length > 0);
-      const chunkWordCount = words.length;
-      const localIndex = currentWordIndex - globalWordOffset;
-      
-      if (localIndex >= 0 && localIndex < chunkWordCount) {
-        // Simple word highlight - find and wrap the current word
-        let wordIdx = 0;
-        content = content.replace(/\b(\w+)\b/g, (match) => {
-          const isTarget = wordIdx === localIndex;
-          wordIdx++;
-          return isTarget ? `<span class="tts-highlight">${match}</span>` : match;
-        });
-      }
     }
     
     return content;
