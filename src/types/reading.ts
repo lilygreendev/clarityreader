@@ -11,7 +11,7 @@ export interface ReadingSettings {
   letterSpacing: number;
   lineHeight: number;
   wordSpacing: number;
-  theme: 'warm' | 'light' | 'dark' | 'high-contrast';
+  theme: 'light' | 'dark' | 'high-contrast';
   isSimplified: boolean;
 }
 
@@ -19,9 +19,23 @@ export interface SelectionPopupData {
   text: string;
   x: number;
   y: number;
-  translation?: string;
-  definition?: string;
-  simplified?: string;
+}
+
+export interface Bookmark {
+  id: string;
+  chunkId: string;
+  text: string;
+  createdAt: number;
+}
+
+export interface ReadingSession {
+  id: string;
+  name: string;
+  text: string;
+  bookmarks: Bookmark[];
+  progress: number;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export type Language = {

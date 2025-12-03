@@ -2,10 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { ReadingSettings } from '@/types/reading';
 
 const DEFAULT_SETTINGS: ReadingSettings = {
-  fontSize: 18,
-  letterSpacing: 0.05,
-  lineHeight: 2.0,
-  wordSpacing: 0.15,
+  fontSize: 20,
+  letterSpacing: 0.08,
+  lineHeight: 2.2,
+  wordSpacing: 0.2,
   theme: 'light',
   isSimplified: false,
 };
@@ -32,14 +32,12 @@ export function useReadingSettings() {
   }, [settings]);
 
   useEffect(() => {
-    // Apply theme class to document
     const root = document.documentElement;
     root.classList.remove('theme-warm', 'theme-light', 'theme-dark', 'theme-high-contrast');
     if (settings.theme !== 'light') {
       root.classList.add(`theme-${settings.theme}`);
     }
     
-    // Apply CSS variables
     root.style.setProperty('--letter-spacing', `${settings.letterSpacing}em`);
     root.style.setProperty('--line-height', `${settings.lineHeight}`);
   }, [settings.theme, settings.letterSpacing, settings.lineHeight]);
