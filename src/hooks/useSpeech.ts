@@ -78,10 +78,6 @@ export function useSpeech() {
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
-    
-    return () => {
-      if (progressTimerRef.current) cancelAnimationFrame(progressTimerRef.current);
-    };
   }, []);
 
   const speakChunk = useCallback((chunkIndex: number) => {
@@ -161,14 +157,10 @@ export function useSpeech() {
     window.speechSynthesis.speak(utterance);
   }, [voices]);
 
-  // Progress update loop
+  // Progress update loop - use setInterval for reliable state updates
   const updateProgress = useCallback(() => {
     if (!isSpeakingRef.current) return;
-    
-    if (isPausedRef.current) {
-      progressTimerRef.current = requestAnimationFrame(updateProgress);
-      return;
-    }
+    if (isPausedRef.current) return;
     
     const fullWordCount = fullWordsRef.current.length;
     const currentIdx = currentChunkIndexRef.current;
@@ -189,22 +181,29 @@ export function useSpeech() {
     setSmoothProgress(Math.min(overallProgress, 99));
     // Update estimated word index for paragraph tracking
     setEstimatedWordIndex(Math.floor(wordsCompleted));
-    
-    if (isSpeakingRef.current) {
-      progressTimerRef.current = requestAnimationFrame(updateProgress);
-    }
   }, []);
+
+  // Start/stop progress interval
+  useEffect(() => {
+    let intervalId: number | null = null;
+    
+    if (isSpeaking && !isPaused) {
+      // Update every 100ms for responsive UI updates
+      intervalId = window.setInterval(updateProgress, 100);
+    }
+    
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [isSpeaking, isPaused, updateProgress]);
 
   const speak = useCallback((text: string, voiceId?: string, rate: number = 1.0) => {
     if (!('speechSynthesis' in window)) return;
     
     window.speechSynthesis.cancel();
     isStoppedRef.current = false;
-    
-    if (progressTimerRef.current) {
-      cancelAnimationFrame(progressTimerRef.current);
-      progressTimerRef.current = null;
-    }
     
     fullTextRef.current = text;
     currentVoiceRef.current = voiceId;
@@ -228,15 +227,13 @@ export function useSpeech() {
     chunkWordOffsetsRef.current = offsets;
     
     setCurrentWordIndex(0);
+    setEstimatedWordIndex(0);
     setSmoothProgress(0);
     setIsPaused(false);
     
-    // Start progress animation
-    progressTimerRef.current = requestAnimationFrame(updateProgress);
-    
-    // Start speaking first chunk
+    // Start speaking first chunk (progress updates handled by useEffect interval)
     speakChunk(0);
-  }, [speakChunk, updateProgress]);
+  }, [speakChunk]);
 
   const pause = useCallback(() => {
     if ('speechSynthesis' in window && isSpeaking && !isPaused) {
@@ -265,11 +262,8 @@ export function useSpeech() {
       setIsPaused(false);
       isPausedRef.current = false;
       setCurrentWordIndex(-1);
+      setEstimatedWordIndex(-1);
       setSmoothProgress(0);
-      if (progressTimerRef.current) {
-        cancelAnimationFrame(progressTimerRef.current);
-        progressTimerRef.current = null;
-      }
     }
   }, []);
 
@@ -307,12 +301,11 @@ export function useSpeech() {
           chunkWordOffsetsRef.current = offsets;
           
           isStoppedRef.current = false;
-          progressTimerRef.current = requestAnimationFrame(updateProgress);
           speakChunk(0);
         }
       }, 100);
     }
-  }, [isSpeaking, speed, stop, speakChunk, updateProgress]);
+  }, [isSpeaking, speed, stop, speakChunk]);
 
   const skipForward = useCallback(() => {
     if (!isSpeaking || !fullTextRef.current) return;
@@ -341,12 +334,12 @@ export function useSpeech() {
         chunkWordOffsetsRef.current = offsets;
         
         isStoppedRef.current = false;
+        setEstimatedWordIndex(newPos);
         setSmoothProgress((newPos / fullWords.length) * 100);
-        progressTimerRef.current = requestAnimationFrame(updateProgress);
         speakChunk(0);
       }, 50);
     }
-  }, [isSpeaking, speed, stop, speakChunk, updateProgress]);
+  }, [isSpeaking, speed, stop, speakChunk]);
 
   const skipBackward = useCallback(() => {
     if (!isSpeaking || !fullTextRef.current) return;
@@ -375,8 +368,8 @@ export function useSpeech() {
         chunkWordOffsetsRef.current = offsets;
         
         isStoppedRef.current = false;
+        setEstimatedWordIndex(newPos);
         setSmoothProgress((newPos / fullWords.length) * 100);
-        progressTimerRef.current = requestAnimationFrame(updateProgress);
         speakChunk(0);
       }, 50);
     }
