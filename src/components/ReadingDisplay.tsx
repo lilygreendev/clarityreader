@@ -26,6 +26,9 @@ export interface ReadingDisplayRef {
   toggleSpeech: () => void;
   nextParagraph: () => void;
   prevParagraph: () => void;
+  skipForward: () => void;
+  skipBackward: () => void;
+  stopSpeech: () => void;
 }
 
 // Speech recognition types
@@ -285,7 +288,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledChunkRef = useRef<number>(-1);
@@ -302,16 +305,18 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   }, [chunks]);
 
   // Calculate which chunk is currently being read by TTS
-  // Use both word index AND progress percentage for more reliable tracking
+  // Use estimatedWordIndex which updates continuously based on time
   const activeTtsChunkIndex = useMemo(() => {
     if ((!isSpeaking && !isPaused) || chunks.length === 0) {
       return -1;
     }
     
-    // Try word index first if it seems valid
-    if (currentWordIndex >= 0) {
+    // Use the continuously updating estimatedWordIndex
+    const wordIdx = estimatedWordIndex >= 0 ? estimatedWordIndex : currentWordIndex;
+    
+    if (wordIdx >= 0) {
       for (let i = chunkWordOffsets.length - 1; i >= 0; i--) {
-        if (currentWordIndex >= chunkWordOffsets[i]) {
+        if (wordIdx >= chunkWordOffsets[i]) {
           return i;
         }
       }
@@ -319,16 +324,16 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     
     // Fallback to progress-based estimation
     if (progress > 0 && totalWordCount > 0) {
-      const estimatedWordIndex = Math.floor((progress / 100) * totalWordCount);
+      const progressWordIndex = Math.floor((progress / 100) * totalWordCount);
       for (let i = chunkWordOffsets.length - 1; i >= 0; i--) {
-        if (estimatedWordIndex >= chunkWordOffsets[i]) {
+        if (progressWordIndex >= chunkWordOffsets[i]) {
           return i;
         }
       }
     }
     
     return 0; // Default to first chunk when speaking
-  }, [isSpeaking, isPaused, currentWordIndex, progress, chunkWordOffsets, totalWordCount, chunks.length]);
+  }, [isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, progress, chunkWordOffsets, totalWordCount, chunks.length]);
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
@@ -374,7 +379,10 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       setFocusedChunkIndex(prevIndex);
       chunkRefs.current[prevIndex]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     },
-  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId]);
+    skipForward: () => skipForward(),
+    skipBackward: () => skipBackward(),
+    stopSpeech: () => stop(),
+  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop]);
 
   const handleMouseUp = useCallback(() => {
     const sel = window.getSelection();

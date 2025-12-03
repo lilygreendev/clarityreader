@@ -6,6 +6,9 @@ interface KeyboardShortcutsOptions {
   onNextParagraph: () => void;
   onPrevParagraph: () => void;
   onToggleSidebar: () => void;
+  onSkipForward?: () => void;
+  onSkipBackward?: () => void;
+  onStopSpeech?: () => void;
 }
 
 export function useKeyboardShortcuts({
@@ -14,6 +17,9 @@ export function useKeyboardShortcuts({
   onNextParagraph,
   onPrevParagraph,
   onToggleSidebar,
+  onSkipForward,
+  onSkipBackward,
+  onStopSpeech,
 }: KeyboardShortcutsOptions) {
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     // Ignore if typing in input/textarea
@@ -26,6 +32,27 @@ export function useKeyboardShortcuts({
     if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       onToggleSpeech();
+      return;
+    }
+
+    // Arrow Right - skip forward in TTS
+    if (e.code === 'ArrowRight' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      onSkipForward?.();
+      return;
+    }
+
+    // Arrow Left - skip backward in TTS
+    if (e.code === 'ArrowLeft' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      onSkipBackward?.();
+      return;
+    }
+
+    // Escape - stop TTS
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      onStopSpeech?.();
       return;
     }
 
@@ -56,7 +83,7 @@ export function useKeyboardShortcuts({
       onToggleSidebar();
       return;
     }
-  }, [onToggleSpeech, onToggleFocusMode, onNextParagraph, onPrevParagraph, onToggleSidebar]);
+  }, [onToggleSpeech, onToggleFocusMode, onNextParagraph, onPrevParagraph, onToggleSidebar, onSkipForward, onSkipBackward, onStopSpeech]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);

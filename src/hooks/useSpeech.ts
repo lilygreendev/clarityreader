@@ -38,6 +38,7 @@ export function useSpeech() {
   const [speed, setSpeed] = useState(1.0);
   const [totalWords, setTotalWords] = useState(0);
   const [smoothProgress, setSmoothProgress] = useState(0);
+  const [estimatedWordIndex, setEstimatedWordIndex] = useState<number>(-1);
   
   const fullTextRef = useRef<string>('');
   const fullWordsRef = useRef<string[]>([]);
@@ -186,6 +187,8 @@ export function useSpeech() {
     const overallProgress = fullWordCount > 0 ? (wordsCompleted / fullWordCount) * 100 : 0;
     
     setSmoothProgress(Math.min(overallProgress, 99));
+    // Update estimated word index for paragraph tracking
+    setEstimatedWordIndex(Math.floor(wordsCompleted));
     
     if (isSpeakingRef.current) {
       progressTimerRef.current = requestAnimationFrame(updateProgress);
@@ -382,7 +385,8 @@ export function useSpeech() {
   return { 
     isSpeaking, 
     isPaused,
-    currentWordIndex, 
+    currentWordIndex,
+    estimatedWordIndex,
     voices, 
     speak, 
     pause,

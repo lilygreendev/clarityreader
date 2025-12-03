@@ -56,6 +56,9 @@ const Index = () => {
     onNextParagraph: () => readingDisplayRef.current?.nextParagraph(),
     onPrevParagraph: () => readingDisplayRef.current?.prevParagraph(),
     onToggleSidebar: () => setShowSidebar(!showSidebar),
+    onSkipForward: () => readingDisplayRef.current?.skipForward(),
+    onSkipBackward: () => readingDisplayRef.current?.skipBackward(),
+    onStopSpeech: () => readingDisplayRef.current?.stopSpeech(),
   });
 
   useEffect(() => {
