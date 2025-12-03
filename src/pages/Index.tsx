@@ -43,11 +43,6 @@ const Index = () => {
   const { highlights, toggleHighlight, isHighlighted } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
 
-  // Memoize bookmarked chunk IDs for performance
-  const bookmarkedChunkIds = useMemo(() => {
-    return bookmarks.map(b => b.chunkId);
-  }, [bookmarks]);
-
   // Memoize highlight texts
   const highlightTexts = useMemo(() => {
     return highlights.map(h => h.text);
@@ -110,10 +105,6 @@ const Index = () => {
   const handleSaveSession = useCallback((name: string, text: string) => {
     createSession(name, text);
   }, [createSession]);
-
-  const handleToggleBookmark = useCallback((chunkId: string, text: string) => {
-    addBookmark(chunkId, text);
-  }, [addBookmark]);
 
   const handleAddWord = useCallback((word: string, definition: string) => {
     addWord(word, definition);
