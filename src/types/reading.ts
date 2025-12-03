@@ -39,11 +39,11 @@ export interface SavedWord {
 }
 
 export const FONT_OPTIONS = [
-  { value: 'Lexend', label: 'Lexend (Default)' },
+  { value: 'Verdana', label: 'Verdana (Default)' },
+  { value: 'Lexend', label: 'Lexend' },
   { value: 'OpenDyslexic', label: 'OpenDyslexic' },
   { value: 'Atkinson Hyperlegible', label: 'Atkinson Hyperlegible' },
-  { value: 'Comic Neue', label: 'Comic Neue' },
-  { value: 'Verdana', label: 'Verdana' },
+  { value: 'Georgia', label: 'Georgia' },
 ];
 
 export const VOICE_OPTIONS = [

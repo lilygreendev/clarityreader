@@ -57,6 +57,7 @@ const ChunkItem = memo(function ChunkItem({
   isFocused,
   focusMode,
   userHighlights,
+  isTtsActive,
 }: {
   chunk: TextChunk;
   settings: ReadingSettings;
@@ -72,6 +73,7 @@ const ChunkItem = memo(function ChunkItem({
   isFocused: boolean;
   focusMode: boolean;
   userHighlights?: string[];
+  isTtsActive: boolean;
 }) {
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -136,11 +138,12 @@ const ChunkItem = memo(function ChunkItem({
   return (
     <div 
       className={cn(
-        "reading-chunk group relative transition-opacity duration-300",
+        "reading-chunk group relative transition-all duration-300",
         settings.showComplexIndicators && chunk.isComplex && !simplifiedContent ? 'complex' : '',
         simplifiedContent ? 'simplified' : '',
         translatedContent ? 'translated' : '',
-        focusMode && !isFocused && 'opacity-30'
+        focusMode && !isFocused && 'opacity-30',
+        isTtsActive && !simplifiedContent && !translatedContent && 'tts-active'
       )}
     >
       {settings.showComplexIndicators && chunk.isComplex && !simplifiedContent && (
@@ -297,6 +300,20 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     }
     return offsets;
   }, [chunks]);
+
+  // Calculate which chunk is currently being read by TTS
+  const activeTtsChunkIndex = useMemo(() => {
+    if ((!isSpeaking && !isPaused) || currentWordIndex < 0 || chunks.length === 0) {
+      return -1;
+    }
+    for (let i = 0; i < chunkWordOffsets.length; i++) {
+      const nextOffset = chunkWordOffsets[i + 1] ?? Infinity;
+      if (currentWordIndex >= chunkWordOffsets[i] && currentWordIndex < nextOffset) {
+        return i;
+      }
+    }
+    return -1;
+  }, [isSpeaking, isPaused, currentWordIndex, chunkWordOffsets, chunks.length]);
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
@@ -711,6 +728,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               isFocused={index === focusedChunkIndex}
               focusMode={settings.focusMode}
               userHighlights={userHighlights}
+              isTtsActive={index === activeTtsChunkIndex}
             />
           </div>
         ))}

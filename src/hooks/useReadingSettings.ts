@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   theme: 'light',
   isSimplified: false,
   highlightKeywords: true,
-  fontFamily: 'Lexend',
+  fontFamily: 'Verdana',
   voiceId: 'default',
   focusMode: false,
   lastTranslateLang: 'es',

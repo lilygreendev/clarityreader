@@ -93,7 +93,12 @@ export const DictionaryPanel = memo(function DictionaryPanel({
 
       if (error) throw error;
       
-      onAddWord(newWord.trim(), data.result);
+      // Extract the correctly spelled word from the AI response
+      // Format: **Word/Phrase**: [correctly spelled word]
+      const wordMatch = data.result.match(/\*\*Word\/Phrase\*\*:\s*(.+?)(?:\n|$)/);
+      const correctWord = wordMatch ? wordMatch[1].trim() : newWord.trim();
+      
+      onAddWord(correctWord, data.result);
       setNewWord('');
       toast.success('Word added to dictionary');
     } catch (err) {

@@ -22,13 +22,17 @@ serve(async (req) => {
     let userPrompt = '';
 
     if (action === 'define') {
-      systemPrompt = `You are a helpful dictionary assistant. Provide clear, simple definitions suitable for ESL learners and people with dyslexia. Format your response as:
-**Word/Phrase**: [the term]
+      systemPrompt = `You are a helpful dictionary assistant. Provide clear, simple definitions suitable for ESL learners and people with dyslexia. 
+
+IMPORTANT: If the user has misspelled the word, identify the correct spelling and use that in your response.
+
+Format your response as:
+**Word/Phrase**: [the correctly spelled term]
 **Definition**: [simple, clear definition]
 **Example**: [a simple example sentence]
 
 Keep explanations short and use everyday language.`;
-      userPrompt = `Define this word or phrase: "${text}"`;
+      userPrompt = `Define this word or phrase (correct spelling if misspelled): "${text}"`;
     } else if (action === 'simplify') {
       systemPrompt = `You are an expert at simplifying text for people with dyslexia, ESL learners, and elderly readers. Your task is to:
 1. Use shorter, simpler words
