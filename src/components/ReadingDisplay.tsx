@@ -325,9 +325,20 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, currentWordIndex, toggle, stop } = useSpeech();
+  const { isSpeaking, currentWordIndex, toggle, stop, speed, changeSpeed, progress } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // Calculate word offsets for each chunk
+  const chunkWordOffsets = useMemo(() => {
+    const offsets: number[] = [];
+    let cumulative = 0;
+    for (const chunk of chunks) {
+      offsets.push(cumulative);
+      cumulative += chunk.content.split(/\s+/).filter(w => w.length > 0).length;
+    }
+    return offsets;
+  }, [chunks]);
 
   const plainText = useMemo(() => {
     return chunks.map(chunk => chunk.content).join(' ');
@@ -542,33 +553,62 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
   return (
     <div className="h-full flex flex-col">
-      <div className="flex items-center justify-between mb-3">
-        <div>
+      <div className="flex items-center justify-between mb-3 gap-3">
+        <div className="min-w-0">
           <h2 className="text-base font-semibold">Reading View</h2>
-          <p className="text-xs text-muted-foreground">
-            <span className="hidden sm:inline">Space: play/pause • ↑↓: navigate • Ctrl+F: focus mode</span>
+          <p className="text-xs text-muted-foreground truncate">
+            <span className="hidden sm:inline">Space: play/pause • ↑↓: navigate</span>
             <span className="sm:hidden">Select text for options</span>
           </p>
         </div>
-        <Button
-          variant={isSpeaking ? "default" : "outline"}
-          size="sm"
-          onClick={() => toggle(plainText, settings.voiceId)}
-          className="shrink-0 h-8 text-xs"
-        >
-          {isSpeaking ? (
-            <>
-              <VolumeX className="w-3.5 h-3.5 mr-1" />
-              Stop
-            </>
-          ) : (
-            <>
-              <Volume2 className="w-3.5 h-3.5 mr-1" />
-              Listen
-            </>
-          )}
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Speed control */}
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="tabular-nums">{speed.toFixed(1)}x</span>
+            <input
+              type="range"
+              min="0.5"
+              max="2"
+              step="0.1"
+              value={speed}
+              onChange={(e) => changeSpeed(parseFloat(e.target.value))}
+              className="w-16 h-1.5 accent-primary cursor-pointer"
+              title="Playback speed"
+            />
+          </div>
+          <Button
+            variant={isSpeaking ? "default" : "outline"}
+            size="sm"
+            onClick={() => toggle(plainText, settings.voiceId)}
+            className="shrink-0 h-8 text-xs"
+          >
+            {isSpeaking ? (
+              <>
+                <VolumeX className="w-3.5 h-3.5 mr-1" />
+                Stop
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-3.5 h-3.5 mr-1" />
+                Listen
+              </>
+            )}
+          </Button>
+        </div>
       </div>
+
+      {/* Progress bar */}
+      {isSpeaking && (
+        <div className="mb-3 space-y-1">
+          <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-primary transition-all duration-200 ease-out rounded-full"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="text-[10px] text-muted-foreground text-right tabular-nums">{progress}%</p>
+        </div>
+      )}
 
       <div 
         ref={containerRef}
@@ -600,7 +640,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               focusMode={settings.focusMode}
               userHighlights={userHighlights}
               currentWordIndex={isSpeaking ? currentWordIndex : -1}
-              globalWordOffset={0}
+              globalWordOffset={chunkWordOffsets[index] || 0}
             />
           </div>
         ))}
