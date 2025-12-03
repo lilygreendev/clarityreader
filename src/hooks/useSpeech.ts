@@ -4,9 +4,12 @@ export function useSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [currentWordIndex, setCurrentWordIndex] = useState<number>(-1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [speed, setSpeed] = useState(1.0);
+  const [totalWords, setTotalWords] = useState(0);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const wordsRef = useRef<string[]>([]);
-  const wordIndexOffsetRef = useRef<number>(0);
+  const currentTextRef = useRef<string>('');
+  const currentVoiceRef = useRef<string | undefined>();
 
   useEffect(() => {
     if ('speechSynthesis' in window) {
@@ -24,13 +27,16 @@ export function useSpeech() {
     }
   }, []);
 
-  const speak = useCallback((text: string, voiceId?: string) => {
+  const speak = useCallback((text: string, voiceId?: string, rate: number = 1.0) => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       
+      currentTextRef.current = text;
+      currentVoiceRef.current = voiceId;
+      
       // Store all words for highlighting
       wordsRef.current = text.split(/\s+/).filter(w => w.length > 0);
-      wordIndexOffsetRef.current = 0;
+      setTotalWords(wordsRef.current.length);
       setCurrentWordIndex(0);
       
       // Split into chunks for better performance with long text
@@ -64,7 +70,7 @@ export function useSpeech() {
         const chunkStartWordIndex = globalWordIndex;
         
         const utterance = new SpeechSynthesisUtterance(chunkText);
-        utterance.rate = 0.9;
+        utterance.rate = rate;
         utterance.pitch = 1;
         
         // Set voice if specified
@@ -117,9 +123,35 @@ export function useSpeech() {
     if (isSpeaking) {
       stop();
     } else {
-      speak(text, voiceId);
+      speak(text, voiceId, speed);
+    }
+  }, [isSpeaking, speak, stop, speed]);
+
+  const changeSpeed = useCallback((newSpeed: number) => {
+    setSpeed(newSpeed);
+    // If currently speaking, restart with new speed
+    if (isSpeaking && currentTextRef.current) {
+      stop();
+      setTimeout(() => {
+        speak(currentTextRef.current, currentVoiceRef.current, newSpeed);
+      }, 100);
     }
   }, [isSpeaking, speak, stop]);
 
-  return { isSpeaking, currentWordIndex, voices, speak, stop, toggle };
+  const progress = totalWords > 0 && currentWordIndex >= 0 
+    ? Math.round((currentWordIndex / totalWords) * 100) 
+    : 0;
+
+  return { 
+    isSpeaking, 
+    currentWordIndex, 
+    voices, 
+    speak, 
+    stop, 
+    toggle,
+    speed,
+    changeSpeed,
+    progress,
+    totalWords,
+  };
 }
