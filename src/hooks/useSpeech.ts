@@ -10,7 +10,23 @@ export function useSpeech() {
   
   const currentTextRef = useRef<string>('');
   const currentVoiceRef = useRef<string | undefined>();
-  const pausedAtWordRef = useRef<number>(-1);
+  const wordsRef = useRef<string[]>([]);
+  const timerRef = useRef<number | null>(null);
+  const startTimeRef = useRef<number>(0);
+  const pauseStartRef = useRef<number>(0);
+  const totalPausedRef = useRef<number>(0);
+  const speedRef = useRef<number>(1.0);
+  const isSpeakingRef = useRef(false);
+  const isPausedRef = useRef(false);
+
+  // Keep refs in sync with state
+  useEffect(() => {
+    isSpeakingRef.current = isSpeaking;
+  }, [isSpeaking]);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
 
   useEffect(() => {
     if ('speechSynthesis' in window) {
@@ -26,44 +42,36 @@ export function useSpeech() {
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
+    
+    return () => {
+      if (timerRef.current) {
+        cancelAnimationFrame(timerRef.current);
+      }
+    };
   }, []);
 
-  const speak = useCallback((text: string, voiceId?: string, rate: number = 1.0, startFromWord: number = 0) => {
+  const speak = useCallback((text: string, voiceId?: string, rate: number = 1.0) => {
     if (!('speechSynthesis' in window)) return;
     
     window.speechSynthesis.cancel();
+    if (timerRef.current) {
+      cancelAnimationFrame(timerRef.current);
+      timerRef.current = null;
+    }
     
     currentTextRef.current = text;
     currentVoiceRef.current = voiceId;
+    speedRef.current = rate;
     
-    // Split text into words for tracking
-    const allWords = text.split(/\s+/).filter(w => w.length > 0);
-    setTotalWords(allWords.length);
-    
-    // If resuming from a specific word, rebuild the text from that point
-    let textToSpeak = text;
-    let wordOffset = 0;
-    
-    if (startFromWord > 0 && startFromWord < allWords.length) {
-      // Find character position of the startFromWord
-      let charPos = 0;
-      let wordCount = 0;
-      const words = text.split(/(\s+)/);
-      for (const part of words) {
-        if (part.trim().length > 0) {
-          if (wordCount >= startFromWord) break;
-          wordCount++;
-        }
-        charPos += part.length;
-      }
-      textToSpeak = text.substring(charPos).trim();
-      wordOffset = startFromWord;
-    }
-    
-    setCurrentWordIndex(wordOffset);
+    // Split text into words
+    const words = text.split(/\s+/).filter(w => w.length > 0);
+    wordsRef.current = words;
+    setTotalWords(words.length);
+    setCurrentWordIndex(0);
     setIsPaused(false);
+    totalPausedRef.current = 0;
     
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = rate;
     utterance.pitch = 1;
     
@@ -73,31 +81,87 @@ export function useSpeech() {
       if (selectedVoice) utterance.voice = selectedVoice;
     }
     
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setIsPaused(false);
+    let boundarySupported = false;
+    const wordCount = words.length;
+    // Average speaking rate: ~150 words per minute at 1x, so ~400ms per word
+    const msPerWord = 400 / rate;
+    
+    const updateWordByTimer = () => {
+      if (!isSpeakingRef.current) {
+        return;
+      }
+      
+      if (isPausedRef.current) {
+        timerRef.current = requestAnimationFrame(updateWordByTimer);
+        return;
+      }
+      
+      const elapsed = Date.now() - startTimeRef.current - totalPausedRef.current;
+      const estimatedWordIndex = Math.min(
+        Math.floor(elapsed / msPerWord),
+        wordCount - 1
+      );
+      
+      setCurrentWordIndex(estimatedWordIndex);
+      
+      if (estimatedWordIndex < wordCount - 1 && isSpeakingRef.current) {
+        timerRef.current = requestAnimationFrame(updateWordByTimer);
+      }
     };
     
-    // Track word boundaries
+    utterance.onstart = () => {
+      setIsSpeaking(true);
+      isSpeakingRef.current = true;
+      setIsPaused(false);
+      isPausedRef.current = false;
+      startTimeRef.current = Date.now();
+      totalPausedRef.current = 0;
+      
+      // Start timer-based tracking
+      if (!boundarySupported) {
+        timerRef.current = requestAnimationFrame(updateWordByTimer);
+      }
+    };
+    
+    // Track word boundaries (native support - more accurate)
     utterance.onboundary = (event) => {
       if (event.name === 'word') {
-        const textUpToWord = textToSpeak.substring(0, event.charIndex);
+        boundarySupported = true;
+        // Cancel timer since native support works
+        if (timerRef.current) {
+          cancelAnimationFrame(timerRef.current);
+          timerRef.current = null;
+        }
+        
+        const textUpToWord = text.substring(0, event.charIndex);
         const wordsBeforeCurrent = textUpToWord.split(/\s+/).filter(w => w.length > 0).length;
-        const newIndex = wordOffset + wordsBeforeCurrent;
-        setCurrentWordIndex(newIndex);
+        setCurrentWordIndex(wordsBeforeCurrent);
       }
     };
     
     utterance.onend = () => {
       setIsSpeaking(false);
+      isSpeakingRef.current = false;
+      setIsPaused(false);
+      isPausedRef.current = false;
       setCurrentWordIndex(-1);
-      pausedAtWordRef.current = -1;
+      if (timerRef.current) {
+        cancelAnimationFrame(timerRef.current);
+        timerRef.current = null;
+      }
     };
     
     utterance.onerror = (e) => {
-      if (e.error !== 'interrupted') {
+      if (e.error !== 'interrupted' && e.error !== 'canceled') {
         setIsSpeaking(false);
+        isSpeakingRef.current = false;
+        setIsPaused(false);
+        isPausedRef.current = false;
         setCurrentWordIndex(-1);
+      }
+      if (timerRef.current) {
+        cancelAnimationFrame(timerRef.current);
+        timerRef.current = null;
       }
     };
     
@@ -108,14 +172,17 @@ export function useSpeech() {
     if ('speechSynthesis' in window && isSpeaking && !isPaused) {
       window.speechSynthesis.pause();
       setIsPaused(true);
-      pausedAtWordRef.current = currentWordIndex;
+      isPausedRef.current = true;
+      pauseStartRef.current = Date.now();
     }
-  }, [isSpeaking, isPaused, currentWordIndex]);
+  }, [isSpeaking, isPaused]);
 
   const resume = useCallback(() => {
     if ('speechSynthesis' in window && isPaused) {
       window.speechSynthesis.resume();
       setIsPaused(false);
+      isPausedRef.current = false;
+      totalPausedRef.current += Date.now() - pauseStartRef.current;
     }
   }, [isPaused]);
 
@@ -123,9 +190,14 @@ export function useSpeech() {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
+      isSpeakingRef.current = false;
       setIsPaused(false);
+      isPausedRef.current = false;
       setCurrentWordIndex(-1);
-      pausedAtWordRef.current = -1;
+      if (timerRef.current) {
+        cancelAnimationFrame(timerRef.current);
+        timerRef.current = null;
+      }
     }
   }, []);
 
@@ -141,14 +213,14 @@ export function useSpeech() {
 
   const changeSpeed = useCallback((newSpeed: number) => {
     setSpeed(newSpeed);
+    // Speed changes require restarting speech
     if (isSpeaking && currentTextRef.current) {
-      const resumeFrom = currentWordIndex;
       stop();
       setTimeout(() => {
-        speak(currentTextRef.current, currentVoiceRef.current, newSpeed, resumeFrom);
+        speak(currentTextRef.current, currentVoiceRef.current, newSpeed);
       }, 100);
     }
-  }, [isSpeaking, currentWordIndex, speak, stop]);
+  }, [isSpeaking, speak, stop]);
 
   const progress = totalWords > 0 && currentWordIndex >= 0 
     ? Math.round((currentWordIndex / totalWords) * 100) 
