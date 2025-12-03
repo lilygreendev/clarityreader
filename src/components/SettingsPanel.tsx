@@ -6,7 +6,10 @@ import {
   Sun, 
   Moon, 
   Contrast,
-  Sparkles
+  Highlighter,
+  Type,
+  AlignJustify,
+  LetterText
 } from 'lucide-react';
 
 interface SettingsPanelProps {
@@ -36,9 +39,9 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
               variant={settings.theme === value ? 'default' : 'outline'}
               size="sm"
               onClick={() => onUpdateSetting('theme', value)}
-              className="flex-1 h-7 text-xs px-2"
+              className="flex-1 h-8 text-xs px-2"
             >
-              <Icon className="w-3 h-3 mr-1" />
+              <Icon className="w-3.5 h-3.5 mr-1" />
               {label}
             </Button>
           ))}
@@ -46,24 +49,31 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
       </div>
 
       {/* Font Size */}
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs text-muted-foreground">Font Size</label>
+          <div className="flex items-center gap-1.5">
+            <Type className="w-3.5 h-3.5 text-muted-foreground" />
+            <label className="text-xs text-muted-foreground">Font Size</label>
+          </div>
           <span className="text-xs font-medium tabular-nums">{settings.fontSize}px</span>
         </div>
         <Slider
           value={[settings.fontSize]}
           onValueChange={([value]) => onUpdateSetting('fontSize', value)}
-          min={16}
+          min={14}
           max={32}
           step={1}
+          className="py-1"
         />
       </div>
 
       {/* Line Spacing */}
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs text-muted-foreground">Line Spacing</label>
+          <div className="flex items-center gap-1.5">
+            <AlignJustify className="w-3.5 h-3.5 text-muted-foreground" />
+            <label className="text-xs text-muted-foreground">Line Spacing</label>
+          </div>
           <span className="text-xs font-medium tabular-nums">{settings.lineHeight.toFixed(1)}</span>
         </div>
         <Slider
@@ -72,38 +82,43 @@ export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps)
           min={15}
           max={35}
           step={1}
+          className="py-1"
         />
       </div>
 
       {/* Letter Spacing */}
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs text-muted-foreground">Letter Spacing</label>
+          <div className="flex items-center gap-1.5">
+            <LetterText className="w-3.5 h-3.5 text-muted-foreground" />
+            <label className="text-xs text-muted-foreground">Letter Spacing</label>
+          </div>
           <span className="text-xs font-medium tabular-nums">{settings.letterSpacing.toFixed(2)}em</span>
         </div>
         <Slider
           value={[settings.letterSpacing * 100]}
           onValueChange={([value]) => onUpdateSetting('letterSpacing', value / 100)}
           min={0}
-          max={25}
+          max={20}
           step={1}
+          className="py-1"
         />
       </div>
 
-      {/* Simplify Toggle */}
+      {/* Highlight Keywords Toggle */}
       <div className="flex items-center justify-between py-2 px-2.5 bg-muted/50 rounded-lg">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded bg-primary/10 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-primary" />
+          <div className="w-7 h-7 rounded bg-accent/20 flex items-center justify-center">
+            <Highlighter className="w-3.5 h-3.5 text-accent" />
           </div>
           <div>
-            <p className="font-medium text-xs">Simplify Text</p>
-            <p className="text-[10px] text-muted-foreground">Easier words</p>
+            <p className="font-medium text-xs">Highlight Terms</p>
+            <p className="text-[10px] text-muted-foreground">Show key words</p>
           </div>
         </div>
         <Switch
-          checked={settings.isSimplified}
-          onCheckedChange={(checked) => onUpdateSetting('isSimplified', checked)}
+          checked={settings.highlightKeywords}
+          onCheckedChange={(checked) => onUpdateSetting('highlightKeywords', checked)}
         />
       </div>
     </div>
