@@ -7,10 +7,9 @@ import {
   Moon, 
   Contrast,
   Type,
-  ArrowLeftRight,
   MoveVertical,
-  Sparkles,
-  RotateCcw
+  ArrowLeftRight,
+  Sparkles
 } from 'lucide-react';
 
 interface SettingsPanelProps {
@@ -25,109 +24,99 @@ const themes = [
   { value: 'high-contrast' as const, icon: Contrast, label: 'High' },
 ];
 
-export function SettingsPanel({ settings, onUpdateSetting, onReset }: SettingsPanelProps) {
+export function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps) {
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold font-display">Reading Settings</h2>
-        <Button variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground h-8 px-2">
-          <RotateCcw className="w-4 h-4" />
-        </Button>
+    <div className="space-y-5">
+      <h2 className="text-lg font-semibold font-display">Reading Settings</h2>
+
+      {/* Theme Selection */}
+      <div className="space-y-2">
+        <label className="text-sm text-muted-foreground">Color Mode</label>
+        <div className="flex gap-2">
+          {themes.map(({ value, icon: Icon, label }) => (
+            <Button
+              key={value}
+              variant={settings.theme === value ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => onUpdateSetting('theme', value)}
+              className="flex-1 h-9"
+            >
+              <Icon className="w-4 h-4 mr-1.5" />
+              {label}
+            </Button>
+          ))}
+        </div>
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto">
-        {/* Theme Selection */}
-        <div className="space-y-3">
-          <label className="text-sm font-medium text-muted-foreground">Color Mode</label>
-          <div className="flex gap-2">
-            {themes.map(({ value, icon: Icon, label }) => (
-              <Button
-                key={value}
-                variant={settings.theme === value ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => onUpdateSetting('theme', value)}
-                className="flex-1"
-              >
-                <Icon className="w-4 h-4 mr-1.5" />
-                {label}
-              </Button>
-            ))}
-          </div>
+      {/* Font Size */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-sm text-muted-foreground flex items-center gap-2">
+            <Type className="w-4 h-4" />
+            Font Size
+          </label>
+          <span className="text-sm font-medium tabular-nums">{settings.fontSize}px</span>
         </div>
+        <Slider
+          value={[settings.fontSize]}
+          onValueChange={([value]) => onUpdateSetting('fontSize', value)}
+          min={14}
+          max={28}
+          step={1}
+        />
+      </div>
 
-        {/* Font Size */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Type className="w-4 h-4" />
-              Font Size
-            </label>
-            <span className="text-sm font-medium tabular-nums">{settings.fontSize}px</span>
-          </div>
-          <Slider
-            value={[settings.fontSize]}
-            onValueChange={([value]) => onUpdateSetting('fontSize', value)}
-            min={14}
-            max={28}
-            step={1}
-            className="w-full"
-          />
+      {/* Line Spacing */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-sm text-muted-foreground flex items-center gap-2">
+            <MoveVertical className="w-4 h-4" />
+            Line Spacing
+          </label>
+          <span className="text-sm font-medium tabular-nums">{settings.lineHeight.toFixed(1)}</span>
         </div>
+        <Slider
+          value={[settings.lineHeight * 10]}
+          onValueChange={([value]) => onUpdateSetting('lineHeight', value / 10)}
+          min={12}
+          max={30}
+          step={1}
+        />
+      </div>
 
-        {/* Line Spacing */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <MoveVertical className="w-4 h-4" />
-              Line Spacing
-            </label>
-            <span className="text-sm font-medium tabular-nums">{settings.lineHeight.toFixed(1)}</span>
-          </div>
-          <Slider
-            value={[settings.lineHeight * 10]}
-            onValueChange={([value]) => onUpdateSetting('lineHeight', value / 10)}
-            min={12}
-            max={30}
-            step={1}
-            className="w-full"
-          />
+      {/* Letter Spacing */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-sm text-muted-foreground flex items-center gap-2">
+            <ArrowLeftRight className="w-4 h-4" />
+            Letter Spacing
+          </label>
+          <span className="text-sm font-medium tabular-nums">{settings.letterSpacing.toFixed(2)}em</span>
         </div>
+        <Slider
+          value={[settings.letterSpacing * 100]}
+          onValueChange={([value]) => onUpdateSetting('letterSpacing', value / 100)}
+          min={0}
+          max={20}
+          step={1}
+        />
+      </div>
 
-        {/* Letter Spacing */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <ArrowLeftRight className="w-4 h-4" />
-              Letter Spacing
-            </label>
-            <span className="text-sm font-medium tabular-nums">{settings.letterSpacing.toFixed(2)}em</span>
+      {/* Simplify Toggle */}
+      <div className="flex items-center justify-between py-3 px-3 bg-muted/50 rounded-xl">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-primary" />
           </div>
-          <Slider
-            value={[settings.letterSpacing * 100]}
-            onValueChange={([value]) => onUpdateSetting('letterSpacing', value / 100)}
-            min={0}
-            max={20}
-            step={1}
-            className="w-full"
-          />
-        </div>
-
-        {/* Simplify Toggle */}
-        <div className="flex items-center justify-between py-4 px-4 bg-accent/10 rounded-xl border border-accent/20">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-accent" />
-            </div>
-            <div>
-              <p className="font-medium text-sm">Simplify Text</p>
-              <p className="text-xs text-muted-foreground">Break down complex sentences</p>
-            </div>
+          <div>
+            <p className="font-medium text-sm">Simplify Text</p>
+            <p className="text-xs text-muted-foreground">Break down complex sentences</p>
           </div>
-          <Switch
-            checked={settings.isSimplified}
-            onCheckedChange={(checked) => onUpdateSetting('isSimplified', checked)}
-          />
         </div>
+        <Switch
+          checked={settings.isSimplified}
+          onCheckedChange={(checked) => onUpdateSetting('isSimplified', checked)}
+        />
       </div>
     </div>
   );

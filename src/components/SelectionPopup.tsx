@@ -6,7 +6,8 @@ import {
   BookOpen, 
   Sparkles, 
   Loader2,
-  X
+  X,
+  ChevronDown
 } from 'lucide-react';
 import {
   Select,
@@ -24,13 +25,14 @@ interface SelectionPopupProps {
 }
 
 export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
-  const [activeTab, setActiveTab] = useState<'translate' | 'define' | 'simplify'>('translate');
   const [targetLang, setTargetLang] = useState('es');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [activeAction, setActiveAction] = useState<string | null>(null);
 
   const handleTranslate = async () => {
     setIsLoading(true);
+    setActiveAction('translate');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('translate', {
         body: { text: data.text, targetLang }
@@ -48,6 +50,7 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
 
   const handleDefine = async () => {
     setIsLoading(true);
+    setActiveAction('define');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
         body: { text: data.text, action: 'define' }
@@ -65,6 +68,7 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
 
   const handleSimplify = async () => {
     setIsLoading(true);
+    setActiveAction('simplify');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
         body: { text: data.text, action: 'simplify' }
@@ -80,61 +84,44 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
     }
   };
 
-  const tabs = [
-    { id: 'translate' as const, icon: Languages, label: 'Translate', action: handleTranslate },
-    { id: 'define' as const, icon: BookOpen, label: 'Define', action: handleDefine },
-    { id: 'simplify' as const, icon: Sparkles, label: 'Simplify', action: handleSimplify },
-  ];
+  const reset = () => {
+    setResult(null);
+    setActiveAction(null);
+  };
 
   return (
     <div
       className="fixed z-50 selection-popup"
       style={{
-        left: Math.min(data.x, window.innerWidth - 340),
-        top: Math.min(data.y + 10, window.innerHeight - 300),
+        left: Math.min(Math.max(data.x - 160, 10), window.innerWidth - 340),
+        top: Math.min(data.y + 10, window.innerHeight - 350),
       }}
     >
-      <div className="w-80 bg-popover rounded-xl border border-border shadow-xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between p-3 border-b border-border bg-muted/30">
-          <p className="text-sm font-medium text-muted-foreground truncate flex-1 mr-2">
-            "{data.text.slice(0, 40)}{data.text.length > 40 ? '...' : ''}"
-          </p>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-md hover:bg-muted transition-colors"
-          >
-            <X className="w-4 h-4 text-muted-foreground" />
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex border-b border-border">
-          {tabs.map(({ id, icon: Icon, label }) => (
+      <div className="w-80 bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
+        {/* Selected Text Preview */}
+        <div className="p-4 border-b border-border bg-muted/30">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm font-reading leading-relaxed line-clamp-3">
+              "{data.text}"
+            </p>
             <button
-              key={id}
-              onClick={() => {
-                setActiveTab(id);
-                setResult(null);
-              }}
-              className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors ${
-                activeTab === id
-                  ? 'text-primary border-b-2 border-primary bg-primary/5'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              }`}
+              onClick={onClose}
+              className="p-1 rounded-md hover:bg-muted transition-colors shrink-0"
             >
-              <Icon className="w-4 h-4" />
-              {label}
+              <X className="w-4 h-4 text-muted-foreground" />
             </button>
-          ))}
+          </div>
         </div>
 
-        {/* Content */}
-        <div className="p-4 space-y-4">
-          {activeTab === 'translate' && !result && (
+        {/* Actions */}
+        <div className="p-4 space-y-3">
+          {/* Translate with language selector */}
+          <div className="flex gap-2">
             <Select value={targetLang} onValueChange={setTargetLang}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select language" />
+              <SelectTrigger className="flex-1">
+                <Languages className="w-4 h-4 mr-2" />
+                <SelectValue placeholder="Translate to..." />
+                <ChevronDown className="w-4 h-4 ml-auto" />
               </SelectTrigger>
               <SelectContent>
                 {SUPPORTED_LANGUAGES.filter(l => l.code !== 'en').map((lang) => (
@@ -144,43 +131,63 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
                 ))}
               </SelectContent>
             </Select>
-          )}
-
-          {result ? (
-            <div className="p-3 bg-muted/50 rounded-lg max-h-48 overflow-y-auto">
-              <p className="text-sm font-reading leading-relaxed whitespace-pre-wrap">{result}</p>
-            </div>
-          ) : (
-            <Button
-              onClick={tabs.find(t => t.id === activeTab)?.action}
+            <Button 
+              onClick={handleTranslate} 
               disabled={isLoading}
-              className="w-full"
               size="sm"
+              className="shrink-0"
             >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  Processing...
-                </>
+              {isLoading && activeAction === 'translate' ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <>
-                  {activeTab === 'translate' && 'Translate'}
-                  {activeTab === 'define' && 'Get Definition'}
-                  {activeTab === 'simplify' && 'Simplify Text'}
-                </>
+                'Go'
               )}
             </Button>
-          )}
+          </div>
 
-          {result && (
+          {/* Define & Simplify buttons */}
+          <div className="flex gap-2">
             <Button
               variant="outline"
               size="sm"
-              className="w-full"
-              onClick={() => setResult(null)}
+              onClick={handleDefine}
+              disabled={isLoading}
+              className="flex-1"
             >
-              Try Again
+              {isLoading && activeAction === 'define' ? (
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <BookOpen className="w-4 h-4 mr-2" />
+              )}
+              Define
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSimplify}
+              disabled={isLoading}
+              className="flex-1"
+            >
+              {isLoading && activeAction === 'simplify' ? (
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <Sparkles className="w-4 h-4 mr-2" />
+              )}
+              Simplify
+            </Button>
+          </div>
+
+          {/* Result */}
+          {result && (
+            <div className="mt-3 p-3 bg-muted/50 rounded-lg border border-border">
+              <p className="text-sm font-reading leading-relaxed whitespace-pre-wrap">{result}</p>
+              <button
+                onClick={reset}
+                className="mt-2 text-xs text-primary hover:underline"
+              >
+                Try again
+              </button>
+            </div>
           )}
         </div>
       </div>

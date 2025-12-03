@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { BookOpen, HelpCircle, Settings, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { BookOpen, Settings } from 'lucide-react';
 
 interface HeaderProps {
   onShowOnboarding: () => void;
@@ -7,9 +7,9 @@ interface HeaderProps {
   onToggleSettings: () => void;
 }
 
-export function Header({ onShowOnboarding, showSettings, onToggleSettings }: HeaderProps) {
+export function Header({ showSettings, onToggleSettings }: HeaderProps) {
   return (
-    <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-40">
+    <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="px-4 sm:px-6">
         <div className="flex items-center justify-between h-14">
           {/* Logo */}
@@ -23,36 +23,16 @@ export function Header({ onShowOnboarding, showSettings, onToggleSettings }: Hea
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onShowOnboarding}
-              className="text-muted-foreground h-9 px-3"
-            >
-              <HelpCircle className="w-4 h-4 mr-2" />
-              Help
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onToggleSettings}
-              className="text-muted-foreground h-9 px-3"
-            >
-              {showSettings ? (
-                <>
-                  <PanelLeftClose className="w-4 h-4 mr-2" />
-                  Hide Settings
-                </>
-              ) : (
-                <>
-                  <PanelLeft className="w-4 h-4 mr-2" />
-                  Show Settings
-                </>
-              )}
-            </Button>
-          </div>
+          {/* Settings Toggle */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleSettings}
+            className="h-9 px-3"
+          >
+            <Settings className="w-4 h-4 mr-2" />
+            {showSettings ? 'Hide Settings' : 'Show Settings'}
+          </Button>
         </div>
       </div>
     </header>
