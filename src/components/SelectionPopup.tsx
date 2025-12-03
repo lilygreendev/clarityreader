@@ -84,11 +84,6 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
     }
   };
 
-  const reset = () => {
-    setResult(null);
-    setActiveAction(null);
-  };
-
   return (
     <div
       className="fixed z-50 selection-popup"
@@ -101,7 +96,7 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
         {/* Selected Text Preview */}
         <div className="p-4 border-b border-border bg-muted/30">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-reading leading-relaxed line-clamp-3">
+            <p className="text-sm leading-relaxed line-clamp-3">
               "{data.text}"
             </p>
             <button
@@ -179,14 +174,8 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
 
           {/* Result */}
           {result && (
-            <div className="mt-3 p-3 bg-muted/50 rounded-lg border border-border">
-              <p className="text-sm font-reading leading-relaxed whitespace-pre-wrap">{result}</p>
-              <button
-                onClick={reset}
-                className="mt-2 text-xs text-primary hover:underline"
-              >
-                Try again
-              </button>
+            <div className="p-3 bg-muted/50 rounded-lg border border-border max-h-40 overflow-y-auto">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{result}</p>
             </div>
           )}
         </div>

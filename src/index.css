@@ -2,11 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Lexend:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
 
 @layer base {
   :root {
-    /* Light/Warm mode - default */
     --background: 35 30% 96%;
     --foreground: 30 15% 20%;
     
@@ -37,7 +36,6 @@
     
     --radius: 0.75rem;
     
-    /* Highlights */
     --highlight-keyword: 210 80% 88%;
     --highlight-complex: 30 85% 85%;
   }
@@ -92,7 +90,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Atkinson Hyperlegible', 'Lexend', sans-serif;
+    font-family: 'Nunito', sans-serif;
   }
   
   .reading-chunk {
@@ -110,7 +108,7 @@
     background: hsl(var(--highlight-keyword));
     padding: 0.1em 0.25em;
     border-radius: 0.2rem;
-    font-weight: 500;
+    font-weight: 600;
   }
   
   @keyframes popup-enter {
@@ -134,7 +132,7 @@
   }
   
   ::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
   }
   
   ::-webkit-scrollbar-track {
@@ -142,17 +140,11 @@
   }
   
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.2);
-    border-radius: 4px;
+    background: hsl(var(--muted-foreground) / 0.15);
+    border-radius: 3px;
   }
   
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.35);
-  }
-}
-
-@layer utilities {
-  .font-reading {
-    font-family: 'Lexend', 'Atkinson Hyperlegible', sans-serif;
+    background: hsl(var(--muted-foreground) / 0.3);
   }
 }
