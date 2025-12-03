@@ -57,8 +57,7 @@ const ChunkItem = memo(function ChunkItem({
   isFocused,
   focusMode,
   userHighlights,
-  currentWordIndex,
-  globalWordOffset,
+  isCurrentlyReading,
 }: {
   chunk: TextChunk;
   settings: ReadingSettings;
@@ -74,8 +73,7 @@ const ChunkItem = memo(function ChunkItem({
   isFocused: boolean;
   focusMode: boolean;
   userHighlights?: string[];
-  currentWordIndex: number;
-  globalWordOffset: number;
+  isCurrentlyReading: boolean;
 }) {
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -118,38 +116,6 @@ const ChunkItem = memo(function ChunkItem({
   };
   const displayContent = useMemo(() => {
     let content = translatedContent || simplifiedContent || chunk.content;
-    const originalContent = chunk.content;
-    
-    // Apply TTS word highlighting
-    if (currentWordIndex >= 0) {
-      // Split content the same way speech API does
-      const words = originalContent.split(/\s+/).filter(w => w.length > 0);
-      const chunkWordCount = words.length;
-      const localIndex = currentWordIndex - globalWordOffset;
-      
-      if (localIndex >= 0 && localIndex < chunkWordCount) {
-        // Build content by splitting on whitespace and highlighting the target word
-        const parts = content.split(/(\s+)/);
-        let wordIdx = 0;
-        let result = '';
-        
-        for (const part of parts) {
-          if (part.trim().length > 0) {
-            // This is a word
-            if (wordIdx === localIndex) {
-              result += `<span class="tts-highlight">${part}</span>`;
-            } else {
-              result += part;
-            }
-            wordIdx++;
-          } else {
-            // This is whitespace
-            result += part;
-          }
-        }
-        content = result;
-      }
-    }
     
     // Apply user highlights
     if (userHighlights && userHighlights.length > 0) {
@@ -167,16 +133,17 @@ const ChunkItem = memo(function ChunkItem({
     }
     
     return content;
-  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, translatedContent, userHighlights, currentWordIndex, globalWordOffset]);
+  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, translatedContent, userHighlights]);
 
   return (
     <div 
       className={cn(
-        "reading-chunk group relative transition-opacity duration-300",
+        "reading-chunk group relative transition-all duration-200",
         settings.showComplexIndicators && chunk.isComplex && !simplifiedContent ? 'complex' : '',
         simplifiedContent ? 'simplified' : '',
         translatedContent ? 'translated' : '',
-        focusMode && !isFocused && 'opacity-30'
+        focusMode && !isFocused && 'opacity-30',
+        isCurrentlyReading && 'pl-3 border-l-2 border-primary bg-primary/5'
       )}
     >
       {settings.showComplexIndicators && chunk.isComplex && !simplifiedContent && (
@@ -332,6 +299,20 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     }
     return offsets;
   }, [chunks]);
+
+  // Calculate which chunk is currently being read
+  const currentReadingChunkIndex = useMemo(() => {
+    if (!isSpeaking && !isPaused) return -1;
+    if (currentWordIndex < 0) return -1;
+    
+    for (let i = 0; i < chunkWordOffsets.length; i++) {
+      const nextOffset = chunkWordOffsets[i + 1] ?? Infinity;
+      if (currentWordIndex >= chunkWordOffsets[i] && currentWordIndex < nextOffset) {
+        return i;
+      }
+    }
+    return -1;
+  }, [isSpeaking, isPaused, currentWordIndex, chunkWordOffsets]);
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
@@ -671,7 +652,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           <div className="h-1.5 bg-muted rounded-full overflow-hidden">
             <div 
               className={cn(
-                "h-full rounded-full transition-[width] duration-100 ease-linear",
+                "h-full rounded-full",
                 isPaused ? "bg-muted-foreground/50" : "bg-primary"
               )}
               style={{ width: `${progress}%` }}
@@ -713,8 +694,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               isFocused={index === focusedChunkIndex}
               focusMode={settings.focusMode}
               userHighlights={userHighlights}
-              currentWordIndex={(isSpeaking || isPaused) ? currentWordIndex : -1}
-              globalWordOffset={chunkWordOffsets[index] || 0}
+              isCurrentlyReading={index === currentReadingChunkIndex}
             />
           </div>
         ))}
