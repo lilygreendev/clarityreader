@@ -7,15 +7,17 @@ export function useSpeech() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speed, setSpeed] = useState(1.0);
   const [totalWords, setTotalWords] = useState(0);
+  const [smoothProgress, setSmoothProgress] = useState(0);
   
   const currentTextRef = useRef<string>('');
   const currentVoiceRef = useRef<string | undefined>();
   const wordsRef = useRef<string[]>([]);
   const timerRef = useRef<number | null>(null);
+  const progressTimerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
   const pauseStartRef = useRef<number>(0);
   const totalPausedRef = useRef<number>(0);
-  const speedRef = useRef<number>(1.0);
+  const estimatedDurationRef = useRef<number>(0);
   const isSpeakingRef = useRef(false);
   const isPausedRef = useRef(false);
 
@@ -44,9 +46,8 @@ export function useSpeech() {
     }
     
     return () => {
-      if (timerRef.current) {
-        cancelAnimationFrame(timerRef.current);
-      }
+      if (timerRef.current) cancelAnimationFrame(timerRef.current);
+      if (progressTimerRef.current) cancelAnimationFrame(progressTimerRef.current);
     };
   }, []);
 
@@ -58,18 +59,30 @@ export function useSpeech() {
       cancelAnimationFrame(timerRef.current);
       timerRef.current = null;
     }
+    if (progressTimerRef.current) {
+      cancelAnimationFrame(progressTimerRef.current);
+      progressTimerRef.current = null;
+    }
     
     currentTextRef.current = text;
     currentVoiceRef.current = voiceId;
-    speedRef.current = rate;
     
     // Split text into words
     const words = text.split(/\s+/).filter(w => w.length > 0);
     wordsRef.current = words;
-    setTotalWords(words.length);
+    const wordCount = words.length;
+    setTotalWords(wordCount);
     setCurrentWordIndex(0);
     setIsPaused(false);
+    setSmoothProgress(0);
     totalPausedRef.current = 0;
+    
+    // Estimate duration: ~150 WPM at rate=1, adjusted for speech rate
+    // Speech rate is not linear - rate=2 is roughly 1.5x faster, rate=0.5 is ~0.7x slower
+    const baseWPM = 150;
+    const adjustedRate = Math.pow(rate, 0.7); // Non-linear adjustment
+    const estimatedMs = (wordCount / baseWPM) * 60 * 1000 / adjustedRate;
+    estimatedDurationRef.current = estimatedMs;
     
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = rate;
@@ -82,14 +95,30 @@ export function useSpeech() {
     }
     
     let boundarySupported = false;
-    const wordCount = words.length;
-    // Average speaking rate: ~150 words per minute at 1x, so ~400ms per word
-    const msPerWord = 400 / rate;
     
-    const updateWordByTimer = () => {
-      if (!isSpeakingRef.current) {
+    // Smooth progress animation
+    const updateProgress = () => {
+      if (!isSpeakingRef.current) return;
+      
+      if (isPausedRef.current) {
+        progressTimerRef.current = requestAnimationFrame(updateProgress);
         return;
       }
+      
+      const elapsed = Date.now() - startTimeRef.current - totalPausedRef.current;
+      const rawProgress = Math.min((elapsed / estimatedDurationRef.current) * 100, 99);
+      setSmoothProgress(rawProgress);
+      
+      if (isSpeakingRef.current) {
+        progressTimerRef.current = requestAnimationFrame(updateProgress);
+      }
+    };
+    
+    // Word tracking by timer (fallback)
+    const msPerWord = estimatedMs / wordCount;
+    
+    const updateWordByTimer = () => {
+      if (!isSpeakingRef.current) return;
       
       if (isPausedRef.current) {
         timerRef.current = requestAnimationFrame(updateWordByTimer);
@@ -117,7 +146,10 @@ export function useSpeech() {
       startTimeRef.current = Date.now();
       totalPausedRef.current = 0;
       
-      // Start timer-based tracking
+      // Start smooth progress animation
+      progressTimerRef.current = requestAnimationFrame(updateProgress);
+      
+      // Start timer-based word tracking as fallback
       if (!boundarySupported) {
         timerRef.current = requestAnimationFrame(updateWordByTimer);
       }
@@ -145,9 +177,16 @@ export function useSpeech() {
       setIsPaused(false);
       isPausedRef.current = false;
       setCurrentWordIndex(-1);
+      setSmoothProgress(100);
+      setTimeout(() => setSmoothProgress(0), 300);
+      
       if (timerRef.current) {
         cancelAnimationFrame(timerRef.current);
         timerRef.current = null;
+      }
+      if (progressTimerRef.current) {
+        cancelAnimationFrame(progressTimerRef.current);
+        progressTimerRef.current = null;
       }
     };
     
@@ -158,10 +197,15 @@ export function useSpeech() {
         setIsPaused(false);
         isPausedRef.current = false;
         setCurrentWordIndex(-1);
+        setSmoothProgress(0);
       }
       if (timerRef.current) {
         cancelAnimationFrame(timerRef.current);
         timerRef.current = null;
+      }
+      if (progressTimerRef.current) {
+        cancelAnimationFrame(progressTimerRef.current);
+        progressTimerRef.current = null;
       }
     };
     
@@ -194,9 +238,14 @@ export function useSpeech() {
       setIsPaused(false);
       isPausedRef.current = false;
       setCurrentWordIndex(-1);
+      setSmoothProgress(0);
       if (timerRef.current) {
         cancelAnimationFrame(timerRef.current);
         timerRef.current = null;
+      }
+      if (progressTimerRef.current) {
+        cancelAnimationFrame(progressTimerRef.current);
+        progressTimerRef.current = null;
       }
     }
   }, []);
@@ -222,6 +271,7 @@ export function useSpeech() {
     }
   }, [isSpeaking, speak, stop]);
 
+  // Use smooth progress for display, word-based for accuracy
   const progress = totalWords > 0 && currentWordIndex >= 0 
     ? Math.round((currentWordIndex / totalWords) * 100) 
     : 0;
@@ -238,7 +288,7 @@ export function useSpeech() {
     toggle,
     speed,
     changeSpeed,
-    progress,
+    progress: Math.round(smoothProgress), // Use smooth progress
     totalWords,
   };
 }

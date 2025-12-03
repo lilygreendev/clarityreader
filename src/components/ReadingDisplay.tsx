@@ -671,7 +671,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           <div className="h-1.5 bg-muted rounded-full overflow-hidden">
             <div 
               className={cn(
-                "h-full transition-all duration-200 ease-out rounded-full",
+                "h-full rounded-full transition-[width] duration-100 ease-linear",
                 isPaused ? "bg-muted-foreground/50" : "bg-primary"
               )}
               style={{ width: `${progress}%` }}
