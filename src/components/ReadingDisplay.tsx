@@ -290,67 +290,62 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledChunkRef = useRef<number>(-1);
 
-  // Calculate word offsets for each chunk
-  const chunkWordOffsets = useMemo(() => {
+  // Calculate word offsets and total words for each chunk
+  const { chunkWordOffsets, totalWordCount } = useMemo(() => {
     const offsets: number[] = [];
     let cumulative = 0;
     for (const chunk of chunks) {
       offsets.push(cumulative);
       cumulative += chunk.content.split(/\s+/).filter(w => w.length > 0).length;
     }
-    return offsets;
+    return { chunkWordOffsets: offsets, totalWordCount: cumulative };
   }, [chunks]);
 
   // Calculate which chunk is currently being read by TTS
+  // Use both word index AND progress percentage for more reliable tracking
   const activeTtsChunkIndex = useMemo(() => {
-    if ((!isSpeaking && !isPaused) || currentWordIndex < 0 || chunks.length === 0) {
+    if ((!isSpeaking && !isPaused) || chunks.length === 0) {
       return -1;
     }
-    for (let i = 0; i < chunkWordOffsets.length; i++) {
-      const nextOffset = chunkWordOffsets[i + 1] ?? Infinity;
-      if (currentWordIndex >= chunkWordOffsets[i] && currentWordIndex < nextOffset) {
-        return i;
+    
+    // Try word index first if it seems valid
+    if (currentWordIndex >= 0) {
+      for (let i = chunkWordOffsets.length - 1; i >= 0; i--) {
+        if (currentWordIndex >= chunkWordOffsets[i]) {
+          return i;
+        }
       }
     }
-    return -1;
-  }, [isSpeaking, isPaused, currentWordIndex, chunkWordOffsets, chunks.length]);
+    
+    // Fallback to progress-based estimation
+    if (progress > 0 && totalWordCount > 0) {
+      const estimatedWordIndex = Math.floor((progress / 100) * totalWordCount);
+      for (let i = chunkWordOffsets.length - 1; i >= 0; i--) {
+        if (estimatedWordIndex >= chunkWordOffsets[i]) {
+          return i;
+        }
+      }
+    }
+    
+    return 0; // Default to first chunk when speaking
+  }, [isSpeaking, isPaused, currentWordIndex, progress, chunkWordOffsets, totalWordCount, chunks.length]);
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
-    if ((isSpeaking || isPaused) && currentWordIndex >= 0 && chunks.length > 0) {
-      // Find which chunk contains the current word
-      let targetChunkIndex = 0;
-      for (let i = 0; i < chunkWordOffsets.length; i++) {
-        const nextOffset = chunkWordOffsets[i + 1] ?? Infinity;
-        if (currentWordIndex >= chunkWordOffsets[i] && currentWordIndex < nextOffset) {
-          targetChunkIndex = i;
-          break;
-        }
-      }
-      
+    if ((isSpeaking || isPaused) && activeTtsChunkIndex >= 0 && chunks.length > 0) {
       // Only scroll if we moved to a different chunk
-      if (targetChunkIndex !== lastScrolledChunkRef.current) {
-        lastScrolledChunkRef.current = targetChunkIndex;
+      if (activeTtsChunkIndex !== lastScrolledChunkRef.current) {
+        lastScrolledChunkRef.current = activeTtsChunkIndex;
         
-        const chunkEl = chunkRefs.current[targetChunkIndex];
+        const chunkEl = chunkRefs.current[activeTtsChunkIndex];
         if (chunkEl) {
-          const container = containerRef.current;
-          if (container) {
-            const containerRect = container.getBoundingClientRect();
-            const chunkRect = chunkEl.getBoundingClientRect();
-            
-            // Check if chunk is outside visible area (with some margin)
-            const margin = 50;
-            if (chunkRect.top < containerRect.top + margin || chunkRect.bottom > containerRect.bottom - margin) {
-              chunkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-          }
+          chunkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }
     } else if (!isSpeaking && !isPaused) {
       lastScrolledChunkRef.current = -1;
     }
-  }, [isSpeaking, isPaused, currentWordIndex, chunkWordOffsets, chunks.length]);
+  }, [isSpeaking, isPaused, activeTtsChunkIndex, chunks.length]);
 
   const plainText = useMemo(() => {
     return chunks.map(chunk => chunk.content).join(' ');
@@ -708,7 +703,11 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           letterSpacing: `${settings.letterSpacing}em`,
           lineHeight: settings.lineHeight,
           wordSpacing: `${settings.wordSpacing || 0.15}em`,
-          fontFamily: `'${settings.fontFamily}', sans-serif`,
+          fontFamily: settings.fontFamily === 'Atkinson Hyperlegible' 
+            ? "'Atkinson Hyperlegible', sans-serif" 
+            : settings.fontFamily === 'OpenDyslexic'
+            ? "'OpenDyslexic', cursive, sans-serif"
+            : `${settings.fontFamily}, sans-serif`,
         }}
       >
         {chunks.map((chunk, index) => (
