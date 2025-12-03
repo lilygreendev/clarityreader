@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData } from '@/types/reading';
 import { simplifyText, highlightKeywords } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
@@ -35,10 +35,11 @@ export function ReadingDisplay({ chunks, settings }: ReadingDisplayProps) {
     }
   }, []);
 
-  useEffect(() => {
+  // Add click listener
+  useState(() => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [handleClickOutside]);
+  });
 
   const getDisplayContent = (chunk: TextChunk) => {
     let content = settings.isSimplified 
@@ -55,29 +56,31 @@ export function ReadingDisplay({ chunks, settings }: ReadingDisplayProps) {
 
   if (chunks.length === 0) {
     return (
-      <div className="bg-card rounded-2xl border border-border p-12 text-center">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-muted flex items-center justify-center">
-          <Info className="w-8 h-8 text-muted-foreground" />
+      <div className="h-full flex items-center justify-center p-12">
+        <div className="text-center max-w-md">
+          <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-muted/50 flex items-center justify-center">
+            <Info className="w-10 h-10 text-muted-foreground/50" />
+          </div>
+          <h3 className="text-xl font-semibold mb-3 font-display">Reading View</h3>
+          <p className="text-muted-foreground font-reading leading-relaxed">
+            Select any text for translation, definitions, or simplified explanations
+          </p>
         </div>
-        <h3 className="text-lg font-semibold mb-2 font-display">No Text Yet</h3>
-        <p className="text-muted-foreground font-reading">
-          Enter some text on the left to see it formatted for easier reading.
-        </p>
       </div>
     );
   }
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold font-display">Reading View</h2>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{chunks.length} section{chunks.length !== 1 ? 's' : ''}</span>
+    <div className="h-full flex flex-col">
+      <div className="flex items-center justify-between mb-4 px-2">
+        <div>
+          <h2 className="text-lg font-semibold font-display">Reading View</h2>
+          <p className="text-sm text-muted-foreground">Select any text for translation, definitions, or simplified explanations</p>
         </div>
       </div>
 
       <div 
-        className="space-y-4"
+        className="flex-1 overflow-y-auto space-y-6 pr-2"
         onMouseUp={handleMouseUp}
         style={{
           fontSize: `${settings.fontSize}px`,
@@ -88,15 +91,15 @@ export function ReadingDisplay({ chunks, settings }: ReadingDisplayProps) {
         {chunks.map((chunk, index) => (
           <div
             key={chunk.id}
-            className={`text-chunk relative ${chunk.isComplex ? 'border-l-highlight-complex' : ''}`}
+            className={`reading-chunk relative animate-fade-in ${chunk.isComplex ? 'complex' : ''}`}
             style={{
-              animationDelay: `${index * 50}ms`,
+              animationDelay: `${index * 30}ms`,
             }}
           >
             {chunk.isComplex && (
-              <div className="flex items-center gap-2 mb-3 text-sm text-destructive/80">
+              <div className="flex items-center gap-2 mb-3 text-sm text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="w-4 h-4" />
-                <span>Complex section - consider using Simplify</span>
+                <span>Complex section - try selecting text to simplify</span>
               </div>
             )}
             <p 

@@ -6,7 +6,6 @@ import {
   BookOpen, 
   Sparkles, 
   Loader2,
-  ChevronDown,
   X
 } from 'lucide-react';
 import {
@@ -16,7 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { simplifyText } from '@/utils/textProcessor';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface SelectionPopupProps {
   data: SelectionPopupData;
@@ -24,55 +24,66 @@ interface SelectionPopupProps {
 }
 
 export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
-  const [activeTab, setActiveTab] = useState<'translate' | 'define' | 'simplify'>('simplify');
+  const [activeTab, setActiveTab] = useState<'translate' | 'define' | 'simplify'>('translate');
   const [targetLang, setTargetLang] = useState('es');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
   const handleTranslate = async () => {
     setIsLoading(true);
-    // Simulate translation API call
-    setTimeout(() => {
-      // Mock translation - in production, use Google Translate API
-      const mockTranslations: Record<string, string> = {
-        es: `[Spanish] ${data.text}`,
-        fr: `[French] ${data.text}`,
-        de: `[German] ${data.text}`,
-        it: `[Italian] ${data.text}`,
-        pt: `[Portuguese] ${data.text}`,
-        zh: `[Chinese] ${data.text}`,
-        ja: `[Japanese] ${data.text}`,
-        ko: `[Korean] ${data.text}`,
-        ar: `[Arabic] ${data.text}`,
-        hi: `[Hindi] ${data.text}`,
-        ru: `[Russian] ${data.text}`,
-      };
-      setResult(mockTranslations[targetLang] || data.text);
+    try {
+      const { data: responseData, error } = await supabase.functions.invoke('translate', {
+        body: { text: data.text, targetLang }
+      });
+      
+      if (error) throw error;
+      setResult(responseData.result);
+    } catch (error: any) {
+      console.error('Translation error:', error);
+      toast.error('Translation failed. Please try again.');
+    } finally {
       setIsLoading(false);
-    }, 800);
+    }
   };
 
   const handleDefine = async () => {
     setIsLoading(true);
-    setTimeout(() => {
-      // Mock definition - in production, use dictionary API
-      setResult(`Definition: "${data.text}" refers to a concept or term that requires contextual understanding. In most contexts, it means the subject being discussed or referenced.`);
+    try {
+      const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
+        body: { text: data.text, action: 'define' }
+      });
+      
+      if (error) throw error;
+      setResult(responseData.result);
+    } catch (error: any) {
+      console.error('Definition error:', error);
+      toast.error('Could not get definition. Please try again.');
+    } finally {
       setIsLoading(false);
-    }, 600);
+    }
   };
 
-  const handleSimplify = () => {
+  const handleSimplify = async () => {
     setIsLoading(true);
-    setTimeout(() => {
-      setResult(simplifyText(data.text));
+    try {
+      const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
+        body: { text: data.text, action: 'simplify' }
+      });
+      
+      if (error) throw error;
+      setResult(responseData.result);
+    } catch (error: any) {
+      console.error('Simplify error:', error);
+      toast.error('Could not simplify text. Please try again.');
+    } finally {
       setIsLoading(false);
-    }, 300);
+    }
   };
 
   const tabs = [
-    { id: 'simplify' as const, icon: Sparkles, label: 'Simplify', action: handleSimplify },
     { id: 'translate' as const, icon: Languages, label: 'Translate', action: handleTranslate },
     { id: 'define' as const, icon: BookOpen, label: 'Define', action: handleDefine },
+    { id: 'simplify' as const, icon: Sparkles, label: 'Simplify', action: handleSimplify },
   ];
 
   return (
@@ -120,7 +131,7 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
 
         {/* Content */}
         <div className="p-4 space-y-4">
-          {activeTab === 'translate' && (
+          {activeTab === 'translate' && !result && (
             <Select value={targetLang} onValueChange={setTargetLang}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select language" />
@@ -136,8 +147,8 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
           )}
 
           {result ? (
-            <div className="p-3 bg-muted/50 rounded-lg">
-              <p className="text-sm font-reading leading-relaxed">{result}</p>
+            <div className="p-3 bg-muted/50 rounded-lg max-h-48 overflow-y-auto">
+              <p className="text-sm font-reading leading-relaxed whitespace-pre-wrap">{result}</p>
             </div>
           ) : (
             <Button
@@ -148,7 +159,7 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
                   Processing...
                 </>
               ) : (
@@ -158,6 +169,17 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
                   {activeTab === 'simplify' && 'Simplify Text'}
                 </>
               )}
+            </Button>
+          )}
+
+          {result && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => setResult(null)}
+            >
+              Try Again
             </Button>
           )}
         </div>

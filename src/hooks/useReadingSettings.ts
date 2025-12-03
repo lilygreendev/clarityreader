@@ -4,9 +4,9 @@ import { ReadingSettings } from '@/types/reading';
 const DEFAULT_SETTINGS: ReadingSettings = {
   fontSize: 18,
   letterSpacing: 0.05,
-  lineHeight: 1.8,
+  lineHeight: 2.0,
   wordSpacing: 0.15,
-  theme: 'warm',
+  theme: 'light',
   isSimplified: false,
 };
 
@@ -35,7 +35,7 @@ export function useReadingSettings() {
     // Apply theme class to document
     const root = document.documentElement;
     root.classList.remove('theme-warm', 'theme-light', 'theme-dark', 'theme-high-contrast');
-    if (settings.theme !== 'warm') {
+    if (settings.theme !== 'light') {
       root.classList.add(`theme-${settings.theme}`);
     }
     

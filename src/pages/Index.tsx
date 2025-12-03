@@ -7,16 +7,17 @@ import { ReadingDisplay } from '@/components/ReadingDisplay';
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { chunkText } from '@/utils/textProcessor';
 import { TextChunk } from '@/types/reading';
+import { cn } from '@/lib/utils';
 
 const ONBOARDING_KEY = 'clearread-onboarding-shown';
 
 const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showSettings, setShowSettings] = useState(true);
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const { settings, updateSetting, resetSettings } = useReadingSettings();
 
   useEffect(() => {
-    // Show onboarding on first visit
     const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
     if (!hasSeenOnboarding) {
       setShowOnboarding(true);
@@ -38,33 +39,46 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header onShowOnboarding={() => setShowOnboarding(true)} />
+    <div className="h-screen flex flex-col bg-background overflow-hidden">
+      <Header 
+        onShowOnboarding={() => setShowOnboarding(true)} 
+        showSettings={showSettings}
+        onToggleSettings={() => setShowSettings(!showSettings)}
+      />
       
-      <main className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-[380px_1fr] gap-8">
-          {/* Left Panel - Settings & Input */}
-          <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+      <main className="flex-1 flex overflow-hidden">
+        {/* Settings Sidebar */}
+        <aside 
+          className={cn(
+            "bg-card border-r border-border transition-all duration-300 ease-in-out overflow-hidden flex flex-col",
+            showSettings ? "w-80" : "w-0"
+          )}
+        >
+          <div className="flex-1 p-5 overflow-hidden flex flex-col min-w-80">
             <SettingsPanel
               settings={settings}
               onUpdateSetting={updateSetting}
               onReset={resetSettings}
             />
-            <TextInput
-              onSubmit={handleTextSubmit}
-              onClear={handleClear}
-              hasContent={chunks.length > 0}
-            />
-          </aside>
+            <div className="border-t border-border mt-5 pt-5">
+              <TextInput
+                onSubmit={handleTextSubmit}
+                onClear={handleClear}
+                hasContent={chunks.length > 0}
+              />
+            </div>
+          </div>
+        </aside>
 
-          {/* Right Panel - Reading View */}
-          <section className="animate-fade-in">
+        {/* Reading View */}
+        <section className="flex-1 p-6 overflow-hidden">
+          <div className="h-full bg-card rounded-2xl border border-border p-6">
             <ReadingDisplay
               chunks={chunks}
               settings={settings}
             />
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
 
       <OnboardingModal
