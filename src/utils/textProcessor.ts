@@ -54,42 +54,38 @@ export function extractKeywords(text: string): string[] {
 export function chunkText(text: string): TextChunk[] {
   if (!text.trim()) return [];
   
-  // Split by paragraphs first
+  // Split only by actual line breaks (double newlines for paragraphs)
   const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim());
   
   const chunks: TextChunk[] = [];
   
   for (const paragraph of paragraphs) {
-    // Split long paragraphs by sentences
-    const sentences = paragraph.match(/[^.!?]+[.!?]+/g) || [paragraph];
+    const trimmedParagraph = paragraph.trim();
+    const isComplex = detectComplexity(trimmedParagraph);
     
-    let currentChunk = '';
-    let currentSentences: string[] = [];
-    
-    for (const sentence of sentences) {
-      currentSentences.push(sentence.trim());
-      currentChunk = currentSentences.join(' ');
+    // Only create separate chunks if the paragraph is complex AND long
+    if (isComplex && trimmedParagraph.length > 200) {
+      // Split complex paragraphs by sentences for easier reading
+      const sentences = trimmedParagraph.match(/[^.!?]+[.!?]+/g) || [trimmedParagraph];
       
-      // Create a new chunk every 2-3 sentences or when too long
-      if (currentSentences.length >= 3 || currentChunk.length > 300) {
-        chunks.push({
-          id: generateId(),
-          content: currentChunk,
-          isComplex: detectComplexity(currentChunk),
-          keywords: extractKeywords(currentChunk),
-        });
-        currentSentences = [];
-        currentChunk = '';
+      for (const sentence of sentences) {
+        const trimmedSentence = sentence.trim();
+        if (trimmedSentence) {
+          chunks.push({
+            id: generateId(),
+            content: trimmedSentence,
+            isComplex: detectComplexity(trimmedSentence),
+            keywords: extractKeywords(trimmedSentence),
+          });
+        }
       }
-    }
-    
-    // Don't forget remaining sentences
-    if (currentChunk.trim()) {
+    } else {
+      // Keep the paragraph as a single chunk
       chunks.push({
         id: generateId(),
-        content: currentChunk,
-        isComplex: detectComplexity(currentChunk),
-        keywords: extractKeywords(currentChunk),
+        content: trimmedParagraph,
+        isComplex,
+        keywords: extractKeywords(trimmedParagraph),
       });
     }
   }

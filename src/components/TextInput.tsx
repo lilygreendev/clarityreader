@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { FileText, Trash2 } from 'lucide-react';
+import { FileText, Trash2, ArrowRight } from 'lucide-react';
 
 interface TextInputProps {
   onSubmit: (text: string) => void;
@@ -9,13 +9,11 @@ interface TextInputProps {
   hasContent: boolean;
 }
 
-const SAMPLE_TEXT = `The implementation of comprehensive educational reforms necessitates a multifaceted approach that encompasses not only curricular modifications but also pedagogical innovations and infrastructural enhancements.
+const SAMPLE_TEXT = `Reading should be accessible to everyone, regardless of their learning differences or native language. However, traditional text formats often create barriers for dyslexic readers, elderly individuals, and those learning a new language.
 
-Furthermore, it is imperative to acknowledge that the efficacy of such initiatives is contingent upon the collaborative engagement of all stakeholders, including educators, administrators, students, and their families.
+Dense paragraphs, complex sentence structures and unfamiliar vocabulary can significantly impede comprehension. Many readers find themselves re-reading passages multiple times, which can be frustrating and time-consuming.
 
-Notwithstanding the aforementioned challenges, substantial progress has been made in recent years. Research indicates that schools implementing these strategies have demonstrated significant improvements in student outcomes.
-
-In conclusion, while the path forward may present considerable obstacles, the potential benefits of a well-executed educational reform strategy are immeasurable and far-reaching.`;
+Accessible reading technology aims to transform text presentation. By chunking information, highlighting key terms, and offering instant definitions and translations, we can make written content more approachable for everyone.`;
 
 export function TextInput({ onSubmit, onClear, hasContent }: TextInputProps) {
   const [text, setText] = useState('');
@@ -31,17 +29,17 @@ export function TextInput({ onSubmit, onClear, hasContent }: TextInputProps) {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold font-display">Enter Your Text</h2>
-        <div className="flex gap-2">
+    <div className="h-full flex flex-col">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-semibold font-display">Input Text</h2>
+        <div className="flex gap-1">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleSampleText}
-            className="text-muted-foreground"
+            className="text-muted-foreground h-8 px-2"
           >
-            <FileText className="w-4 h-4 mr-2" />
+            <FileText className="w-4 h-4 mr-1" />
             Sample
           </Button>
           {hasContent && (
@@ -52,9 +50,9 @@ export function TextInput({ onSubmit, onClear, hasContent }: TextInputProps) {
                 setText('');
                 onClear();
               }}
-              className="text-destructive hover:text-destructive"
+              className="text-destructive hover:text-destructive h-8 px-2"
             >
-              <Trash2 className="w-4 h-4 mr-2" />
+              <Trash2 className="w-4 h-4 mr-1" />
               Clear
             </Button>
           )}
@@ -65,16 +63,17 @@ export function TextInput({ onSubmit, onClear, hasContent }: TextInputProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Paste or type any text here to make it easier to read..."
-        className="min-h-[200px] resize-none font-reading text-base leading-relaxed"
+        className="flex-1 resize-none font-reading text-base leading-relaxed min-h-[200px]"
       />
       
       <Button
         onClick={handleSubmit}
         disabled={!text.trim()}
-        className="w-full"
+        className="w-full mt-4"
         size="lg"
       >
         Process Text
+        <ArrowRight className="w-4 h-4 ml-2" />
       </Button>
     </div>
   );
