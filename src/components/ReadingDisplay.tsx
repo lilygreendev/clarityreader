@@ -158,7 +158,7 @@ const ChunkItem = memo(function ChunkItem({
     <div 
       className={cn(
         "reading-chunk group relative transition-opacity duration-300",
-        chunk.isComplex && !simplifiedContent ? 'complex' : '',
+        settings.showComplexIndicators && chunk.isComplex && !simplifiedContent ? 'complex' : '',
         simplifiedContent ? 'simplified' : '',
         translatedContent ? 'translated' : '',
         focusMode && !isFocused && 'opacity-30'
