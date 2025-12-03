@@ -6,6 +6,7 @@ import { DictionaryPanel } from '@/components/DictionaryPanel';
 import { TextInput } from '@/components/TextInput';
 import { ReadingDisplay, ReadingDisplayRef } from '@/components/ReadingDisplay';
 import { SessionManager } from '@/components/SessionManager';
+import { FlashcardMode } from '@/components/FlashcardMode';
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
@@ -22,6 +23,7 @@ const ONBOARDING_KEY = 'clearread-onboarding-shown';
 const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [showFlashcards, setShowFlashcards] = useState(false);
   const [activeTab, setActiveTab] = useState<'input' | 'settings' | 'dictionary'>('input');
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState('');
@@ -181,6 +183,7 @@ const Index = () => {
                   savedWords={savedWords}
                   onAddWord={addWord}
                   onRemoveWord={removeWord}
+                  onOpenFlashcards={() => setShowFlashcards(true)}
                 />
               )}
             </div>
@@ -209,6 +212,13 @@ const Index = () => {
         isOpen={showOnboarding}
         onClose={handleCloseOnboarding}
       />
+
+      {showFlashcards && (
+        <FlashcardMode
+          words={savedWords}
+          onClose={() => setShowFlashcards(false)}
+        />
+      )}
     </div>
   );
 };

@@ -2,7 +2,7 @@ import { useState, memo } from 'react';
 import { SavedWord } from '@/types/reading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Book, Trash2, Search, Plus, ChevronDown, ChevronRight } from 'lucide-react';
+import { Book, Trash2, Search, Plus, ChevronDown, ChevronRight, GraduationCap } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -10,6 +10,7 @@ interface DictionaryPanelProps {
   savedWords: SavedWord[];
   onAddWord: (word: string, definition: string) => void;
   onRemoveWord: (id: string) => void;
+  onOpenFlashcards: () => void;
 }
 
 // Parse markdown bold (**text**) to HTML with line breaks before bold
@@ -70,7 +71,8 @@ const WordItem = memo(function WordItem({
 export const DictionaryPanel = memo(function DictionaryPanel({ 
   savedWords, 
   onAddWord, 
-  onRemoveWord 
+  onRemoveWord,
+  onOpenFlashcards 
 }: DictionaryPanelProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [newWord, setNewWord] = useState('');
@@ -103,9 +105,22 @@ export const DictionaryPanel = memo(function DictionaryPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Book className="w-4 h-4 text-primary" />
-        <h2 className="text-base font-semibold">Dictionary</h2>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Book className="w-4 h-4 text-primary" />
+          <h2 className="text-base font-semibold">Dictionary</h2>
+        </div>
+        {savedWords.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onOpenFlashcards}
+            className="h-7 text-xs"
+          >
+            <GraduationCap className="w-3.5 h-3.5 mr-1" />
+            Flashcards
+          </Button>
+        )}
       </div>
 
       {/* Add new word */}
