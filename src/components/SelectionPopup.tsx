@@ -36,24 +36,18 @@ export function SelectionPopup({
   onLanguageChange,
   onAddAnnotation 
 }: SelectionPopupProps) {
-  const [targetLang, setTargetLang] = useState(lastTranslateLang);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] = useState('');
 
-  const handleLanguageChange = (lang: string) => {
-    setTargetLang(lang);
-    onLanguageChange(lang);
-  };
-
   const handleTranslate = async () => {
     setIsLoading(true);
     setActiveAction('translate');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('translate', {
-        body: { text: data.text, targetLang }
+        body: { text: data.text, targetLang: lastTranslateLang }
       });
       
       if (error) throw error;
@@ -139,7 +133,7 @@ export function SelectionPopup({
         <div className="p-4 space-y-3">
           {/* Translate with language selector */}
           <div className="flex gap-2">
-            <Select value={targetLang} onValueChange={handleLanguageChange}>
+            <Select value={lastTranslateLang} onValueChange={onLanguageChange}>
               <SelectTrigger className="flex-1">
                 <Languages className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Translate to..." />
