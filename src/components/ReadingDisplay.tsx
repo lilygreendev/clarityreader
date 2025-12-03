@@ -318,7 +318,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, toggle, stop, speed, changeSpeed, progress } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, toggle, stop, speed, changeSpeed, progress, totalWords } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -574,14 +574,39 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     );
   }
 
+  // Format reading time
+  const formatTime = (seconds: number) => {
+    if (seconds < 60) return `${seconds}s`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+  };
+
+  // Calculate text stats
+  const textWordCount = useMemo(() => {
+    return plainText.split(/\s+/).filter(w => w.length > 0).length;
+  }, [plainText]);
+
+  const readingTimeEstimate = useMemo(() => {
+    if (textWordCount === 0) return 0;
+    // 150 words per minute at 1x speed
+    return Math.ceil((textWordCount / 150) * 60 / speed);
+  }, [textWordCount, speed]);
+
   return (
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-between mb-3 gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold">Reading View</h2>
           <p className="text-xs text-muted-foreground truncate">
-            <span className="hidden sm:inline">Space: play/pause • ↑↓: navigate</span>
-            <span className="sm:hidden">Select text for options</span>
+            {chunks.length > 0 ? (
+              <span>{textWordCount} words • ~{formatTime(readingTimeEstimate)} at {speed.toFixed(1)}x</span>
+            ) : (
+              <>
+                <span className="hidden sm:inline">Space: play/pause • ↑↓: navigate</span>
+                <span className="sm:hidden">Select text for options</span>
+              </>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -631,6 +656,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               size="sm"
               onClick={() => toggle(plainText, settings.voiceId)}
               className="shrink-0 h-8 text-xs"
+              disabled={chunks.length === 0}
             >
               <Volume2 className="w-3.5 h-3.5 mr-1" />
               Listen
@@ -687,7 +713,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               isFocused={index === focusedChunkIndex}
               focusMode={settings.focusMode}
               userHighlights={userHighlights}
-              currentWordIndex={isSpeaking ? currentWordIndex : -1}
+              currentWordIndex={(isSpeaking || isPaused) ? currentWordIndex : -1}
               globalWordOffset={chunkWordOffsets[index] || 0}
             />
           </div>
