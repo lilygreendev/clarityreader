@@ -41,9 +41,11 @@ export function useReadingSettings() {
       root.classList.add(`theme-${settings.theme}`);
     }
     
+    // Set font family via data attribute for CSS to pick up
+    document.body.setAttribute('data-font', settings.fontFamily);
+    
     root.style.setProperty('--letter-spacing', `${settings.letterSpacing}em`);
     root.style.setProperty('--line-height', `${settings.lineHeight}`);
-    root.style.setProperty('--font-family', settings.fontFamily);
   }, [settings.theme, settings.letterSpacing, settings.lineHeight, settings.fontFamily]);
 
   const updateSetting = useCallback(<K extends keyof ReadingSettings>(

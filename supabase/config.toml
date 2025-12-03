@@ -1,1 +1,13 @@
 project_id = "jjvyhcmcxoynrmzsbjrj"
+
+[functions.ai-text]
+verify_jwt = false
+
+[functions.translate]
+verify_jwt = false
+
+[functions.parse-document]
+verify_jwt = false
+
+[functions.extract-url]
+verify_jwt = false

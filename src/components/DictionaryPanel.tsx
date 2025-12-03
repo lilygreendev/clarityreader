@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { SavedWord } from '@/types/reading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Book, Trash2, Search, Plus } from 'lucide-react';
+import { Book, Trash2, Search, Plus, ChevronDown, ChevronRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -12,7 +12,63 @@ interface DictionaryPanelProps {
   onRemoveWord: (id: string) => void;
 }
 
-export function DictionaryPanel({ savedWords, onAddWord, onRemoveWord }: DictionaryPanelProps) {
+// Parse markdown bold (**text**) to HTML
+function parseMarkdown(text: string): string {
+  return text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
+// Word item with expandable definition
+const WordItem = memo(function WordItem({ 
+  item, 
+  onRemove 
+}: { 
+  item: SavedWord; 
+  onRemove: () => void;
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  return (
+    <div className="bg-muted/50 rounded-lg overflow-hidden">
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="w-full p-2.5 flex items-center justify-between gap-2 hover:bg-muted/70 transition-colors text-left"
+      >
+        <div className="flex items-center gap-2">
+          {isExpanded ? (
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          ) : (
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          )}
+          <span className="font-medium text-sm">{item.word}</span>
+        </div>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          className="opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity p-1 hover:bg-destructive/10 rounded"
+        >
+          <Trash2 className="w-3.5 h-3.5 text-destructive" />
+        </button>
+      </button>
+      
+      {isExpanded && (
+        <div className="px-3 pb-3 pt-1 border-t border-border/50">
+          <p 
+            className="text-xs text-muted-foreground leading-relaxed"
+            dangerouslySetInnerHTML={{ __html: parseMarkdown(item.definition) }}
+          />
+        </div>
+      )}
+    </div>
+  );
+});
+
+export const DictionaryPanel = memo(function DictionaryPanel({ 
+  savedWords, 
+  onAddWord, 
+  onRemoveWord 
+}: DictionaryPanelProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [newWord, setNewWord] = useState('');
   const [isLookingUp, setIsLookingUp] = useState(false);
@@ -88,32 +144,18 @@ export function DictionaryPanel({ savedWords, onAddWord, onRemoveWord }: Diction
       )}
 
       {/* Word list */}
-      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+      <div className="space-y-1.5 max-h-[300px] overflow-y-auto pr-1">
         {filteredWords.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-4">
             {savedWords.length === 0 ? 'No saved words yet' : 'No matching words'}
           </p>
         ) : (
           filteredWords.map((item) => (
-            <div 
+            <WordItem 
               key={item.id} 
-              className="p-2 bg-muted/50 rounded-lg group"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm">{item.word}</p>
-                  <p className="text-xs text-muted-foreground line-clamp-3 mt-0.5">
-                    {item.definition}
-                  </p>
-                </div>
-                <button
-                  onClick={() => onRemoveWord(item.id)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-destructive/10 rounded"
-                >
-                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                </button>
-              </div>
-            </div>
+              item={item} 
+              onRemove={() => onRemoveWord(item.id)} 
+            />
           ))
         )}
       </div>
@@ -128,4 +170,4 @@ export function DictionaryPanel({ savedWords, onAddWord, onRemoveWord }: Diction
       )}
     </div>
   );
-}
+});
