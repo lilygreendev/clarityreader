@@ -20,6 +20,7 @@ export interface ReadingSettings {
   lastTranslateLang: string;
   highlightColor: string;
   bionicReading: boolean;
+  showComplexIndicators: boolean;
 }
 
 export interface Annotation {

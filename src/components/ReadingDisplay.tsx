@@ -164,7 +164,7 @@ const ChunkItem = memo(function ChunkItem({
         focusMode && !isFocused && 'opacity-30'
       )}
     >
-      {chunk.isComplex && !simplifiedContent && (
+      {settings.showComplexIndicators && chunk.isComplex && !simplifiedContent && (
         <div className="flex items-center gap-1.5 mb-2 text-[10px] text-amber-600">
           <AlertTriangle className="w-3 h-3" />
           <span>Complex section</span>
