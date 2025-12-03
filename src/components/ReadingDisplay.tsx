@@ -560,6 +560,25 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     }
   }, [selectedChunkId, onAddAnnotation]);
 
+  // Calculate text stats - must be before early return
+  const textWordCount = useMemo(() => {
+    return plainText.split(/\s+/).filter(w => w.length > 0).length;
+  }, [plainText]);
+
+  const readingTimeEstimate = useMemo(() => {
+    if (textWordCount === 0) return 0;
+    // 150 words per minute at 1x speed
+    return Math.ceil((textWordCount / 150) * 60 / speed);
+  }, [textWordCount, speed]);
+
+  // Format reading time (not a hook, just a helper)
+  const formatTime = (seconds: number) => {
+    if (seconds < 60) return `${seconds}s`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+  };
+
   if (chunks.length === 0) {
     return (
       <div className="h-full flex flex-col">
@@ -573,25 +592,6 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       </div>
     );
   }
-
-  // Format reading time
-  const formatTime = (seconds: number) => {
-    if (seconds < 60) return `${seconds}s`;
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
-  };
-
-  // Calculate text stats
-  const textWordCount = useMemo(() => {
-    return plainText.split(/\s+/).filter(w => w.length > 0).length;
-  }, [plainText]);
-
-  const readingTimeEstimate = useMemo(() => {
-    if (textWordCount === 0) return 0;
-    // 150 words per minute at 1x speed
-    return Math.ceil((textWordCount / 150) * 60 / speed);
-  }, [textWordCount, speed]);
 
   return (
     <div className="h-full flex flex-col">
