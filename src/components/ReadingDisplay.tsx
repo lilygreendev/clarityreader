@@ -265,7 +265,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
   const handleClickOutside = useCallback((e: MouseEvent) => {
     const target = e.target as HTMLElement;
-    if (!target.closest('.selection-popup')) {
+    // Don't close if clicking on selection popup or radix portal (select dropdown)
+    if (!target.closest('.selection-popup') && !target.closest('[data-radix-popper-content-wrapper]')) {
       setSelection(null);
       setSelectedChunkId(null);
     }

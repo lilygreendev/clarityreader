@@ -12,7 +12,8 @@ import {
   AlignJustify,
   LetterText,
   Volume2,
-  Focus
+  Focus,
+  Palette
 } from 'lucide-react';
 import {
   Select,
@@ -32,6 +33,15 @@ const themes = [
   { value: 'light' as const, icon: Sun, label: 'Light' },
   { value: 'dark' as const, icon: Moon, label: 'Dark' },
   { value: 'high-contrast' as const, icon: Contrast, label: 'High' },
+];
+
+const HIGHLIGHT_COLORS = [
+  { value: 'orange', label: 'Orange', color: 'hsl(25 75% 75%)' },
+  { value: 'yellow', label: 'Yellow', color: 'hsl(50 80% 70%)' },
+  { value: 'green', label: 'Green', color: 'hsl(140 50% 70%)' },
+  { value: 'blue', label: 'Blue', color: 'hsl(210 60% 75%)' },
+  { value: 'purple', label: 'Purple', color: 'hsl(280 50% 75%)' },
+  { value: 'pink', label: 'Pink', color: 'hsl(330 60% 80%)' },
 ];
 
 export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps) {
@@ -168,6 +178,31 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
           onCheckedChange={(checked) => onUpdateSetting('highlightKeywords', checked)}
         />
       </div>
+
+      {/* Highlight Color */}
+      {settings.highlightKeywords && (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <Palette className="w-3.5 h-3.5 text-muted-foreground" />
+            <label className="text-xs text-muted-foreground">Highlight Color</label>
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            {HIGHLIGHT_COLORS.map((color) => (
+              <button
+                key={color.value}
+                onClick={() => onUpdateSetting('highlightColor', color.value)}
+                className={`w-7 h-7 rounded-full border-2 transition-all ${
+                  settings.highlightColor === color.value 
+                    ? 'border-foreground scale-110' 
+                    : 'border-transparent hover:scale-105'
+                }`}
+                style={{ backgroundColor: color.color }}
+                title={color.label}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Focus Mode Toggle */}
       <div className="flex items-center justify-between py-2 px-2.5 bg-muted/50 rounded-lg">

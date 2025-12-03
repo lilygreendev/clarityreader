@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   voiceId: 'default',
   focusMode: false,
   lastTranslateLang: 'es',
+  highlightColor: 'orange',
 };
 
 const STORAGE_KEY = 'clearread-settings';
@@ -46,9 +47,12 @@ export function useReadingSettings() {
     // Set font family via data attribute for CSS to pick up
     document.body.setAttribute('data-font', settings.fontFamily);
     
+    // Set highlight color via data attribute
+    document.body.setAttribute('data-highlight', settings.highlightColor);
+    
     root.style.setProperty('--letter-spacing', `${settings.letterSpacing}em`);
     root.style.setProperty('--line-height', `${settings.lineHeight}`);
-  }, [settings.theme, settings.letterSpacing, settings.lineHeight, settings.fontFamily]);
+  }, [settings.theme, settings.letterSpacing, settings.lineHeight, settings.fontFamily, settings.highlightColor]);
 
   const updateSetting = useCallback(<K extends keyof ReadingSettings>(
     key: K,

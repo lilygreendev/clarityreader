@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { SelectionPopupData, SUPPORTED_LANGUAGES } from '@/types/reading';
@@ -9,7 +9,9 @@ import {
   Loader2,
   X,
   ChevronDown,
-  MessageSquarePlus
+  MessageSquarePlus,
+  Mic,
+  MicOff
 } from 'lucide-react';
 import {
   Select,
@@ -20,6 +22,27 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+
+// Type for Web Speech API
+interface SpeechRecognitionEvent {
+  results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionErrorEvent {
+  error: string;
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: () => void;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  onerror: (event: SpeechRecognitionErrorEvent) => void;
+  onend: () => void;
+  start: () => void;
+  stop: () => void;
+}
 
 interface SelectionPopupProps {
   data: SelectionPopupData;
@@ -41,6 +64,54 @@ export function SelectionPopup({
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+
+  const startVoiceInput = () => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      toast.error('Voice input is not supported in your browser');
+      return;
+    }
+
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const recognition: SpeechRecognitionInstance = new SpeechRecognitionAPI();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => {
+      setIsRecording(true);
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        .map((result: any) => result[0].transcript)
+        .join('');
+      setNoteText(transcript);
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error('Speech recognition error:', event.error);
+      setIsRecording(false);
+      if (event.error !== 'no-speech') {
+        toast.error('Voice input error. Please try again.');
+      }
+    };
+
+    recognition.onend = () => {
+      setIsRecording(false);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const stopVoiceInput = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsRecording(false);
+    }
+  };
 
   const handleTranslate = async () => {
     setIsLoading(true);
@@ -161,7 +232,7 @@ export function SelectionPopup({
             </Button>
           </div>
 
-          {/* Define, Simplify & Note buttons */}
+          {/* Define, Simplify buttons */}
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -206,16 +277,30 @@ export function SelectionPopup({
             </Button>
           )}
 
-          {/* Note input */}
+          {/* Note input with voice */}
           {showNoteInput && (
             <div className="space-y-2">
-              <Textarea
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                placeholder="Add your note about this text..."
-                className="text-xs h-20 resize-none"
-                autoFocus
-              />
+              <div className="relative">
+                <Textarea
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                  placeholder="Add your note about this text..."
+                  className="text-xs h-20 resize-none pr-10"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={isRecording ? stopVoiceInput : startVoiceInput}
+                  className={`absolute right-2 top-2 p-1.5 rounded-md transition-colors ${
+                    isRecording 
+                      ? 'bg-red-500 text-white animate-pulse' 
+                      : 'bg-muted hover:bg-muted/80'
+                  }`}
+                  title={isRecording ? 'Stop recording' : 'Start voice input'}
+                >
+                  {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                </button>
+              </div>
               <Button size="sm" className="w-full" onClick={handleSaveNote} disabled={!noteText.trim()}>
                 Save Note
               </Button>

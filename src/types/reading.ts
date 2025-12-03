@@ -18,6 +18,7 @@ export interface ReadingSettings {
   voiceId: string;
   focusMode: boolean;
   lastTranslateLang: string;
+  highlightColor: string;
 }
 
 export interface Annotation {

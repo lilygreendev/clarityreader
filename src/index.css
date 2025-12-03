@@ -149,13 +149,21 @@
     border-bottom: none;
   }
   
-  /* Keyword highlight - orange/warm */
+  /* Keyword highlight - dynamic colors */
   .keyword-highlight {
     background: hsl(var(--highlight-keyword));
     padding: 0.1em 0.35em;
     border-radius: 0.25rem;
     font-weight: 500;
   }
+  
+  /* Highlight color variants */
+  [data-highlight="orange"] .keyword-highlight { background: hsl(25 75% 75%); }
+  [data-highlight="yellow"] .keyword-highlight { background: hsl(50 80% 70%); }
+  [data-highlight="green"] .keyword-highlight { background: hsl(140 50% 70%); }
+  [data-highlight="blue"] .keyword-highlight { background: hsl(210 60% 75%); }
+  [data-highlight="purple"] .keyword-highlight { background: hsl(280 50% 75%); }
+  [data-highlight="pink"] .keyword-highlight { background: hsl(330 60% 80%); }
 
   /* Selection highlight - blue */
   ::selection {
@@ -180,6 +188,23 @@
   *:focus-visible {
     outline: 3px solid hsl(var(--ring));
     outline-offset: 2px;
+  }
+  
+  /* Flashcard animations */
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  
+  .transform-style-preserve-3d {
+    transform-style: preserve-3d;
+  }
+  
+  .backface-hidden {
+    backface-visibility: hidden;
+  }
+  
+  .rotate-y-180 {
+    transform: rotateY(180deg);
   }
   
   /* Scrollbar */
