@@ -165,6 +165,26 @@
   [data-highlight="purple"] .keyword-highlight { background: hsl(280 50% 75%); }
   [data-highlight="pink"] .keyword-highlight { background: hsl(330 60% 80%); }
 
+  /* User highlights */
+  .user-highlight {
+    background: linear-gradient(to bottom, transparent 0%, hsl(50 90% 70%) 10%, hsl(50 90% 70%) 90%, transparent 100%);
+    padding: 0.1em 0.2em;
+    border-radius: 0.15rem;
+  }
+  
+  .theme-dark .user-highlight {
+    background: linear-gradient(to bottom, transparent 0%, hsl(50 60% 35%) 10%, hsl(50 60% 35%) 90%, transparent 100%);
+  }
+  
+  .theme-high-contrast .user-highlight {
+    background: linear-gradient(to bottom, transparent 0%, hsl(50 80% 45%) 10%, hsl(50 80% 45%) 90%, transparent 100%);
+  }
+
+  /* Bionic reading */
+  .bionic-bold {
+    font-weight: 700;
+  }
+
   /* Selection highlight - blue */
   ::selection {
     background: hsl(var(--highlight-sentence));

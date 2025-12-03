@@ -13,7 +13,8 @@ import {
   LetterText,
   Volume2,
   Focus,
-  Palette
+  Palette,
+  Zap
 } from 'lucide-react';
 import {
   Select,
@@ -218,6 +219,23 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
         <Switch
           checked={settings.focusMode}
           onCheckedChange={(checked) => onUpdateSetting('focusMode', checked)}
+        />
+      </div>
+
+      {/* Bionic Reading Toggle */}
+      <div className="flex items-center justify-between py-2 px-2.5 bg-muted/50 rounded-lg">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded bg-green-500/20 flex items-center justify-center">
+            <Zap className="w-3.5 h-3.5 text-green-600" />
+          </div>
+          <div>
+            <p className="font-medium text-xs">Bionic Reading</p>
+            <p className="text-[10px] text-muted-foreground">Bold first half of words</p>
+          </div>
+        </div>
+        <Switch
+          checked={settings.bionicReading}
+          onCheckedChange={(checked) => onUpdateSetting('bionicReading', checked)}
         />
       </div>
     </div>

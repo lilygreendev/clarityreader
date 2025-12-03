@@ -11,7 +11,8 @@ import {
   ChevronDown,
   MessageSquarePlus,
   Mic,
-  MicOff
+  MicOff,
+  Highlighter
 } from 'lucide-react';
 import {
   Select,
@@ -22,6 +23,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
 // Type for Web Speech API
 interface SpeechRecognitionEvent {
@@ -50,6 +52,8 @@ interface SelectionPopupProps {
   lastTranslateLang: string;
   onLanguageChange: (lang: string) => void;
   onAddAnnotation?: (note: string, highlightedText: string) => void;
+  isHighlighted?: boolean;
+  onToggleHighlight?: (text: string) => void;
 }
 
 export function SelectionPopup({ 
@@ -57,7 +61,9 @@ export function SelectionPopup({
   onClose, 
   lastTranslateLang,
   onLanguageChange,
-  onAddAnnotation 
+  onAddAnnotation,
+  isHighlighted = false,
+  onToggleHighlight,
 }: SelectionPopupProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -227,12 +233,29 @@ export function SelectionPopup({
               {isLoading && activeAction === 'translate' ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                'Go'
+                'Translate'
               )}
             </Button>
           </div>
 
-          {/* Define, Simplify buttons */}
+          {/* Highlight, Define, Simplify buttons */}
+          <div className="flex gap-2">
+            {onToggleHighlight && (
+              <Button
+                variant={isHighlighted ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  onToggleHighlight(data.text);
+                  toast.success(isHighlighted ? 'Highlight removed' : 'Text highlighted');
+                }}
+                className={cn("flex-1", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
+              >
+                <Highlighter className="w-4 h-4 mr-2" />
+                {isHighlighted ? 'Unhighlight' : 'Highlight'}
+              </Button>
+            )}
+          </div>
+
           <div className="flex gap-2">
             <Button
               variant="outline"

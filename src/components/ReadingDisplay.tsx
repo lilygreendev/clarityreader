@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
-import { highlightKeywords } from '@/utils/textProcessor';
+import { highlightKeywords, applyBionicReading, applyUserHighlights } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
 import { AlertTriangle, Volume2, VolumeX, BookmarkPlus, Bookmark as BookmarkIcon, Sparkles, Loader2, Languages, X } from 'lucide-react';
 import { Button } from './ui/button';
@@ -18,6 +18,9 @@ interface ReadingDisplayProps {
   onAddAnnotation: (chunkId: string, note: string, highlightedText: string) => void;
   onRemoveAnnotation: (id: string) => void;
   onUpdateSetting: <K extends keyof ReadingSettings>(key: K, value: ReadingSettings[K]) => void;
+  userHighlights?: string[];
+  onToggleHighlight?: (text: string) => boolean;
+  isHighlighted?: (text: string) => boolean;
 }
 
 export interface ReadingDisplayRef {
@@ -42,6 +45,7 @@ const ChunkItem = memo(function ChunkItem({
   onRemoveAnnotation,
   isFocused,
   focusMode,
+  userHighlights,
 }: {
   chunk: TextChunk;
   settings: ReadingSettings;
@@ -57,14 +61,28 @@ const ChunkItem = memo(function ChunkItem({
   onRemoveAnnotation: (id: string) => void;
   isFocused: boolean;
   focusMode: boolean;
+  userHighlights?: string[];
 }) {
   const displayContent = useMemo(() => {
     let content = translatedContent || simplifiedContent || chunk.content;
+    
+    // Apply user highlights first
+    if (userHighlights && userHighlights.length > 0) {
+      content = applyUserHighlights(content, userHighlights);
+    }
+    
+    // Apply keyword highlights
     if (settings.highlightKeywords && chunk.keywords.length > 0) {
       content = highlightKeywords(content, chunk.keywords);
     }
+    
+    // Apply bionic reading last
+    if (settings.bionicReading) {
+      content = applyBionicReading(content);
+    }
+    
     return content;
-  }, [chunk, settings.highlightKeywords, simplifiedContent, translatedContent]);
+  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, translatedContent, userHighlights]);
 
   return (
     <div 
@@ -176,6 +194,9 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   onAddAnnotation,
   onRemoveAnnotation,
   onUpdateSetting,
+  userHighlights = [],
+  onToggleHighlight,
+  isHighlighted,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -458,6 +479,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               onRemoveAnnotation={onRemoveAnnotation}
               isFocused={index === focusedChunkIndex}
               focusMode={settings.focusMode}
+              userHighlights={userHighlights}
             />
           </div>
         ))}
@@ -473,6 +495,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           lastTranslateLang={settings.lastTranslateLang}
           onLanguageChange={(lang) => onUpdateSetting('lastTranslateLang', lang)}
           onAddAnnotation={selectedChunkId ? handleAddAnnotationFromPopup : undefined}
+          isHighlighted={isHighlighted ? isHighlighted(selection.text) : false}
+          onToggleHighlight={onToggleHighlight}
         />
       )}
     </div>

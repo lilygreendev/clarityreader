@@ -5,6 +5,24 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Elements to remove entirely (navigation, ads, sidebars, etc.)
+const REMOVE_PATTERNS = [
+  /<header[^>]*>[\s\S]*?<\/header>/gi,
+  /<footer[^>]*>[\s\S]*?<\/footer>/gi,
+  /<nav[^>]*>[\s\S]*?<\/nav>/gi,
+  /<aside[^>]*>[\s\S]*?<\/aside>/gi,
+  /<form[^>]*>[\s\S]*?<\/form>/gi,
+  /<iframe[^>]*>[\s\S]*?<\/iframe>/gi,
+  /<button[^>]*>[\s\S]*?<\/button>/gi,
+  /<script[^>]*>[\s\S]*?<\/script>/gi,
+  /<style[^>]*>[\s\S]*?<\/style>/gi,
+  /<noscript[^>]*>[\s\S]*?<\/noscript>/gi,
+  /<svg[^>]*>[\s\S]*?<\/svg>/gi,
+  /<figure[^>]*class="[^"]*(?:ad|advertisement|promo|sidebar|related|social|share|comment)[^"]*"[^>]*>[\s\S]*?<\/figure>/gi,
+  /<div[^>]*class="[^"]*(?:ad|advertisement|promo|sidebar|related|social|share|comment|newsletter|subscribe|popup|modal|cookie|banner|menu|nav|footer|header)[^"]*"[^>]*>[\s\S]*?<\/div>/gi,
+  /<section[^>]*class="[^"]*(?:ad|advertisement|promo|sidebar|related|social|share|comment|newsletter|subscribe)[^"]*"[^>]*>[\s\S]*?<\/section>/gi,
+];
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -22,11 +40,12 @@ serve(async (req) => {
 
     console.log('Fetching URL:', url);
 
-    // Fetch the webpage
+    // Fetch the webpage with proper headers
     const response = await fetch(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; ClearRead/1.0)',
-        'Accept': 'text/html,application/xhtml+xml',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
       },
     });
 
@@ -36,54 +55,76 @@ serve(async (req) => {
 
     const html = await response.text();
     
-    // Extract main content using simple parsing
+    // Extract title first
+    const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].replace(/\s*[-|–—]\s*.*$/, '').trim() : '';
+    
+    // Start with full HTML
     let content = html;
     
-    // Remove scripts and styles
-    content = content.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-    content = content.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
-    content = content.replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '');
+    // Remove unwanted elements
+    for (const pattern of REMOVE_PATTERNS) {
+      content = content.replace(pattern, '');
+    }
     
-    // Try to find article or main content
+    // Try to extract the main article content using priority order
     let mainContent = '';
     
-    // Look for article tag
+    // Priority 1: Look for article tag with content
     const articleMatch = content.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
-    if (articleMatch) {
+    if (articleMatch && articleMatch[1].length > 500) {
       mainContent = articleMatch[1];
-    } else {
-      // Look for main tag
-      const mainMatch = content.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
-      if (mainMatch) {
-        mainContent = mainMatch[1];
-      } else {
-        // Try to find content div
-        const contentMatch = content.match(/<div[^>]*(?:class|id)="[^"]*(?:content|article|post|entry)[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
-        if (contentMatch) {
-          mainContent = contentMatch[1];
-        } else {
-          // Fall back to body
-          const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-          mainContent = bodyMatch ? bodyMatch[1] : content;
+    }
+    
+    // Priority 2: Look for specific content containers
+    if (!mainContent) {
+      const contentPatterns = [
+        /<div[^>]*class="[^"]*(?:article-body|article-content|story-body|post-content|entry-content|content-body|main-content)[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
+        /<div[^>]*id="[^"]*(?:article-body|article-content|story-body|post-content|entry-content|content-body|main-content)[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
+        /<section[^>]*class="[^"]*(?:article|content|story|post)[^"]*"[^>]*>([\s\S]*?)<\/section>/i,
+      ];
+      
+      for (const pattern of contentPatterns) {
+        const match = content.match(pattern);
+        if (match && match[1].length > 500) {
+          mainContent = match[1];
+          break;
         }
       }
     }
     
-    // Extract title
-    const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
-    const title = titleMatch ? titleMatch[1].trim() : '';
+    // Priority 3: Look for main tag
+    if (!mainContent) {
+      const mainMatch = content.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
+      if (mainMatch && mainMatch[1].length > 300) {
+        mainContent = mainMatch[1];
+      }
+    }
     
-    // Clean HTML and convert to text
+    // Priority 4: Extract all paragraphs from body
+    if (!mainContent) {
+      const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+      if (bodyMatch) {
+        mainContent = bodyMatch[1];
+      } else {
+        mainContent = content;
+      }
+    }
+    
+    // Clean the content and convert to text
     let text = mainContent
-      // Convert headers to paragraphs with emphasis
-      .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, '\n\n$1\n\n')
-      // Convert paragraphs
+      // Keep paragraphs as separate blocks
+      .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n\n$1\n\n')
+      .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n\n$1\n\n')
+      .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, '\n\n$1\n\n')
+      .replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, '\n\n$1\n\n')
+      .replace(/<h5[^>]*>([\s\S]*?)<\/h5>/gi, '\n\n$1\n\n')
+      .replace(/<h6[^>]*>([\s\S]*?)<\/h6>/gi, '\n\n$1\n\n')
       .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '\n\n$1\n\n')
-      // Convert line breaks
       .replace(/<br\s*\/?>/gi, '\n')
-      // Convert list items
       .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '\n• $1')
-      // Remove remaining HTML tags
+      .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, '\n\n"$1"\n\n')
+      // Remove all remaining HTML tags
       .replace(/<[^>]+>/g, '')
       // Decode HTML entities
       .replace(/&nbsp;/g, ' ')
@@ -98,17 +139,32 @@ serve(async (req) => {
       .replace(/&ldquo;/g, '"')
       .replace(/&mdash;/g, '—')
       .replace(/&ndash;/g, '–')
+      .replace(/&hellip;/g, '...')
+      .replace(/&#\d+;/g, '')
       // Clean up whitespace
-      .replace(/\n\s*\n\s*\n/g, '\n\n')
+      .replace(/\n\s*\n\s*\n+/g, '\n\n')
       .replace(/[ \t]+/g, ' ')
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+      .join('\n\n')
       .trim();
     
-    // Add title if found
-    if (title && !text.startsWith(title)) {
+    // Filter out very short lines that are likely navigation/UI text
+    const lines = text.split('\n\n');
+    const filteredLines = lines.filter(line => {
+      const trimmed = line.trim();
+      // Keep lines that are reasonably long or are bullet points
+      return trimmed.length > 30 || trimmed.startsWith('•');
+    });
+    text = filteredLines.join('\n\n');
+    
+    // Add title if found and not already present
+    if (title && !text.toLowerCase().startsWith(title.toLowerCase().substring(0, 20))) {
       text = title + '\n\n' + text;
     }
     
-    // Limit length to prevent extremely long content
+    // Limit length
     if (text.length > 50000) {
       text = text.substring(0, 50000) + '\n\n[Content truncated...]';
     }
