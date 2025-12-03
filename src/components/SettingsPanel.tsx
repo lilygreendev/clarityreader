@@ -11,7 +11,8 @@ import {
   Type,
   AlignJustify,
   LetterText,
-  Volume2
+  Volume2,
+  Focus
 } from 'lucide-react';
 import {
   Select,
@@ -165,6 +166,23 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
         <Switch
           checked={settings.highlightKeywords}
           onCheckedChange={(checked) => onUpdateSetting('highlightKeywords', checked)}
+        />
+      </div>
+
+      {/* Focus Mode Toggle */}
+      <div className="flex items-center justify-between py-2 px-2.5 bg-muted/50 rounded-lg">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded bg-primary/20 flex items-center justify-center">
+            <Focus className="w-3.5 h-3.5 text-primary" />
+          </div>
+          <div>
+            <p className="font-medium text-xs">Focus Mode</p>
+            <p className="text-[10px] text-muted-foreground">Dim other paragraphs</p>
+          </div>
+        </div>
+        <Switch
+          checked={settings.focusMode}
+          onCheckedChange={(checked) => onUpdateSetting('focusMode', checked)}
         />
       </div>
     </div>

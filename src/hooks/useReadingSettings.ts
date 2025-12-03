@@ -11,6 +11,8 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   highlightKeywords: true,
   fontFamily: 'Lexend',
   voiceId: 'default',
+  focusMode: false,
+  lastTranslateLang: 'es',
 };
 
 const STORAGE_KEY = 'clearread-settings';

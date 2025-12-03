@@ -139,6 +139,15 @@
     border-left: 3px solid hsl(var(--primary));
     border-bottom: none;
   }
+
+  .reading-chunk.translated {
+    padding: 0.75rem;
+    margin: 0.5rem 0;
+    border-radius: 0.5rem;
+    background: hsl(210 60% 50% / 0.08);
+    border-left: 3px solid hsl(210 60% 50%);
+    border-bottom: none;
+  }
   
   /* Keyword highlight - orange/warm */
   .keyword-highlight {

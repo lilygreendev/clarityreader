@@ -16,6 +16,16 @@ export interface ReadingSettings {
   highlightKeywords: boolean;
   fontFamily: string;
   voiceId: string;
+  focusMode: boolean;
+  lastTranslateLang: string;
+}
+
+export interface Annotation {
+  id: string;
+  chunkId: string;
+  note: string;
+  highlightedText: string;
+  createdAt: number;
 }
 
 export interface SavedWord {
