@@ -166,7 +166,14 @@
   [data-highlight="pink"] .keyword-highlight { background: hsl(330 60% 80%); }
 
   /* User highlights */
-  .user-highlight {
+.tts-highlight {
+  background: linear-gradient(120deg, hsl(var(--primary) / 0.3) 0%, hsl(var(--primary) / 0.5) 100%);
+  border-radius: 2px;
+  padding: 0 2px;
+  transition: background 0.15s ease;
+}
+
+.user-highlight {
     background: linear-gradient(to bottom, transparent 0%, hsl(50 90% 70%) 10%, hsl(50 90% 70%) 90%, transparent 100%);
     padding: 0.1em 0.2em;
     border-radius: 0.15rem;

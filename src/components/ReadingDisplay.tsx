@@ -2,8 +2,9 @@ import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, us
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
-import { AlertTriangle, Volume2, VolumeX, BookmarkPlus, Bookmark as BookmarkIcon, Sparkles, Loader2, Languages, X } from 'lucide-react';
+import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff } from 'lucide-react';
 import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
 import { useSpeech } from '@/hooks/useSpeech';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -12,8 +13,6 @@ import { cn } from '@/lib/utils';
 interface ReadingDisplayProps {
   chunks: TextChunk[];
   settings: ReadingSettings;
-  bookmarks: string[];
-  onToggleBookmark: (chunkId: string, text: string) => void;
   annotations: Annotation[];
   onAddAnnotation: (chunkId: string, note: string, highlightedText: string) => void;
   onRemoveAnnotation: (id: string) => void;
@@ -29,40 +28,94 @@ export interface ReadingDisplayRef {
   prevParagraph: () => void;
 }
 
+// Speech recognition types
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: () => void;
+  onresult: (event: any) => void;
+  onerror: (event: any) => void;
+  onend: () => void;
+  start: () => void;
+  stop: () => void;
+}
+
 // Memoized chunk component for performance
 const ChunkItem = memo(function ChunkItem({
   chunk,
   settings,
-  isBookmarked,
   simplifiedContent,
   translatedContent,
   isSimplifying,
   isTranslating,
   onSimplify,
   onTranslate,
-  onBookmark,
   annotations,
   onRemoveAnnotation,
+  onAddAnnotation,
   isFocused,
   focusMode,
   userHighlights,
+  currentWordIndex,
+  globalWordOffset,
 }: {
   chunk: TextChunk;
   settings: ReadingSettings;
-  isBookmarked: boolean;
   simplifiedContent?: string;
   translatedContent?: string;
   isSimplifying: boolean;
   isTranslating: boolean;
   onSimplify: () => void;
   onTranslate: () => void;
-  onBookmark: () => void;
   annotations: Annotation[];
   onRemoveAnnotation: (id: string) => void;
+  onAddAnnotation: (note: string) => void;
   isFocused: boolean;
   focusMode: boolean;
   userHighlights?: string[];
+  currentWordIndex: number;
+  globalWordOffset: number;
 }) {
+  const [showNoteInput, setShowNoteInput] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+
+  const startVoiceInput = () => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      toast.error('Voice input not supported');
+      return;
+    }
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const recognition: SpeechRecognitionInstance = new SpeechRecognitionAPI();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    recognition.onstart = () => setIsRecording(true);
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results).map((r: any) => r[0].transcript).join('');
+      setNoteText(transcript);
+    };
+    recognition.onerror = () => setIsRecording(false);
+    recognition.onend = () => setIsRecording(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const stopVoiceInput = () => {
+    recognitionRef.current?.stop();
+    setIsRecording(false);
+  };
+
+  const handleSaveNote = () => {
+    if (noteText.trim()) {
+      onAddAnnotation(noteText.trim());
+      setNoteText('');
+      setShowNoteInput(false);
+      toast.success('Note saved');
+    }
+  };
   const displayContent = useMemo(() => {
     let content = translatedContent || simplifiedContent || chunk.content;
     
@@ -81,8 +134,25 @@ const ChunkItem = memo(function ChunkItem({
       content = applyBionicReading(content);
     }
     
+    // Apply TTS word highlighting
+    if (currentWordIndex >= 0) {
+      const words = chunk.content.split(/\s+/).filter(w => w.length > 0);
+      const chunkWordCount = words.length;
+      const localIndex = currentWordIndex - globalWordOffset;
+      
+      if (localIndex >= 0 && localIndex < chunkWordCount) {
+        // Simple word highlight - find and wrap the current word
+        let wordIdx = 0;
+        content = content.replace(/\b(\w+)\b/g, (match) => {
+          const isTarget = wordIdx === localIndex;
+          wordIdx++;
+          return isTarget ? `<span class="tts-highlight">${match}</span>` : match;
+        });
+      }
+    }
+    
     return content;
-  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, translatedContent, userHighlights]);
+  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, translatedContent, userHighlights, currentWordIndex, globalWordOffset]);
 
   return (
     <div 
@@ -146,21 +216,51 @@ const ChunkItem = memo(function ChunkItem({
             )}
           </button>
           <button
-            onClick={onBookmark}
+            onClick={() => setShowNoteInput(!showNoteInput)}
             className={cn(
-              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-muted",
-              isBookmarked && 'opacity-100 text-primary'
+              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-amber-500/10",
+              showNoteInput && 'opacity-100 text-amber-600 bg-amber-500/10'
             )}
-            title={isBookmarked ? 'Remove bookmark' : 'Add bookmark'}
+            title="Add note"
           >
-            {isBookmarked ? (
-              <BookmarkIcon className="w-4 h-4 fill-current" />
-            ) : (
-              <BookmarkPlus className="w-4 h-4" />
-            )}
+            <MessageSquarePlus className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      {/* Note input */}
+      {showNoteInput && (
+        <div className="mt-3 space-y-2 p-3 bg-muted/30 rounded-lg border border-border">
+          <div className="relative">
+            <Textarea
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder="Add your note..."
+              className="text-xs h-16 resize-none pr-10"
+              autoFocus
+            />
+            <button
+              type="button"
+              onClick={isRecording ? stopVoiceInput : startVoiceInput}
+              className={cn(
+                "absolute right-2 top-2 p-1.5 rounded-md transition-colors",
+                isRecording ? 'bg-red-500 text-white animate-pulse' : 'bg-muted hover:bg-muted/80'
+              )}
+              title={isRecording ? 'Stop recording' : 'Voice input'}
+            >
+              {isRecording ? <MicOff className="w-3 h-3" /> : <Mic className="w-3 h-3" />}
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" className="flex-1 h-7 text-xs" onClick={handleSaveNote} disabled={!noteText.trim()}>
+              Save Note
+            </Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setShowNoteInput(false); setNoteText(''); }}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Annotations */}
       {annotations.length > 0 && (
@@ -188,8 +288,6 @@ const ChunkItem = memo(function ChunkItem({
 export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayProps>(function ReadingDisplay({ 
   chunks, 
   settings, 
-  bookmarks,
-  onToggleBookmark,
   annotations,
   onAddAnnotation,
   onRemoveAnnotation,
@@ -205,7 +303,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, toggle, stop } = useSpeech();
+  const { isSpeaking, currentWordIndex, toggle, stop } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -467,19 +565,20 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
             <ChunkItem
               chunk={chunk}
               settings={settings}
-              isBookmarked={bookmarks.includes(chunk.id)}
               simplifiedContent={simplifiedChunks[chunk.id]}
               translatedContent={translatedChunks[chunk.id]}
               isSimplifying={simplifyingChunk === chunk.id}
               isTranslating={translatingChunk === chunk.id}
               onSimplify={() => handleSimplifyChunk(chunk)}
               onTranslate={() => handleTranslateChunk(chunk)}
-              onBookmark={() => onToggleBookmark(chunk.id, chunk.content)}
               annotations={getAnnotationsForChunk(chunk.id)}
               onRemoveAnnotation={onRemoveAnnotation}
+              onAddAnnotation={(note) => onAddAnnotation(chunk.id, note, chunk.content.slice(0, 50))}
               isFocused={index === focusedChunkIndex}
               focusMode={settings.focusMode}
               userHighlights={userHighlights}
+              currentWordIndex={isSpeaking ? currentWordIndex : -1}
+              globalWordOffset={0}
             />
           </div>
         ))}
@@ -494,7 +593,6 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           }}
           lastTranslateLang={settings.lastTranslateLang}
           onLanguageChange={(lang) => onUpdateSetting('lastTranslateLang', lang)}
-          onAddAnnotation={selectedChunkId ? handleAddAnnotationFromPopup : undefined}
           isHighlighted={isHighlighted ? isHighlighted(selection.text) : false}
           onToggleHighlight={onToggleHighlight}
         />

@@ -1,6 +1,5 @@
 import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { SelectionPopupData, SUPPORTED_LANGUAGES } from '@/types/reading';
 import { 
   Languages, 
@@ -9,9 +8,6 @@ import {
   Loader2,
   X,
   ChevronDown,
-  MessageSquarePlus,
-  Mic,
-  MicOff,
   Highlighter
 } from 'lucide-react';
 import {
@@ -25,35 +21,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
-// Type for Web Speech API
-interface SpeechRecognitionEvent {
-  results: SpeechRecognitionResultList;
-}
-
-interface SpeechRecognitionErrorEvent {
-  error: string;
-}
-
-interface SpeechRecognitionInstance {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onstart: () => void;
-  onresult: (event: SpeechRecognitionEvent) => void;
-  onerror: (event: SpeechRecognitionErrorEvent) => void;
-  onend: () => void;
-  start: () => void;
-  stop: () => void;
-}
-
 interface SelectionPopupProps {
   data: SelectionPopupData;
   onClose: () => void;
   lastTranslateLang: string;
   onLanguageChange: (lang: string) => void;
-  onAddAnnotation?: (note: string, highlightedText: string) => void;
   isHighlighted?: boolean;
-  onToggleHighlight?: (text: string) => void;
+  onToggleHighlight?: (text: string) => boolean;
 }
 
 export function SelectionPopup({ 
@@ -61,63 +35,12 @@ export function SelectionPopup({
   onClose, 
   lastTranslateLang,
   onLanguageChange,
-  onAddAnnotation,
   isHighlighted = false,
   onToggleHighlight,
 }: SelectionPopupProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
-  const [showNoteInput, setShowNoteInput] = useState(false);
-  const [noteText, setNoteText] = useState('');
-  const [isRecording, setIsRecording] = useState(false);
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-
-  const startVoiceInput = () => {
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      toast.error('Voice input is not supported in your browser');
-      return;
-    }
-
-    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    const recognition: SpeechRecognitionInstance = new SpeechRecognitionAPI();
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.lang = 'en-US';
-
-    recognition.onstart = () => {
-      setIsRecording(true);
-    };
-
-    recognition.onresult = (event: any) => {
-      const transcript = Array.from(event.results)
-        .map((result: any) => result[0].transcript)
-        .join('');
-      setNoteText(transcript);
-    };
-
-    recognition.onerror = (event: any) => {
-      console.error('Speech recognition error:', event.error);
-      setIsRecording(false);
-      if (event.error !== 'no-speech') {
-        toast.error('Voice input error. Please try again.');
-      }
-    };
-
-    recognition.onend = () => {
-      setIsRecording(false);
-    };
-
-    recognitionRef.current = recognition;
-    recognition.start();
-  };
-
-  const stopVoiceInput = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsRecording(false);
-    }
-  };
 
   const handleTranslate = async () => {
     setIsLoading(true);
@@ -173,12 +96,10 @@ export function SelectionPopup({
     }
   };
 
-  const handleSaveNote = () => {
-    if (noteText.trim() && onAddAnnotation) {
-      onAddAnnotation(noteText.trim(), data.text);
-      setNoteText('');
-      setShowNoteInput(false);
-      toast.success('Note saved');
+  const handleToggleHighlight = () => {
+    if (onToggleHighlight) {
+      const wasAdded = onToggleHighlight(data.text);
+      toast.success(wasAdded ? 'Text highlighted' : 'Highlight removed');
     }
   };
 
@@ -244,10 +165,7 @@ export function SelectionPopup({
               <Button
                 variant={isHighlighted ? "default" : "outline"}
                 size="sm"
-                onClick={() => {
-                  onToggleHighlight(data.text);
-                  toast.success(isHighlighted ? 'Highlight removed' : 'Text highlighted');
-                }}
+                onClick={handleToggleHighlight}
                 className={cn("flex-1", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
               >
                 <Highlighter className="w-4 h-4 mr-2" />
@@ -286,49 +204,6 @@ export function SelectionPopup({
               Simplify
             </Button>
           </div>
-
-          {/* Add Note button */}
-          {onAddAnnotation && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowNoteInput(!showNoteInput)}
-              className="w-full"
-            >
-              <MessageSquarePlus className="w-4 h-4 mr-2" />
-              {showNoteInput ? 'Cancel Note' : 'Add Note'}
-            </Button>
-          )}
-
-          {/* Note input with voice */}
-          {showNoteInput && (
-            <div className="space-y-2">
-              <div className="relative">
-                <Textarea
-                  value={noteText}
-                  onChange={(e) => setNoteText(e.target.value)}
-                  placeholder="Add your note about this text..."
-                  className="text-xs h-20 resize-none pr-10"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={isRecording ? stopVoiceInput : startVoiceInput}
-                  className={`absolute right-2 top-2 p-1.5 rounded-md transition-colors ${
-                    isRecording 
-                      ? 'bg-red-500 text-white animate-pulse' 
-                      : 'bg-muted hover:bg-muted/80'
-                  }`}
-                  title={isRecording ? 'Stop recording' : 'Start voice input'}
-                >
-                  {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                </button>
-              </div>
-              <Button size="sm" className="w-full" onClick={handleSaveNote} disabled={!noteText.trim()}>
-                Save Note
-              </Button>
-            </div>
-          )}
 
           {/* Result */}
           {result && (
