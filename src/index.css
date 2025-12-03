@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Dyslexia-friendly fonts */
-@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=Comic+Neue:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Georgia&display=swap');
 @import url('https://fonts.cdnfonts.com/css/opendyslexic');
 
 @layer base {
@@ -109,7 +109,7 @@
   [data-font="Lexend"] { font-family: 'Lexend', sans-serif !important; }
   [data-font="OpenDyslexic"] { font-family: 'OpenDyslexic', sans-serif !important; }
   [data-font="Atkinson Hyperlegible"] { font-family: 'Atkinson Hyperlegible', sans-serif !important; }
-  [data-font="Comic Neue"] { font-family: 'Comic Neue', cursive !important; }
+  [data-font="Georgia"] { font-family: Georgia, 'Times New Roman', serif !important; }
   [data-font="Verdana"] { font-family: Verdana, Geneva, sans-serif !important; }
   
   /* Reading chunks */
@@ -171,6 +171,22 @@
   border-radius: 2px;
   padding: 0 2px;
   transition: background 0.15s ease;
+}
+
+/* Active chunk being read by TTS */
+.reading-chunk.tts-active {
+  background: hsl(var(--primary) / 0.08);
+  border-left: 3px solid hsl(var(--primary));
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin: 0.25rem 0;
+  border-bottom: none;
+  animation: tts-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes tts-pulse {
+  0%, 100% { background: hsl(var(--primary) / 0.08); }
+  50% { background: hsl(var(--primary) / 0.12); }
 }
 
 .user-highlight {
