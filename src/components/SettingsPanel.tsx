@@ -14,7 +14,8 @@ import {
   Volume2,
   Focus,
   Palette,
-  Zap
+  Zap,
+  AlertTriangle
 } from 'lucide-react';
 import {
   Select,
@@ -236,6 +237,23 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
         <Switch
           checked={settings.bionicReading}
           onCheckedChange={(checked) => onUpdateSetting('bionicReading', checked)}
+        />
+      </div>
+
+      {/* Complex Section Indicators Toggle */}
+      <div className="flex items-center justify-between py-2 px-2.5 bg-muted/50 rounded-lg">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded bg-amber-500/20 flex items-center justify-center">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+          </div>
+          <div>
+            <p className="font-medium text-xs">Complex Indicators</p>
+            <p className="text-[10px] text-muted-foreground">Show difficult sections</p>
+          </div>
+        </div>
+        <Switch
+          checked={settings.showComplexIndicators}
+          onCheckedChange={(checked) => onUpdateSetting('showComplexIndicators', checked)}
         />
       </div>
     </div>

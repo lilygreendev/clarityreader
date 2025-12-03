@@ -54,23 +54,38 @@ export function extractKeywords(text: string): string[] {
 export function chunkText(text: string): TextChunk[] {
   if (!text.trim()) return [];
   
-  // Split only by actual line breaks (double newlines for paragraphs)
-  const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim());
+  // Clean up malformed text patterns (like ") :" or ", :" at chunk starts)
+  let cleanedText = text
+    .replace(/^\s*[)\]]\s*:\s*/gm, '') // Remove ") :" at line starts
+    .replace(/^\s*,\s+/gm, '') // Remove ", " at line starts
+    .replace(/^\s*[.!?]\s*/gm, '') // Remove orphaned punctuation at line starts
+    .trim();
+  
+  // Split by double newlines for paragraphs, or single newlines with blank lines
+  const paragraphs = cleanedText.split(/\n\s*\n+/).filter(p => p.trim());
   
   const chunks: TextChunk[] = [];
   
   for (const paragraph of paragraphs) {
-    const trimmedParagraph = paragraph.trim();
+    // Clean up the paragraph
+    let trimmedParagraph = paragraph
+      .replace(/\n/g, ' ') // Replace single newlines with spaces
+      .replace(/\s+/g, ' ') // Normalize whitespace
+      .trim();
+    
+    // Skip very short or meaningless chunks
+    if (trimmedParagraph.length < 10) continue;
+    
     const isComplex = detectComplexity(trimmedParagraph);
     
     // Only create separate chunks if the paragraph is complex AND long
-    if (isComplex && trimmedParagraph.length > 200) {
+    if (isComplex && trimmedParagraph.length > 300) {
       // Split complex paragraphs by sentences for easier reading
       const sentences = trimmedParagraph.match(/[^.!?]+[.!?]+/g) || [trimmedParagraph];
       
       for (const sentence of sentences) {
         const trimmedSentence = sentence.trim();
-        if (trimmedSentence) {
+        if (trimmedSentence && trimmedSentence.length > 10) {
           chunks.push({
             id: generateId(),
             content: trimmedSentence,
