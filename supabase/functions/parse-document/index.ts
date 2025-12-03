@@ -1,0 +1,100 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const formData = await req.formData();
+    const file = formData.get('file') as File;
+    
+    if (!file) {
+      throw new Error('No file provided');
+    }
+
+    console.log(`Processing file: ${file.name}, type: ${file.type}, size: ${file.size}`);
+
+    const fileType = file.type;
+    let text = '';
+
+    // Handle text files directly
+    if (fileType === 'text/plain' || file.name.endsWith('.txt')) {
+      text = await file.text();
+    } 
+    // For PDF and DOCX, we'll extract text using a simple approach
+    else if (fileType === 'application/pdf' || file.name.endsWith('.pdf')) {
+      // For PDFs, we'll use a basic extraction - in production you'd use a proper PDF parser
+      const arrayBuffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+      
+      // Simple text extraction from PDF (looks for text between stream markers)
+      const decoder = new TextDecoder('utf-8', { fatal: false });
+      const content = decoder.decode(bytes);
+      
+      // Extract readable text portions
+      const textMatches = content.match(/\(([^)]+)\)/g) || [];
+      const extractedParts: string[] = [];
+      
+      for (const match of textMatches) {
+        const cleaned = match.slice(1, -1)
+          .replace(/\\n/g, '\n')
+          .replace(/\\r/g, '')
+          .replace(/\\\(/g, '(')
+          .replace(/\\\)/g, ')')
+          .trim();
+        
+        if (cleaned.length > 2 && /[a-zA-Z]/.test(cleaned)) {
+          extractedParts.push(cleaned);
+        }
+      }
+      
+      text = extractedParts.join(' ').replace(/\s+/g, ' ').trim();
+      
+      if (text.length < 50) {
+        text = "Could not extract text from this PDF. The PDF may be image-based or encrypted. Please try copying the text manually.";
+      }
+    }
+    // For Word documents
+    else if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || file.name.endsWith('.docx')) {
+      const arrayBuffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+      const decoder = new TextDecoder('utf-8', { fatal: false });
+      const content = decoder.decode(bytes);
+      
+      // Extract text from DOCX XML
+      const textMatches = content.match(/<w:t[^>]*>([^<]+)<\/w:t>/g) || [];
+      const extractedParts = textMatches.map(match => {
+        const textContent = match.replace(/<[^>]+>/g, '');
+        return textContent;
+      });
+      
+      text = extractedParts.join(' ').replace(/\s+/g, ' ').trim();
+      
+      if (text.length < 20) {
+        text = "Could not extract text from this document. Please try copying the text manually.";
+      }
+    }
+    else {
+      throw new Error(`Unsupported file type: ${fileType}. Please upload a PDF, DOCX, or TXT file.`);
+    }
+
+    console.log(`Extracted ${text.length} characters`);
+
+    return new Response(JSON.stringify({ text, fileName: file.name }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('Error parsing document:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return new Response(JSON.stringify({ error: errorMessage }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
