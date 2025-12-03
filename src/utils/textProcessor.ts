@@ -1,0 +1,151 @@
+import { TextChunk } from '@/types/reading';
+
+// Common complex words and phrases that may need simplification
+const COMPLEX_PATTERNS = [
+  /\b(notwithstanding|nevertheless|furthermore|consequently|subsequently|aforementioned|hereinafter|whereas|whereby|thereof|therein|heretofore|henceforth)\b/gi,
+  /\b\w{15,}\b/g, // Very long words
+  /[^.!?]*(?:;|:)[^.!?]*/g, // Sentences with semicolons or colons
+];
+
+const KEYWORD_PATTERNS = [
+  /\b(important|note|warning|caution|key|essential|critical|significant|major|primary|fundamental)\b/gi,
+  /\b(step \d+|first|second|third|finally|conclusion|summary|introduction)\b/gi,
+];
+
+export function generateId(): string {
+  return Math.random().toString(36).substring(2, 11);
+}
+
+export function detectComplexity(text: string): boolean {
+  // Check for complex patterns
+  for (const pattern of COMPLEX_PATTERNS) {
+    if (pattern.test(text)) {
+      pattern.lastIndex = 0; // Reset regex
+      return true;
+    }
+  }
+  
+  // Check average word length
+  const words = text.split(/\s+/).filter(w => w.length > 0);
+  const avgWordLength = words.reduce((sum, w) => sum + w.length, 0) / words.length;
+  if (avgWordLength > 7) return true;
+  
+  // Check sentence length
+  const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+  const avgSentenceLength = words.length / sentences.length;
+  if (avgSentenceLength > 25) return true;
+  
+  return false;
+}
+
+export function extractKeywords(text: string): string[] {
+  const keywords: string[] = [];
+  
+  for (const pattern of KEYWORD_PATTERNS) {
+    const matches = text.match(pattern);
+    if (matches) {
+      keywords.push(...matches.map(m => m.toLowerCase()));
+    }
+  }
+  
+  return [...new Set(keywords)];
+}
+
+export function chunkText(text: string): TextChunk[] {
+  if (!text.trim()) return [];
+  
+  // Split by paragraphs first
+  const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim());
+  
+  const chunks: TextChunk[] = [];
+  
+  for (const paragraph of paragraphs) {
+    // Split long paragraphs by sentences
+    const sentences = paragraph.match(/[^.!?]+[.!?]+/g) || [paragraph];
+    
+    let currentChunk = '';
+    let currentSentences: string[] = [];
+    
+    for (const sentence of sentences) {
+      currentSentences.push(sentence.trim());
+      currentChunk = currentSentences.join(' ');
+      
+      // Create a new chunk every 2-3 sentences or when too long
+      if (currentSentences.length >= 3 || currentChunk.length > 300) {
+        chunks.push({
+          id: generateId(),
+          content: currentChunk,
+          isComplex: detectComplexity(currentChunk),
+          keywords: extractKeywords(currentChunk),
+        });
+        currentSentences = [];
+        currentChunk = '';
+      }
+    }
+    
+    // Don't forget remaining sentences
+    if (currentChunk.trim()) {
+      chunks.push({
+        id: generateId(),
+        content: currentChunk,
+        isComplex: detectComplexity(currentChunk),
+        keywords: extractKeywords(currentChunk),
+      });
+    }
+  }
+  
+  return chunks;
+}
+
+export function simplifyText(text: string): string {
+  let simplified = text;
+  
+  // Replace complex words with simpler alternatives
+  const replacements: [RegExp, string][] = [
+    [/\bnotwithstanding\b/gi, 'despite'],
+    [/\bnevertheless\b/gi, 'however'],
+    [/\bfurthermore\b/gi, 'also'],
+    [/\bconsequently\b/gi, 'so'],
+    [/\bsubsequently\b/gi, 'then'],
+    [/\baforementioned\b/gi, 'mentioned before'],
+    [/\bhereinafter\b/gi, 'from now on'],
+    [/\bwhereas\b/gi, 'while'],
+    [/\bwhereby\b/gi, 'by which'],
+    [/\bthereof\b/gi, 'of that'],
+    [/\btherein\b/gi, 'in that'],
+    [/\bheretofore\b/gi, 'until now'],
+    [/\bhenceforth\b/gi, 'from now on'],
+    [/\butilize\b/gi, 'use'],
+    [/\bfacilitate\b/gi, 'help'],
+    [/\bcommence\b/gi, 'start'],
+    [/\bterminate\b/gi, 'end'],
+    [/\bascertain\b/gi, 'find out'],
+    [/\bendeavor\b/gi, 'try'],
+    [/\bprocure\b/gi, 'get'],
+    [/\bin order to\b/gi, 'to'],
+    [/\bdue to the fact that\b/gi, 'because'],
+    [/\bat this point in time\b/gi, 'now'],
+    [/\bin the event that\b/gi, 'if'],
+    [/\bprior to\b/gi, 'before'],
+  ];
+  
+  for (const [pattern, replacement] of replacements) {
+    simplified = simplified.replace(pattern, replacement);
+  }
+  
+  // Break long sentences at semicolons
+  simplified = simplified.replace(/;/g, '.');
+  
+  return simplified;
+}
+
+export function highlightKeywords(text: string, keywords: string[]): string {
+  let highlighted = text;
+  
+  for (const keyword of keywords) {
+    const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
+    highlighted = highlighted.replace(regex, '<span class="keyword-highlight">$1</span>');
+  }
+  
+  return highlighted;
+}
