@@ -282,9 +282,10 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, toggle, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const lastScrolledChunkRef = useRef<number>(-1);
 
   // Calculate word offsets for each chunk
   const chunkWordOffsets = useMemo(() => {
@@ -299,7 +300,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
-    if (isSpeaking && currentWordIndex >= 0 && chunks.length > 0) {
+    if ((isSpeaking || isPaused) && currentWordIndex >= 0 && chunks.length > 0) {
       // Find which chunk contains the current word
       let targetChunkIndex = 0;
       for (let i = 0; i < chunkWordOffsets.length; i++) {
@@ -310,22 +311,29 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         }
       }
       
-      // Scroll to that chunk if needed
-      const chunkEl = chunkRefs.current[targetChunkIndex];
-      if (chunkEl) {
-        const container = containerRef.current;
-        if (container) {
-          const containerRect = container.getBoundingClientRect();
-          const chunkRect = chunkEl.getBoundingClientRect();
-          
-          // Check if chunk is outside visible area
-          if (chunkRect.top < containerRect.top || chunkRect.bottom > containerRect.bottom) {
-            chunkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Only scroll if we moved to a different chunk
+      if (targetChunkIndex !== lastScrolledChunkRef.current) {
+        lastScrolledChunkRef.current = targetChunkIndex;
+        
+        const chunkEl = chunkRefs.current[targetChunkIndex];
+        if (chunkEl) {
+          const container = containerRef.current;
+          if (container) {
+            const containerRect = container.getBoundingClientRect();
+            const chunkRect = chunkEl.getBoundingClientRect();
+            
+            // Check if chunk is outside visible area (with some margin)
+            const margin = 50;
+            if (chunkRect.top < containerRect.top + margin || chunkRect.bottom > containerRect.bottom - margin) {
+              chunkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
           }
         }
       }
+    } else if (!isSpeaking && !isPaused) {
+      lastScrolledChunkRef.current = -1;
     }
-  }, [isSpeaking, currentWordIndex, chunkWordOffsets, chunks.length]);
+  }, [isSpeaking, isPaused, currentWordIndex, chunkWordOffsets, chunks.length]);
 
   const plainText = useMemo(() => {
     return chunks.map(chunk => chunk.content).join(' ');
@@ -333,7 +341,15 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
   // Expose methods via ref for keyboard shortcuts
   useImperativeHandle(ref, () => ({
-    toggleSpeech: () => toggle(plainText, settings.voiceId),
+    toggleSpeech: () => {
+      if (isSpeaking && !isPaused) {
+        pause();
+      } else if (isPaused) {
+        resume();
+      } else {
+        toggle(plainText, settings.voiceId);
+      }
+    },
     nextParagraph: () => {
       if (chunks.length === 0) return;
       const nextIndex = Math.min(focusedChunkIndex + 1, chunks.length - 1);
@@ -346,7 +362,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       setFocusedChunkIndex(prevIndex);
       chunkRefs.current[prevIndex]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     },
-  }), [chunks, focusedChunkIndex, toggle, plainText, settings.voiceId]);
+  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId]);
 
   const handleMouseUp = useCallback(() => {
     const sel = window.getSelection();
