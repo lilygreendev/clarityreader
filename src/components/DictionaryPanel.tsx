@@ -12,9 +12,12 @@ interface DictionaryPanelProps {
   onRemoveWord: (id: string) => void;
 }
 
-// Parse markdown bold (**text**) to HTML
+// Parse markdown bold (**text**) to HTML with line breaks before bold
 function parseMarkdown(text: string): string {
-  return text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  return text
+    .replace(/\*\*([^*]+)\*\*:/g, '<br /><strong>$1</strong>:')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/^\s*<br \/>/, ''); // Remove leading break
 }
 
 // Word item with expandable definition

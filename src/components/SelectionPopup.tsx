@@ -175,7 +175,14 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
           {/* Result */}
           {result && (
             <div className="p-3 bg-muted/50 rounded-lg border border-border max-h-40 overflow-y-auto">
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{result}</p>
+              <p 
+                className="text-sm leading-relaxed whitespace-pre-wrap"
+                dangerouslySetInnerHTML={{ 
+                  __html: result
+                    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br />')
+                }}
+              />
             </div>
           )}
         </div>

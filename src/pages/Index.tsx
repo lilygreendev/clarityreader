@@ -10,17 +10,18 @@ import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
 import { useBookmarks } from '@/hooks/useBookmarks';
+import { useAnnotations } from '@/hooks/useAnnotations';
 import { chunkText } from '@/utils/textProcessor';
 import { TextChunk } from '@/types/reading';
 import { cn } from '@/lib/utils';
-import { Settings, Book } from 'lucide-react';
+import { Settings, Book, FileText } from 'lucide-react';
 
 const ONBOARDING_KEY = 'clearread-onboarding-shown';
 
 const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
-  const [activeTab, setActiveTab] = useState<'settings' | 'dictionary'>('settings');
+  const [activeTab, setActiveTab] = useState<'input' | 'settings' | 'dictionary'>('input');
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState('');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
@@ -33,6 +34,7 @@ const Index = () => {
   } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
   const { bookmarks, addBookmark, isBookmarked } = useBookmarks();
+  const { annotations, addAnnotation, removeAnnotation, getAnnotationsForChunk } = useAnnotations();
 
   // Memoize bookmarked chunk IDs for performance
   const bookmarkedChunkIds = useMemo(() => {
@@ -98,6 +100,18 @@ const Index = () => {
             {/* Tabs */}
             <div className="flex border-b border-border">
               <button
+                onClick={() => setActiveTab('input')}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors",
+                  activeTab === 'input' 
+                    ? "text-primary border-b-2 border-primary bg-primary/5" 
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                Input
+              </button>
+              <button
                 onClick={() => setActiveTab('settings')}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors",
@@ -125,12 +139,13 @@ const Index = () => {
 
             {/* Tab Content */}
             <div className="flex-1 p-3 overflow-y-auto">
-              {activeTab === 'settings' ? (
+              {activeTab === 'input' ? (
                 <div className="space-y-4">
-                  <SettingsPanel
-                    settings={settings}
-                    onUpdateSetting={updateSetting}
-                    onReset={resetSettings}
+                  <TextInput
+                    onSubmit={handleTextSubmit}
+                    onClear={handleClear}
+                    hasContent={chunks.length > 0}
+                    initialText={currentSession?.text}
                   />
                   
                   <div className="border-t border-border pt-3">
@@ -143,16 +158,13 @@ const Index = () => {
                       currentText={currentText}
                     />
                   </div>
-
-                  <div className="border-t border-border pt-3">
-                    <TextInput
-                      onSubmit={handleTextSubmit}
-                      onClear={handleClear}
-                      hasContent={chunks.length > 0}
-                      initialText={currentSession?.text}
-                    />
-                  </div>
                 </div>
+              ) : activeTab === 'settings' ? (
+                <SettingsPanel
+                  settings={settings}
+                  onUpdateSetting={updateSetting}
+                  onReset={resetSettings}
+                />
               ) : (
                 <DictionaryPanel
                   savedWords={savedWords}
@@ -172,6 +184,10 @@ const Index = () => {
               settings={settings}
               bookmarks={bookmarkedChunkIds}
               onToggleBookmark={handleToggleBookmark}
+              annotations={annotations}
+              onAddAnnotation={addAnnotation}
+              onRemoveAnnotation={removeAnnotation}
+              onUpdateSetting={updateSetting}
             />
           </div>
         </section>
