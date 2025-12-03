@@ -10,8 +10,11 @@ export function useSpeech() {
   const [smoothProgress, setSmoothProgress] = useState(0);
   
   const currentTextRef = useRef<string>('');
+  const fullTextRef = useRef<string>('');
   const currentVoiceRef = useRef<string | undefined>();
   const wordsRef = useRef<string[]>([]);
+  const fullWordsRef = useRef<string[]>([]);
+  const wordOffsetRef = useRef<number>(0);
   const timerRef = useRef<number | null>(null);
   const progressTimerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
@@ -51,7 +54,7 @@ export function useSpeech() {
     };
   }, []);
 
-  const speak = useCallback((text: string, voiceId?: string, rate: number = 1.0) => {
+  const speakFromOffset = useCallback((text: string, voiceId?: string, rate: number = 1.0, isSkip: boolean = false, skipOffset: number = 0) => {
     if (!('speechSynthesis' in window)) return;
     
     window.speechSynthesis.cancel();
@@ -70,11 +73,24 @@ export function useSpeech() {
     // Split text into words
     const words = text.split(/\s+/).filter(w => w.length > 0);
     wordsRef.current = words;
+    
+    // For initial speak, store the full text
+    if (!isSkip) {
+      fullTextRef.current = text;
+      fullWordsRef.current = words;
+      wordOffsetRef.current = 0;
+      setTotalWords(words.length);
+      setCurrentWordIndex(0);
+      setSmoothProgress(0);
+    } else {
+      wordOffsetRef.current = skipOffset;
+      setCurrentWordIndex(skipOffset);
+      const fullWordCount = fullWordsRef.current.length;
+      setSmoothProgress(fullWordCount > 0 ? (skipOffset / fullWordCount) * 100 : 0);
+    }
+    
     const wordCount = words.length;
-    setTotalWords(wordCount);
-    setCurrentWordIndex(0);
     setIsPaused(false);
-    setSmoothProgress(0);
     totalPausedRef.current = 0;
     
     // Estimate duration: ~150 WPM at rate=1, adjusted for speech rate
@@ -96,7 +112,7 @@ export function useSpeech() {
     
     let boundarySupported = false;
     
-    // Smooth progress animation
+    // Smooth progress animation - accounts for word offset from skips
     const updateProgress = () => {
       if (!isSpeakingRef.current) return;
       
@@ -106,8 +122,15 @@ export function useSpeech() {
       }
       
       const elapsed = Date.now() - startTimeRef.current - totalPausedRef.current;
-      const rawProgress = Math.min((elapsed / estimatedDurationRef.current) * 100, 99);
-      setSmoothProgress(rawProgress);
+      const localProgress = Math.min((elapsed / estimatedDurationRef.current) * 100, 99);
+      
+      // Calculate global progress accounting for offset
+      const fullWordCount = fullWordsRef.current.length;
+      const localWordCount = wordCount;
+      const offsetPercent = fullWordCount > 0 ? (wordOffsetRef.current / fullWordCount) * 100 : 0;
+      const localContribution = fullWordCount > 0 ? (localWordCount / fullWordCount) * localProgress : localProgress;
+      
+      setSmoothProgress(offsetPercent + localContribution);
       
       if (isSpeakingRef.current) {
         progressTimerRef.current = requestAnimationFrame(updateProgress);
@@ -126,14 +149,15 @@ export function useSpeech() {
       }
       
       const elapsed = Date.now() - startTimeRef.current - totalPausedRef.current;
-      const estimatedWordIndex = Math.min(
+      const localWordIndex = Math.min(
         Math.floor(elapsed / msPerWord),
         wordCount - 1
       );
       
-      setCurrentWordIndex(estimatedWordIndex);
+      // Set global word index accounting for offset
+      setCurrentWordIndex(wordOffsetRef.current + localWordIndex);
       
-      if (estimatedWordIndex < wordCount - 1 && isSpeakingRef.current) {
+      if (localWordIndex < wordCount - 1 && isSpeakingRef.current) {
         timerRef.current = requestAnimationFrame(updateWordByTimer);
       }
     };
@@ -167,7 +191,8 @@ export function useSpeech() {
         
         const textUpToWord = text.substring(0, event.charIndex);
         const wordsBeforeCurrent = textUpToWord.split(/\s+/).filter(w => w.length > 0).length;
-        setCurrentWordIndex(wordsBeforeCurrent);
+        // Set global word index accounting for offset
+        setCurrentWordIndex(wordOffsetRef.current + wordsBeforeCurrent);
       }
     };
     
@@ -211,6 +236,11 @@ export function useSpeech() {
     
     window.speechSynthesis.speak(utterance);
   }, [voices]);
+
+  // Public speak function - starts fresh
+  const speak = useCallback((text: string, voiceId?: string, rate: number = 1.0) => {
+    speakFromOffset(text, voiceId, rate, false, 0);
+  }, [speakFromOffset]);
 
   const pause = useCallback(() => {
     if ('speechSynthesis' in window && isSpeaking && !isPaused) {
@@ -273,47 +303,47 @@ export function useSpeech() {
 
   // Skip forward by ~10 seconds worth of words
   const skipForward = useCallback(() => {
-    if (!isSpeaking || !currentTextRef.current) return;
+    if (!isSpeaking || !fullTextRef.current) return;
     
     const wordsPerSecond = 150 / 60; // ~2.5 words per second at rate 1
     const adjustedRate = Math.pow(speed, 0.7);
     const wordsToSkip = Math.floor(wordsPerSecond * adjustedRate * 10); // 10 seconds
     
-    const words = wordsRef.current;
-    const currentPos = currentWordIndex >= 0 ? currentWordIndex : 0;
-    const newPos = Math.min(currentPos + wordsToSkip, words.length - 1);
+    const fullWords = fullWordsRef.current;
+    const currentPos = currentWordIndex >= 0 ? currentWordIndex : wordOffsetRef.current;
+    const newPos = Math.min(currentPos + wordsToSkip, fullWords.length - 1);
     
     // Restart from new position
-    const newText = words.slice(newPos).join(' ');
+    const newText = fullWords.slice(newPos).join(' ');
     if (newText.trim()) {
       stop();
       setTimeout(() => {
-        speak(newText, currentVoiceRef.current, speed);
+        speakFromOffset(newText, currentVoiceRef.current, speed, true, newPos);
       }, 50);
     }
-  }, [isSpeaking, currentWordIndex, speed, speak, stop]);
+  }, [isSpeaking, currentWordIndex, speed, speakFromOffset, stop]);
 
   // Skip backward by ~10 seconds worth of words
   const skipBackward = useCallback(() => {
-    if (!isSpeaking || !currentTextRef.current) return;
+    if (!isSpeaking || !fullTextRef.current) return;
     
     const wordsPerSecond = 150 / 60;
     const adjustedRate = Math.pow(speed, 0.7);
     const wordsToSkip = Math.floor(wordsPerSecond * adjustedRate * 10);
     
-    const words = wordsRef.current;
-    const currentPos = currentWordIndex >= 0 ? currentWordIndex : 0;
+    const fullWords = fullWordsRef.current;
+    const currentPos = currentWordIndex >= 0 ? currentWordIndex : wordOffsetRef.current;
     const newPos = Math.max(currentPos - wordsToSkip, 0);
     
     // Restart from new position
-    const newText = words.slice(newPos).join(' ');
+    const newText = fullWords.slice(newPos).join(' ');
     if (newText.trim()) {
       stop();
       setTimeout(() => {
-        speak(newText, currentVoiceRef.current, speed);
+        speakFromOffset(newText, currentVoiceRef.current, speed, true, newPos);
       }, 50);
     }
-  }, [isSpeaking, currentWordIndex, speed, speak, stop]);
+  }, [isSpeaking, currentWordIndex, speed, speakFromOffset, stop]);
 
   // Use smooth progress for display, word-based for accuracy
   const progress = totalWords > 0 && currentWordIndex >= 0 
