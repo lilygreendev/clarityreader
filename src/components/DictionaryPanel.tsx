@@ -32,7 +32,7 @@ const WordItem = memo(function WordItem({
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <div className="bg-muted/50 rounded-lg overflow-hidden">
+    <div className="bg-muted/50 rounded-lg overflow-hidden group">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full p-2.5 flex items-center justify-between gap-2 hover:bg-muted/70 transition-colors text-left"

@@ -8,7 +8,7 @@ import { ReadingDisplay, ReadingDisplayRef } from '@/components/ReadingDisplay';
 import { SessionManager } from '@/components/SessionManager';
 import { FlashcardMode } from '@/components/FlashcardMode';
 import { ReadingStatsPanel } from '@/components/ReadingStatsPanel';
-import { ExportPanel } from '@/components/ExportPanel';
+
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
@@ -19,7 +19,7 @@ import { useHighlights } from '@/hooks/useHighlights';
 import { chunkText } from '@/utils/textProcessor';
 import { TextChunk } from '@/types/reading';
 import { cn } from '@/lib/utils';
-import { Settings, Book, FileText, TrendingUp, Download } from 'lucide-react';
+import { Settings, Book, FileText, TrendingUp } from 'lucide-react';
 
 const ONBOARDING_KEY = 'clearread-onboarding-shown';
 
@@ -27,7 +27,7 @@ const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showFlashcards, setShowFlashcards] = useState(false);
-  const [activeTab, setActiveTab] = useState<'input' | 'settings' | 'dictionary' | 'stats' | 'export'>('input');
+  const [activeTab, setActiveTab] = useState<'input' | 'settings' | 'dictionary' | 'stats'>('input');
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState('');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
@@ -179,18 +179,6 @@ const Index = () => {
                 <TrendingUp className="w-3 h-3" />
                 Stats
               </button>
-              <button
-                onClick={() => setActiveTab('export')}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
-                  activeTab === 'export' 
-                    ? "text-primary border-b-2 border-primary bg-primary/5" 
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <Download className="w-3 h-3" />
-                Export
-              </button>
             </div>
 
             {/* Tab Content */}
@@ -228,17 +216,10 @@ const Index = () => {
                   onRemoveWord={removeWord}
                   onOpenFlashcards={() => setShowFlashcards(true)}
                 />
-              ) : activeTab === 'stats' ? (
+              ) : (
                 <ReadingStatsPanel
                   stats={stats}
                   onReset={resetStats}
-                />
-              ) : (
-                <ExportPanel
-                  sessions={sessions}
-                  savedWords={savedWords}
-                  annotations={annotations}
-                  highlights={highlights}
                 />
               )}
             </div>

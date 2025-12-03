@@ -61,47 +61,90 @@ export function chunkText(text: string): TextChunk[] {
     .replace(/^\s*[.!?]\s*/gm, '') // Remove orphaned punctuation at line starts
     .trim();
   
-  // Split by double newlines for paragraphs, or single newlines with blank lines
-  const paragraphs = cleanedText.split(/\n\s*\n+/).filter(p => p.trim());
-  
   const chunks: TextChunk[] = [];
   
-  for (const paragraph of paragraphs) {
-    // Clean up the paragraph
-    let trimmedParagraph = paragraph
-      .replace(/\n/g, ' ') // Replace single newlines with spaces
-      .replace(/\s+/g, ' ') // Normalize whitespace
-      .trim();
+  // Check if text contains dialogue (quotes followed by text)
+  const hasDialogue = /[""][^""]+[""]/.test(cleanedText) || /[""]\s*[^""]+/.test(cleanedText);
+  
+  if (hasDialogue) {
+    // For dialogue-heavy text, split by lines first to preserve dialogue structure
+    const lines = cleanedText.split(/\n/).filter(l => l.trim());
+    let currentChunk = '';
     
-    // Skip very short or meaningless chunks
-    if (trimmedParagraph.length < 10) continue;
-    
-    const isComplex = detectComplexity(trimmedParagraph);
-    
-    // Only create separate chunks if the paragraph is complex AND long
-    if (isComplex && trimmedParagraph.length > 300) {
-      // Split complex paragraphs by sentences for easier reading
-      const sentences = trimmedParagraph.match(/[^.!?]+[.!?]+/g) || [trimmedParagraph];
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      if (!trimmedLine) continue;
       
-      for (const sentence of sentences) {
-        const trimmedSentence = sentence.trim();
-        if (trimmedSentence && trimmedSentence.length > 10) {
+      // Check if this line starts with dialogue or is a new speaker
+      const isDialogueLine = /^[""]/.test(trimmedLine) || /^[A-Z][a-z]+\s+(said|asked|replied|whispered|shouted|exclaimed|muttered|called)/i.test(trimmedLine);
+      
+      if (isDialogueLine && currentChunk) {
+        // Save current chunk and start new one
+        if (currentChunk.length >= 10) {
           chunks.push({
             id: generateId(),
-            content: trimmedSentence,
-            isComplex: detectComplexity(trimmedSentence),
-            keywords: extractKeywords(trimmedSentence),
+            content: currentChunk.trim(),
+            isComplex: detectComplexity(currentChunk),
+            keywords: extractKeywords(currentChunk),
           });
         }
+        currentChunk = trimmedLine;
+      } else {
+        // Continue building current chunk
+        currentChunk += (currentChunk ? ' ' : '') + trimmedLine;
       }
-    } else {
-      // Keep the paragraph as a single chunk
+    }
+    
+    // Don't forget the last chunk
+    if (currentChunk.trim().length >= 10) {
       chunks.push({
         id: generateId(),
-        content: trimmedParagraph,
-        isComplex,
-        keywords: extractKeywords(trimmedParagraph),
+        content: currentChunk.trim(),
+        isComplex: detectComplexity(currentChunk),
+        keywords: extractKeywords(currentChunk),
       });
+    }
+  } else {
+    // Non-dialogue text: split by double newlines for paragraphs
+    const paragraphs = cleanedText.split(/\n\s*\n+/).filter(p => p.trim());
+    
+    for (const paragraph of paragraphs) {
+      // Clean up the paragraph
+      let trimmedParagraph = paragraph
+        .replace(/\n/g, ' ') // Replace single newlines with spaces
+        .replace(/\s+/g, ' ') // Normalize whitespace
+        .trim();
+      
+      // Skip very short or meaningless chunks
+      if (trimmedParagraph.length < 10) continue;
+      
+      const isComplex = detectComplexity(trimmedParagraph);
+      
+      // Only create separate chunks if the paragraph is complex AND long
+      if (isComplex && trimmedParagraph.length > 300) {
+        // Split complex paragraphs by sentences for easier reading
+        const sentences = trimmedParagraph.match(/[^.!?]+[.!?]+/g) || [trimmedParagraph];
+        
+        for (const sentence of sentences) {
+          const trimmedSentence = sentence.trim();
+          if (trimmedSentence && trimmedSentence.length > 10) {
+            chunks.push({
+              id: generateId(),
+              content: trimmedSentence,
+              isComplex: detectComplexity(trimmedSentence),
+              keywords: extractKeywords(trimmedSentence),
+            });
+          }
+        }
+      } else {
+        // Keep the paragraph as a single chunk
+        chunks.push({
+          id: generateId(),
+          content: trimmedParagraph,
+          isComplex,
+          keywords: extractKeywords(trimmedParagraph),
+        });
+      }
     }
   }
   
