@@ -1,16 +1,17 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Header } from '@/components/Header';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { DictionaryPanel } from '@/components/DictionaryPanel';
 import { TextInput } from '@/components/TextInput';
-import { ReadingDisplay } from '@/components/ReadingDisplay';
+import { ReadingDisplay, ReadingDisplayRef } from '@/components/ReadingDisplay';
 import { SessionManager } from '@/components/SessionManager';
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
 import { useBookmarks } from '@/hooks/useBookmarks';
 import { useAnnotations } from '@/hooks/useAnnotations';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { chunkText } from '@/utils/textProcessor';
 import { TextChunk } from '@/types/reading';
 import { cn } from '@/lib/utils';
@@ -34,12 +35,22 @@ const Index = () => {
   } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
   const { bookmarks, addBookmark, isBookmarked } = useBookmarks();
-  const { annotations, addAnnotation, removeAnnotation, getAnnotationsForChunk } = useAnnotations();
+  const { annotations, addAnnotation, removeAnnotation } = useAnnotations();
+  const readingDisplayRef = useRef<ReadingDisplayRef>(null);
 
   // Memoize bookmarked chunk IDs for performance
   const bookmarkedChunkIds = useMemo(() => {
     return bookmarks.map(b => b.chunkId);
   }, [bookmarks]);
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    onToggleSpeech: () => readingDisplayRef.current?.toggleSpeech(),
+    onToggleFocusMode: () => updateSetting('focusMode', !settings.focusMode),
+    onNextParagraph: () => readingDisplayRef.current?.nextParagraph(),
+    onPrevParagraph: () => readingDisplayRef.current?.prevParagraph(),
+    onToggleSidebar: () => setShowSidebar(!showSidebar),
+  });
 
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
@@ -180,6 +191,7 @@ const Index = () => {
         <section className="flex-1 p-4 overflow-hidden">
           <div className="h-full bg-card rounded-xl border border-border p-5 overflow-hidden">
             <ReadingDisplay
+              ref={readingDisplayRef}
               chunks={chunks}
               settings={settings}
               bookmarks={bookmarkedChunkIds}

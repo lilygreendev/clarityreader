@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { SelectionPopupData, SUPPORTED_LANGUAGES } from '@/types/reading';
 import { 
   Languages, 
@@ -7,7 +8,8 @@ import {
   Sparkles, 
   Loader2,
   X,
-  ChevronDown
+  ChevronDown,
+  MessageSquarePlus
 } from 'lucide-react';
 import {
   Select,
@@ -22,13 +24,29 @@ import { toast } from 'sonner';
 interface SelectionPopupProps {
   data: SelectionPopupData;
   onClose: () => void;
+  lastTranslateLang: string;
+  onLanguageChange: (lang: string) => void;
+  onAddAnnotation?: (note: string, highlightedText: string) => void;
 }
 
-export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
-  const [targetLang, setTargetLang] = useState('es');
+export function SelectionPopup({ 
+  data, 
+  onClose, 
+  lastTranslateLang,
+  onLanguageChange,
+  onAddAnnotation 
+}: SelectionPopupProps) {
+  const [targetLang, setTargetLang] = useState(lastTranslateLang);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [showNoteInput, setShowNoteInput] = useState(false);
+  const [noteText, setNoteText] = useState('');
+
+  const handleLanguageChange = (lang: string) => {
+    setTargetLang(lang);
+    onLanguageChange(lang);
+  };
 
   const handleTranslate = async () => {
     setIsLoading(true);
@@ -84,12 +102,21 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
     }
   };
 
+  const handleSaveNote = () => {
+    if (noteText.trim() && onAddAnnotation) {
+      onAddAnnotation(noteText.trim(), data.text);
+      setNoteText('');
+      setShowNoteInput(false);
+      toast.success('Note saved');
+    }
+  };
+
   return (
     <div
       className="fixed z-50 selection-popup"
       style={{
         left: Math.min(Math.max(data.x - 160, 10), window.innerWidth - 340),
-        top: Math.min(data.y + 10, window.innerHeight - 350),
+        top: Math.min(data.y + 10, window.innerHeight - 400),
       }}
     >
       <div className="w-80 bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
@@ -112,7 +139,7 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
         <div className="p-4 space-y-3">
           {/* Translate with language selector */}
           <div className="flex gap-2">
-            <Select value={targetLang} onValueChange={setTargetLang}>
+            <Select value={targetLang} onValueChange={handleLanguageChange}>
               <SelectTrigger className="flex-1">
                 <Languages className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Translate to..." />
@@ -140,7 +167,7 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
             </Button>
           </div>
 
-          {/* Define & Simplify buttons */}
+          {/* Define, Simplify & Note buttons */}
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -171,6 +198,35 @@ export function SelectionPopup({ data, onClose }: SelectionPopupProps) {
               Simplify
             </Button>
           </div>
+
+          {/* Add Note button */}
+          {onAddAnnotation && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowNoteInput(!showNoteInput)}
+              className="w-full"
+            >
+              <MessageSquarePlus className="w-4 h-4 mr-2" />
+              {showNoteInput ? 'Cancel Note' : 'Add Note'}
+            </Button>
+          )}
+
+          {/* Note input */}
+          {showNoteInput && (
+            <div className="space-y-2">
+              <Textarea
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="Add your note about this text..."
+                className="text-xs h-20 resize-none"
+                autoFocus
+              />
+              <Button size="sm" className="w-full" onClick={handleSaveNote} disabled={!noteText.trim()}>
+                Save Note
+              </Button>
+            </div>
+          )}
 
           {/* Result */}
           {result && (

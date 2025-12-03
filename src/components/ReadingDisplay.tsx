@@ -1,13 +1,12 @@
-import { useState, useCallback, useEffect, useRef, memo, useMemo } from 'react';
+import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
-import { AlertTriangle, Volume2, VolumeX, BookmarkPlus, Bookmark as BookmarkIcon, Sparkles, Loader2, Languages, MessageSquarePlus, X } from 'lucide-react';
+import { AlertTriangle, Volume2, VolumeX, BookmarkPlus, Bookmark as BookmarkIcon, Sparkles, Loader2, Languages, X } from 'lucide-react';
 import { Button } from './ui/button';
 import { useSpeech } from '@/hooks/useSpeech';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Textarea } from './ui/textarea';
 import { cn } from '@/lib/utils';
 
 interface ReadingDisplayProps {
@@ -19,6 +18,12 @@ interface ReadingDisplayProps {
   onAddAnnotation: (chunkId: string, note: string, highlightedText: string) => void;
   onRemoveAnnotation: (id: string) => void;
   onUpdateSetting: <K extends keyof ReadingSettings>(key: K, value: ReadingSettings[K]) => void;
+}
+
+export interface ReadingDisplayRef {
+  toggleSpeech: () => void;
+  nextParagraph: () => void;
+  prevParagraph: () => void;
 }
 
 // Memoized chunk component for performance
@@ -34,7 +39,6 @@ const ChunkItem = memo(function ChunkItem({
   onTranslate,
   onBookmark,
   annotations,
-  onAddAnnotation,
   onRemoveAnnotation,
   isFocused,
   focusMode,
@@ -50,14 +54,10 @@ const ChunkItem = memo(function ChunkItem({
   onTranslate: () => void;
   onBookmark: () => void;
   annotations: Annotation[];
-  onAddAnnotation: (note: string) => void;
   onRemoveAnnotation: (id: string) => void;
   isFocused: boolean;
   focusMode: boolean;
 }) {
-  const [showNoteInput, setShowNoteInput] = useState(false);
-  const [noteText, setNoteText] = useState('');
-
   const displayContent = useMemo(() => {
     let content = translatedContent || simplifiedContent || chunk.content;
     if (settings.highlightKeywords && chunk.keywords.length > 0) {
@@ -65,14 +65,6 @@ const ChunkItem = memo(function ChunkItem({
     }
     return content;
   }, [chunk, settings.highlightKeywords, simplifiedContent, translatedContent]);
-
-  const handleSaveNote = () => {
-    if (noteText.trim()) {
-      onAddAnnotation(noteText.trim());
-      setNoteText('');
-      setShowNoteInput(false);
-    }
-  };
 
   return (
     <div 
@@ -149,16 +141,6 @@ const ChunkItem = memo(function ChunkItem({
               <BookmarkPlus className="w-4 h-4" />
             )}
           </button>
-          <button
-            onClick={() => setShowNoteInput(!showNoteInput)}
-            className={cn(
-              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-muted",
-              (showNoteInput || annotations.length > 0) && 'opacity-100 text-amber-600'
-            )}
-            title="Add note"
-          >
-            <MessageSquarePlus className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
@@ -167,7 +149,10 @@ const ChunkItem = memo(function ChunkItem({
         <div className="mt-2 space-y-1">
           {annotations.map(ann => (
             <div key={ann.id} className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/30 rounded border border-amber-200 dark:border-amber-800 text-xs">
-              <p className="flex-1 text-amber-800 dark:text-amber-200">{ann.note}</p>
+              <div className="flex-1">
+                <p className="text-amber-600 dark:text-amber-400 text-[10px] mb-0.5">"{ann.highlightedText.slice(0, 30)}..."</p>
+                <p className="text-amber-800 dark:text-amber-200">{ann.note}</p>
+              </div>
               <button
                 onClick={() => onRemoveAnnotation(ann.id)}
                 className="p-0.5 hover:bg-amber-200 dark:hover:bg-amber-800 rounded"
@@ -178,31 +163,11 @@ const ChunkItem = memo(function ChunkItem({
           ))}
         </div>
       )}
-
-      {/* Note input */}
-      {showNoteInput && (
-        <div className="mt-2 space-y-1.5">
-          <Textarea
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            placeholder="Add your note..."
-            className="text-xs h-16 resize-none"
-          />
-          <div className="flex gap-1.5">
-            <Button size="sm" className="h-6 text-xs px-2" onClick={handleSaveNote}>
-              Save
-            </Button>
-            <Button size="sm" variant="ghost" className="h-6 text-xs px-2" onClick={() => setShowNoteInput(false)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   );
 });
 
-export const ReadingDisplay = memo(function ReadingDisplay({ 
+export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayProps>(function ReadingDisplay({ 
   chunks, 
   settings, 
   bookmarks,
@@ -211,16 +176,38 @@ export const ReadingDisplay = memo(function ReadingDisplay({
   onAddAnnotation,
   onRemoveAnnotation,
   onUpdateSetting,
-}: ReadingDisplayProps) {
+}, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
   const [translatedChunks, setTranslatedChunks] = useState<Record<string, string>>({});
   const [simplifyingChunk, setSimplifyingChunk] = useState<string | null>(null);
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
+  const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
   const { isSpeaking, toggle, stop } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const plainText = useMemo(() => {
+    return chunks.map(chunk => chunk.content).join(' ');
+  }, [chunks]);
+
+  // Expose methods via ref for keyboard shortcuts
+  useImperativeHandle(ref, () => ({
+    toggleSpeech: () => toggle(plainText, settings.voiceId),
+    nextParagraph: () => {
+      if (chunks.length === 0) return;
+      const nextIndex = Math.min(focusedChunkIndex + 1, chunks.length - 1);
+      setFocusedChunkIndex(nextIndex);
+      chunkRefs.current[nextIndex]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+    prevParagraph: () => {
+      if (chunks.length === 0) return;
+      const prevIndex = Math.max(focusedChunkIndex - 1, 0);
+      setFocusedChunkIndex(prevIndex);
+      chunkRefs.current[prevIndex]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+  }), [chunks, focusedChunkIndex, toggle, plainText, settings.voiceId]);
 
   const handleMouseUp = useCallback(() => {
     const sel = window.getSelection();
@@ -252,6 +239,13 @@ export const ReadingDisplay = memo(function ReadingDisplay({
           const expandedText = range.toString().trim();
           const rect = range.getBoundingClientRect();
           
+          // Find which chunk was selected
+          const chunkElement = (startContainer.parentElement?.closest('.reading-chunk') as HTMLElement);
+          const chunkIndex = chunkRefs.current.findIndex(ref => ref?.contains(chunkElement));
+          if (chunkIndex >= 0 && chunks[chunkIndex]) {
+            setSelectedChunkId(chunks[chunkIndex].id);
+          }
+          
           setSelection({
             text: expandedText || selectedText,
             x: rect.left + rect.width / 2,
@@ -267,12 +261,13 @@ export const ReadingDisplay = memo(function ReadingDisplay({
         }
       }
     }
-  }, []);
+  }, [chunks]);
 
   const handleClickOutside = useCallback((e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (!target.closest('.selection-popup')) {
       setSelection(null);
+      setSelectedChunkId(null);
     }
   }, []);
 
@@ -379,13 +374,15 @@ export const ReadingDisplay = memo(function ReadingDisplay({
     }
   }, [translatedChunks, settings.lastTranslateLang]);
 
-  const plainText = useMemo(() => {
-    return chunks.map(chunk => chunk.content).join(' ');
-  }, [chunks]);
-
   const getAnnotationsForChunk = useCallback((chunkId: string) => {
     return annotations.filter(a => a.chunkId === chunkId);
   }, [annotations]);
+
+  const handleAddAnnotationFromPopup = useCallback((note: string, highlightedText: string) => {
+    if (selectedChunkId) {
+      onAddAnnotation(selectedChunkId, note, highlightedText);
+    }
+  }, [selectedChunkId, onAddAnnotation]);
 
   if (chunks.length === 0) {
     return (
@@ -406,7 +403,10 @@ export const ReadingDisplay = memo(function ReadingDisplay({
       <div className="flex items-center justify-between mb-3">
         <div>
           <h2 className="text-base font-semibold">Reading View</h2>
-          <p className="text-xs text-muted-foreground">Select any text for translation, definitions, or simplified explanations</p>
+          <p className="text-xs text-muted-foreground">
+            <span className="hidden sm:inline">Space: play/pause • ↑↓: navigate • Ctrl+F: focus mode</span>
+            <span className="sm:hidden">Select text for options</span>
+          </p>
         </div>
         <Button
           variant={isSpeaking ? "default" : "outline"}
@@ -454,7 +454,6 @@ export const ReadingDisplay = memo(function ReadingDisplay({
               onTranslate={() => handleTranslateChunk(chunk)}
               onBookmark={() => onToggleBookmark(chunk.id, chunk.content)}
               annotations={getAnnotationsForChunk(chunk.id)}
-              onAddAnnotation={(note) => onAddAnnotation(chunk.id, note, chunk.content.slice(0, 50))}
               onRemoveAnnotation={onRemoveAnnotation}
               isFocused={index === focusedChunkIndex}
               focusMode={settings.focusMode}
@@ -466,9 +465,15 @@ export const ReadingDisplay = memo(function ReadingDisplay({
       {selection && (
         <SelectionPopup
           data={selection}
-          onClose={() => setSelection(null)}
+          onClose={() => {
+            setSelection(null);
+            setSelectedChunkId(null);
+          }}
+          lastTranslateLang={settings.lastTranslateLang}
+          onLanguageChange={(lang) => onUpdateSetting('lastTranslateLang', lang)}
+          onAddAnnotation={selectedChunkId ? handleAddAnnotationFromPopup : undefined}
         />
       )}
     </div>
   );
-});
+}));
