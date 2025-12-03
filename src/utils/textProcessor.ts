@@ -168,12 +168,20 @@ export function applyBionicReading(text: string): string {
 }
 
 export function applyUserHighlights(text: string, highlights: string[]): string {
+  if (!highlights || highlights.length === 0) return text;
+  
   let result = text;
   
-  for (const highlight of highlights) {
+  // Sort highlights by length (longest first) to avoid partial matches
+  const sortedHighlights = [...highlights].sort((a, b) => b.length - a.length);
+  
+  for (const highlight of sortedHighlights) {
+    if (!highlight || highlight.trim().length === 0) continue;
+    
     // Escape special regex characters
-    const escaped = highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`\\b(${escaped})\\b`, 'gi');
+    const escaped = highlight.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Match the highlight text (case insensitive) with word boundaries when possible
+    const regex = new RegExp(`(${escaped})`, 'gi');
     result = result.replace(regex, '<mark class="user-highlight">$1</mark>');
   }
   

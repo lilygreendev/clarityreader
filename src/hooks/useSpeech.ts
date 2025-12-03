@@ -2,14 +2,16 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 
 export function useSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [currentWordIndex, setCurrentWordIndex] = useState<number>(-1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const wordsRef = useRef<string[]>([]);
+  const wordIndexOffsetRef = useRef<number>(0);
 
   useEffect(() => {
     if ('speechSynthesis' in window) {
       const loadVoices = () => {
         const availableVoices = window.speechSynthesis.getVoices();
-        // Filter for good quality voices
         const goodVoices = availableVoices.filter(v => 
           v.lang.startsWith('en') && 
           (v.name.includes('Google') || v.name.includes('Microsoft') || v.name.includes('Samantha') || v.localService === false)
@@ -25,6 +27,11 @@ export function useSpeech() {
   const speak = useCallback((text: string, voiceId?: string) => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
+      
+      // Store all words for highlighting
+      wordsRef.current = text.split(/\s+/).filter(w => w.length > 0);
+      wordIndexOffsetRef.current = 0;
+      setCurrentWordIndex(0);
       
       // Split into chunks for better performance with long text
       const maxChunkLength = 200;
@@ -43,14 +50,20 @@ export function useSpeech() {
       if (currentChunk.trim()) chunks.push(currentChunk.trim());
       
       let chunkIndex = 0;
+      let globalWordIndex = 0;
       
       const speakChunk = () => {
         if (chunkIndex >= chunks.length) {
           setIsSpeaking(false);
+          setCurrentWordIndex(-1);
           return;
         }
         
-        const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+        const chunkText = chunks[chunkIndex];
+        const chunkWords = chunkText.split(/\s+/).filter(w => w.length > 0);
+        const chunkStartWordIndex = globalWordIndex;
+        
+        const utterance = new SpeechSynthesisUtterance(chunkText);
         utterance.rate = 0.9;
         utterance.pitch = 1;
         
@@ -61,11 +74,28 @@ export function useSpeech() {
         }
         
         utterance.onstart = () => setIsSpeaking(true);
+        
+        // Track word boundaries for highlighting
+        utterance.onboundary = (event) => {
+          if (event.name === 'word') {
+            // Calculate word index within the chunk based on character position
+            const textUpToWord = chunkText.substring(0, event.charIndex);
+            const wordsBeforeCurrent = textUpToWord.split(/\s+/).filter(w => w.length > 0).length;
+            const newIndex = chunkStartWordIndex + wordsBeforeCurrent;
+            setCurrentWordIndex(newIndex);
+          }
+        };
+        
         utterance.onend = () => {
+          globalWordIndex += chunkWords.length;
           chunkIndex++;
           speakChunk();
         };
-        utterance.onerror = () => setIsSpeaking(false);
+        
+        utterance.onerror = () => {
+          setIsSpeaking(false);
+          setCurrentWordIndex(-1);
+        };
         
         utteranceRef.current = utterance;
         window.speechSynthesis.speak(utterance);
@@ -79,6 +109,7 @@ export function useSpeech() {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
+      setCurrentWordIndex(-1);
     }
   }, []);
 
@@ -90,5 +121,5 @@ export function useSpeech() {
     }
   }, [isSpeaking, speak, stop]);
 
-  return { isSpeaking, voices, speak, stop, toggle };
+  return { isSpeaking, currentWordIndex, voices, speak, stop, toggle };
 }

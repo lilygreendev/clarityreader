@@ -11,7 +11,6 @@ import { ReadingStatsPanel } from '@/components/ReadingStatsPanel';
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
-import { useBookmarks } from '@/hooks/useBookmarks';
 import { useAnnotations } from '@/hooks/useAnnotations';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useReadingStats } from '@/hooks/useReadingStats';
@@ -39,7 +38,6 @@ const Index = () => {
     deleteSession,
   } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
-  const { bookmarks, addBookmark, isBookmarked } = useBookmarks();
   const { annotations, addAnnotation, removeAnnotation } = useAnnotations();
   const { stats, startSession, endSession, recordWordsRead, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, toggleHighlight, isHighlighted } = useHighlights();
@@ -243,8 +241,6 @@ const Index = () => {
               ref={readingDisplayRef}
               chunks={chunks}
               settings={settings}
-              bookmarks={bookmarkedChunkIds}
-              onToggleBookmark={handleToggleBookmark}
               annotations={annotations}
               onAddAnnotation={addAnnotation}
               onRemoveAnnotation={removeAnnotation}

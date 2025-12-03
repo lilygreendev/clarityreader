@@ -51,21 +51,38 @@ export function useHighlights() {
     return highlights.some(h => h.text.toLowerCase() === normalizedText);
   }, [highlights]);
 
+  // Check if ALL words in the selection are already highlighted
+  const areAllWordsHighlighted = useCallback((text: string) => {
+    const words = text.trim().split(/\s+/).filter(w => w.length > 0);
+    if (words.length === 0) return false;
+    
+    // Check if every word in the selection exists as a highlight
+    return words.every(word => {
+      const normalizedWord = word.toLowerCase().replace(/[^\w]/g, '');
+      return highlights.some(h => {
+        const highlightWords = h.text.toLowerCase().split(/\s+/);
+        return highlightWords.some(hw => hw.replace(/[^\w]/g, '') === normalizedWord);
+      });
+    });
+  }, [highlights]);
+
   const toggleHighlight = useCallback((text: string) => {
-    if (isHighlighted(text)) {
+    // Only remove if ALL words are already highlighted
+    if (areAllWordsHighlighted(text)) {
       removeHighlight(text);
       return false;
     } else {
       addHighlight(text);
       return true;
     }
-  }, [isHighlighted, removeHighlight, addHighlight]);
+  }, [areAllWordsHighlighted, removeHighlight, addHighlight]);
 
   return {
     highlights,
     addHighlight,
     removeHighlight,
     isHighlighted,
+    areAllWordsHighlighted,
     toggleHighlight,
   };
 }

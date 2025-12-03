@@ -71,8 +71,8 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
 
   if (words.length === 0) {
     return (
-      <div className="fixed inset-0 z-50 bg-gradient-to-br from-background via-background to-primary/5 flex items-center justify-center">
-        <div className="text-center space-y-6 p-8 max-w-md">
+      <div className="fixed inset-0 z-50 bg-background flex items-center justify-center">
+        <div className="text-center space-y-6 p-8 max-w-md bg-card rounded-xl border border-border">
           <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center">
             <Brain className="w-10 h-10 text-muted-foreground" />
           </div>
@@ -104,7 +104,7 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
   const cardStatus = getCardStatus();
 
   return (
-    <div className="fixed inset-0 z-50 bg-gradient-to-br from-background via-background to-primary/5 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-background flex flex-col">
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-4 border-b border-border/50 bg-card/50 backdrop-blur-sm">
         <div className="flex items-center gap-6">
