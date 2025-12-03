@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, us
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
-import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff } from 'lucide-react';
+import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square } from 'lucide-react';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { useSpeech } from '@/hooks/useSpeech';
@@ -120,38 +120,31 @@ const ChunkItem = memo(function ChunkItem({
     let content = translatedContent || simplifiedContent || chunk.content;
     const originalContent = chunk.content;
     
-    // Apply TTS word highlighting first on the base content
+    // Apply TTS word highlighting
     if (currentWordIndex >= 0) {
+      // Split content the same way speech API does
       const words = originalContent.split(/\s+/).filter(w => w.length > 0);
       const chunkWordCount = words.length;
       const localIndex = currentWordIndex - globalWordOffset;
       
       if (localIndex >= 0 && localIndex < chunkWordCount) {
-        const targetWord = words[localIndex];
-        // Find and highlight the specific word by position
-        let wordCount = 0;
+        // Build content by splitting on whitespace and highlighting the target word
+        const parts = content.split(/(\s+)/);
+        let wordIdx = 0;
         let result = '';
-        let i = 0;
         
-        while (i < content.length) {
-          // Check if we're at a word character
-          if (/\w/.test(content[i])) {
-            // Find the full word
-            let wordStart = i;
-            while (i < content.length && /\w/.test(content[i])) {
-              i++;
-            }
-            const word = content.slice(wordStart, i);
-            
-            if (wordCount === localIndex) {
-              result += `<span class="tts-highlight">${word}</span>`;
+        for (const part of parts) {
+          if (part.trim().length > 0) {
+            // This is a word
+            if (wordIdx === localIndex) {
+              result += `<span class="tts-highlight">${part}</span>`;
             } else {
-              result += word;
+              result += part;
             }
-            wordCount++;
+            wordIdx++;
           } else {
-            result += content[i];
-            i++;
+            // This is whitespace
+            result += part;
           }
         }
         content = result;
@@ -325,7 +318,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, currentWordIndex, toggle, stop, speed, changeSpeed, progress } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, toggle, stop, speed, changeSpeed, progress } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -339,6 +332,36 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     }
     return offsets;
   }, [chunks]);
+
+  // Auto-scroll to current chunk when speaking
+  useEffect(() => {
+    if (isSpeaking && currentWordIndex >= 0 && chunks.length > 0) {
+      // Find which chunk contains the current word
+      let targetChunkIndex = 0;
+      for (let i = 0; i < chunkWordOffsets.length; i++) {
+        const nextOffset = chunkWordOffsets[i + 1] ?? Infinity;
+        if (currentWordIndex >= chunkWordOffsets[i] && currentWordIndex < nextOffset) {
+          targetChunkIndex = i;
+          break;
+        }
+      }
+      
+      // Scroll to that chunk if needed
+      const chunkEl = chunkRefs.current[targetChunkIndex];
+      if (chunkEl) {
+        const container = containerRef.current;
+        if (container) {
+          const containerRect = container.getBoundingClientRect();
+          const chunkRect = chunkEl.getBoundingClientRect();
+          
+          // Check if chunk is outside visible area
+          if (chunkRect.top < containerRect.top || chunkRect.bottom > containerRect.bottom) {
+            chunkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+    }
+  }, [isSpeaking, currentWordIndex, chunkWordOffsets, chunks.length]);
 
   const plainText = useMemo(() => {
     return chunks.map(chunk => chunk.content).join(' ');
@@ -576,37 +599,62 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               title="Playback speed"
             />
           </div>
-          <Button
-            variant={isSpeaking ? "default" : "outline"}
-            size="sm"
-            onClick={() => toggle(plainText, settings.voiceId)}
-            className="shrink-0 h-8 text-xs"
-          >
-            {isSpeaking ? (
-              <>
-                <VolumeX className="w-3.5 h-3.5 mr-1" />
-                Stop
-              </>
-            ) : (
-              <>
-                <Volume2 className="w-3.5 h-3.5 mr-1" />
-                Listen
-              </>
-            )}
-          </Button>
+          {/* TTS Controls */}
+          {(isSpeaking || isPaused) ? (
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => toggle(plainText, settings.voiceId)}
+                className="shrink-0 h-8 text-xs px-2"
+                title={isPaused ? "Resume" : "Pause"}
+              >
+                {isPaused ? (
+                  <Play className="w-3.5 h-3.5" />
+                ) : (
+                  <Pause className="w-3.5 h-3.5" />
+                )}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={stop}
+                className="shrink-0 h-8 text-xs px-2"
+                title="Stop"
+              >
+                <Square className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => toggle(plainText, settings.voiceId)}
+              className="shrink-0 h-8 text-xs"
+            >
+              <Volume2 className="w-3.5 h-3.5 mr-1" />
+              Listen
+            </Button>
+          )}
         </div>
       </div>
 
       {/* Progress bar */}
-      {isSpeaking && (
+      {(isSpeaking || isPaused) && (
         <div className="mb-3 space-y-1">
           <div className="h-1.5 bg-muted rounded-full overflow-hidden">
             <div 
-              className="h-full bg-primary transition-all duration-200 ease-out rounded-full"
+              className={cn(
+                "h-full transition-all duration-200 ease-out rounded-full",
+                isPaused ? "bg-muted-foreground/50" : "bg-primary"
+              )}
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="text-[10px] text-muted-foreground text-right tabular-nums">{progress}%</p>
+          <p className="text-[10px] text-muted-foreground text-right tabular-nums">
+            {isPaused && <span className="mr-1">(Paused)</span>}
+            {progress}%
+          </p>
         </div>
       )}
 
