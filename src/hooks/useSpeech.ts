@@ -271,6 +271,50 @@ export function useSpeech() {
     }
   }, [isSpeaking, speak, stop]);
 
+  // Skip forward by ~10 seconds worth of words
+  const skipForward = useCallback(() => {
+    if (!isSpeaking || !currentTextRef.current) return;
+    
+    const wordsPerSecond = 150 / 60; // ~2.5 words per second at rate 1
+    const adjustedRate = Math.pow(speed, 0.7);
+    const wordsToSkip = Math.floor(wordsPerSecond * adjustedRate * 10); // 10 seconds
+    
+    const words = wordsRef.current;
+    const currentPos = currentWordIndex >= 0 ? currentWordIndex : 0;
+    const newPos = Math.min(currentPos + wordsToSkip, words.length - 1);
+    
+    // Restart from new position
+    const newText = words.slice(newPos).join(' ');
+    if (newText.trim()) {
+      stop();
+      setTimeout(() => {
+        speak(newText, currentVoiceRef.current, speed);
+      }, 50);
+    }
+  }, [isSpeaking, currentWordIndex, speed, speak, stop]);
+
+  // Skip backward by ~10 seconds worth of words
+  const skipBackward = useCallback(() => {
+    if (!isSpeaking || !currentTextRef.current) return;
+    
+    const wordsPerSecond = 150 / 60;
+    const adjustedRate = Math.pow(speed, 0.7);
+    const wordsToSkip = Math.floor(wordsPerSecond * adjustedRate * 10);
+    
+    const words = wordsRef.current;
+    const currentPos = currentWordIndex >= 0 ? currentWordIndex : 0;
+    const newPos = Math.max(currentPos - wordsToSkip, 0);
+    
+    // Restart from new position
+    const newText = words.slice(newPos).join(' ');
+    if (newText.trim()) {
+      stop();
+      setTimeout(() => {
+        speak(newText, currentVoiceRef.current, speed);
+      }, 50);
+    }
+  }, [isSpeaking, currentWordIndex, speed, speak, stop]);
+
   // Use smooth progress for display, word-based for accuracy
   const progress = totalWords > 0 && currentWordIndex >= 0 
     ? Math.round((currentWordIndex / totalWords) * 100) 
@@ -288,7 +332,9 @@ export function useSpeech() {
     toggle,
     speed,
     changeSpeed,
-    progress: Math.round(smoothProgress), // Use smooth progress
+    skipForward,
+    skipBackward,
+    progress: Math.round(smoothProgress),
     totalWords,
   };
 }

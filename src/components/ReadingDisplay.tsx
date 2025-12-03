@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, us
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
-import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square } from 'lucide-react';
+import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square, SkipBack, SkipForward } from 'lucide-react';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { useSpeech } from '@/hooks/useSpeech';
@@ -57,7 +57,6 @@ const ChunkItem = memo(function ChunkItem({
   isFocused,
   focusMode,
   userHighlights,
-  isCurrentlyReading,
 }: {
   chunk: TextChunk;
   settings: ReadingSettings;
@@ -73,7 +72,6 @@ const ChunkItem = memo(function ChunkItem({
   isFocused: boolean;
   focusMode: boolean;
   userHighlights?: string[];
-  isCurrentlyReading: boolean;
 }) {
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -138,12 +136,11 @@ const ChunkItem = memo(function ChunkItem({
   return (
     <div 
       className={cn(
-        "reading-chunk group relative transition-all duration-200",
+        "reading-chunk group relative transition-opacity duration-300",
         settings.showComplexIndicators && chunk.isComplex && !simplifiedContent ? 'complex' : '',
         simplifiedContent ? 'simplified' : '',
         translatedContent ? 'translated' : '',
-        focusMode && !isFocused && 'opacity-30',
-        isCurrentlyReading && 'pl-3 border-l-2 border-primary bg-primary/5'
+        focusMode && !isFocused && 'opacity-30'
       )}
     >
       {settings.showComplexIndicators && chunk.isComplex && !simplifiedContent && (
@@ -285,7 +282,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, toggle, stop, speed, changeSpeed, progress, totalWords } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, toggle, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -299,20 +296,6 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     }
     return offsets;
   }, [chunks]);
-
-  // Calculate which chunk is currently being read
-  const currentReadingChunkIndex = useMemo(() => {
-    if (!isSpeaking && !isPaused) return -1;
-    if (currentWordIndex < 0) return -1;
-    
-    for (let i = 0; i < chunkWordOffsets.length; i++) {
-      const nextOffset = chunkWordOffsets[i + 1] ?? Infinity;
-      if (currentWordIndex >= chunkWordOffsets[i] && currentWordIndex < nextOffset) {
-        return i;
-      }
-    }
-    return -1;
-  }, [isSpeaking, isPaused, currentWordIndex, chunkWordOffsets]);
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
@@ -611,6 +594,15 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               <Button
                 variant="outline"
                 size="sm"
+                onClick={skipBackward}
+                className="shrink-0 h-8 text-xs px-2"
+                title="Skip back 10s"
+              >
+                <SkipBack className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => toggle(plainText, settings.voiceId)}
                 className="shrink-0 h-8 text-xs px-2"
                 title={isPaused ? "Resume" : "Pause"}
@@ -620,6 +612,15 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
                 ) : (
                   <Pause className="w-3.5 h-3.5" />
                 )}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={skipForward}
+                className="shrink-0 h-8 text-xs px-2"
+                title="Skip forward 10s"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
               </Button>
               <Button
                 variant="outline"
@@ -694,7 +695,6 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               isFocused={index === focusedChunkIndex}
               focusMode={settings.focusMode}
               userHighlights={userHighlights}
-              isCurrentlyReading={index === currentReadingChunkIndex}
             />
           </div>
         ))}
