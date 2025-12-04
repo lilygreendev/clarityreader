@@ -135,7 +135,7 @@ const Index = () => {
         <aside className={cn("bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0", showSidebar ? "w-72" : "w-0 overflow-hidden")}>
           <div className="w-72 h-full flex flex-col">
             {/* Tabs */}
-            <div className="flex-[1.25] border-b border-border">
+            <div className="flex border-b border-border">
               <button onClick={() => setActiveTab('input')} className={cn("flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors", activeTab === 'input' ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground")}>
                 <FileText className="w-3 h-3" />
                 Input
