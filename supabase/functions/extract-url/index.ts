@@ -43,6 +43,16 @@ const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const MAX_REQUESTS_PER_WINDOW = 20;
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
+// Abuse detection configuration
+const SUSPICIOUS_USER_AGENTS = [
+  /^$/,
+  /curl/i, /wget/i, /python/i, /httpie/i, /postman/i,
+  /bot/i, /spider/i, /crawler/i, /scraper/i,
+];
+const abuseTracker = new Map<string, { timestamps: number[]; flagged: boolean }>();
+const ABUSE_WINDOW_MS = 10 * 1000;
+const ABUSE_THRESHOLD = 8;
+
 function getClientIP(req: Request): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
          req.headers.get('x-real-ip') || 
@@ -66,21 +76,71 @@ function checkRateLimit(ip: string): { allowed: boolean; remaining: number } {
   return { allowed: true, remaining: MAX_REQUESTS_PER_WINDOW - record.count };
 }
 
+function detectAbuse(ip: string, userAgent: string): { isAbusive: boolean; reason?: string } {
+  const now = Date.now();
+  
+  if (SUSPICIOUS_USER_AGENTS.some(pattern => pattern.test(userAgent || ''))) {
+    console.warn(`[ABUSE] Suspicious user-agent from ${ip}: "${userAgent}"`);
+    return { isAbusive: true, reason: 'suspicious_user_agent' };
+  }
+  
+  const record = abuseTracker.get(ip) || { timestamps: [], flagged: false };
+  record.timestamps = record.timestamps.filter(t => now - t < ABUSE_WINDOW_MS);
+  record.timestamps.push(now);
+  
+  if (record.timestamps.length >= ABUSE_THRESHOLD) {
+    record.flagged = true;
+    console.warn(`[ABUSE] Rapid requests detected from ${ip}: ${record.timestamps.length} in ${ABUSE_WINDOW_MS}ms`);
+    abuseTracker.set(ip, record);
+    return { isAbusive: true, reason: 'rapid_requests' };
+  }
+  
+  abuseTracker.set(ip, record);
+  return { isAbusive: false };
+}
+
+function logRequest(ip: string, status: number, userAgent: string, url: string, duration: number) {
+  const logEntry = {
+    timestamp: new Date().toISOString(),
+    function: 'extract-url',
+    ip,
+    status,
+    userAgent: userAgent?.substring(0, 100),
+    targetUrl: url?.substring(0, 200),
+    durationMs: duration,
+  };
+  console.log(`[REQUEST] ${JSON.stringify(logEntry)}`);
+}
+
 function isBlockedHost(hostname: string): boolean {
   return BLOCKED_HOSTS.some(pattern => pattern.test(hostname));
 }
 
 serve(async (req) => {
+  const startTime = Date.now();
+  const clientIP = getClientIP(req);
+  const userAgent = req.headers.get('user-agent') || '';
+  
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
+    // Abuse detection check
+    const abuseCheck = detectAbuse(clientIP, userAgent);
+    if (abuseCheck.isAbusive) {
+      logRequest(clientIP, 403, userAgent, 'blocked', Date.now() - startTime);
+      return new Response(JSON.stringify({ error: 'Request blocked due to suspicious activity.' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    
     // Rate limiting check
-    const clientIP = getClientIP(req);
     const rateLimit = checkRateLimit(clientIP);
     
     if (!rateLimit.allowed) {
+      logRequest(clientIP, 429, userAgent, 'rate_limited', Date.now() - startTime);
       return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
         status: 429,
         headers: { 
@@ -272,7 +332,7 @@ serve(async (req) => {
       text = text.substring(0, 50000) + '\n\n[Content truncated...]';
     }
 
-    console.log('Extracted text length:', text.length);
+    logRequest(clientIP, 200, userAgent, url, Date.now() - startTime);
 
     return new Response(
       JSON.stringify({ text, title }),
@@ -281,6 +341,7 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('URL extraction error:', error);
+    logRequest(clientIP, 500, userAgent, 'error', Date.now() - startTime);
     const errorMessage = error instanceof Error ? error.message : 'Failed to extract content';
     return new Response(
       JSON.stringify({ error: errorMessage }),
