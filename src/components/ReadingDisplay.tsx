@@ -29,6 +29,10 @@ export interface ReadingDisplayRef {
   skipForward: () => void;
   skipBackward: () => void;
   stopSpeech: () => void;
+  isSpeaking: boolean;
+  isPaused: boolean;
+  speed: number;
+  changeSpeed: (speed: number) => void;
 }
 
 // Speech recognition types
@@ -382,7 +386,11 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     skipForward: () => skipForward(),
     skipBackward: () => skipBackward(),
     stopSpeech: () => stop(),
-  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop]);
+    isSpeaking,
+    isPaused,
+    speed,
+    changeSpeed,
+  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop, speed, changeSpeed]);
 
   const handleMouseUp = useCallback(() => {
     const sel = window.getSelection();

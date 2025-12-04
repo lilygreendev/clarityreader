@@ -21,7 +21,72 @@ export interface ReadingSettings {
   highlightColor: string;
   bionicReading: boolean;
   showComplexIndicators: boolean;
+  columnWidth: number; // 50-100 percentage
+  readingMode: 'default' | 'dyslexia' | 'adhd' | 'low-vision';
 }
+
+export type ReadingModePreset = {
+  id: 'default' | 'dyslexia' | 'adhd' | 'low-vision';
+  name: string;
+  description: string;
+  settings: Partial<ReadingSettings>;
+};
+
+export const READING_MODE_PRESETS: ReadingModePreset[] = [
+  {
+    id: 'default',
+    name: 'Default',
+    description: 'Standard reading experience',
+    settings: {
+      fontFamily: 'Verdana',
+      fontSize: 18,
+      lineHeight: 2.0,
+      letterSpacing: 0.05,
+      bionicReading: false,
+      focusMode: false,
+    },
+  },
+  {
+    id: 'dyslexia',
+    name: 'Dyslexia Mode',
+    description: 'OpenDyslexic font, wider spacing',
+    settings: {
+      fontFamily: 'OpenDyslexic',
+      fontSize: 20,
+      lineHeight: 2.4,
+      letterSpacing: 0.12,
+      bionicReading: false,
+      focusMode: false,
+    },
+  },
+  {
+    id: 'adhd',
+    name: 'ADHD Mode',
+    description: 'Bionic reading, focus mode, calm layout',
+    settings: {
+      fontFamily: 'Lexend',
+      fontSize: 19,
+      lineHeight: 2.2,
+      letterSpacing: 0.08,
+      bionicReading: true,
+      focusMode: true,
+    },
+  },
+  {
+    id: 'low-vision',
+    name: 'Low Vision Mode',
+    description: 'Large text, high contrast',
+    settings: {
+      fontFamily: 'Atkinson Hyperlegible',
+      fontSize: 26,
+      lineHeight: 2.6,
+      letterSpacing: 0.1,
+      bionicReading: false,
+      focusMode: false,
+      theme: 'high-contrast',
+    },
+  },
+];
 
 export interface Annotation {
   id: string;
