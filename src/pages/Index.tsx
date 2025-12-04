@@ -8,7 +8,6 @@ import { ReadingDisplay, ReadingDisplayRef } from '@/components/ReadingDisplay';
 import { SessionManager } from '@/components/SessionManager';
 import { FlashcardMode } from '@/components/FlashcardMode';
 import { ReadingStatsPanel } from '@/components/ReadingStatsPanel';
-
 import { useReadingSettings } from '@/hooks/useReadingSettings';
 import { useSessions } from '@/hooks/useSessions';
 import { useDictionary } from '@/hooks/useDictionary';
@@ -20,9 +19,7 @@ import { chunkText } from '@/utils/textProcessor';
 import { TextChunk } from '@/types/reading';
 import { cn } from '@/lib/utils';
 import { Settings, Book, FileText, TrendingUp } from 'lucide-react';
-
 const ONBOARDING_KEY = 'clearread-onboarding-shown';
-
 const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
@@ -30,18 +27,41 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState<'input' | 'settings' | 'dictionary' | 'stats'>('input');
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState('');
-  const { settings, updateSetting, resetSettings } = useReadingSettings();
-  const { 
-    sessions, 
-    currentSession, 
-    createSession, 
-    loadSession, 
-    deleteSession,
+  const {
+    settings,
+    updateSetting,
+    resetSettings
+  } = useReadingSettings();
+  const {
+    sessions,
+    currentSession,
+    createSession,
+    loadSession,
+    deleteSession
   } = useSessions();
-  const { savedWords, addWord, removeWord } = useDictionary();
-  const { annotations, addAnnotation, removeAnnotation } = useAnnotations();
-  const { stats, startSession, endSession, recordWordsRead, recordWordAdded, resetStats } = useReadingStats();
-  const { highlights, toggleHighlight, isHighlighted } = useHighlights();
+  const {
+    savedWords,
+    addWord,
+    removeWord
+  } = useDictionary();
+  const {
+    annotations,
+    addAnnotation,
+    removeAnnotation
+  } = useAnnotations();
+  const {
+    stats,
+    startSession,
+    endSession,
+    recordWordsRead,
+    recordWordAdded,
+    resetStats
+  } = useReadingStats();
+  const {
+    highlights,
+    toggleHighlight,
+    isHighlighted
+  } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
 
   // Memoize highlight texts
@@ -58,9 +78,8 @@ const Index = () => {
     onToggleSidebar: () => setShowSidebar(!showSidebar),
     onSkipForward: () => readingDisplayRef.current?.skipForward(),
     onSkipBackward: () => readingDisplayRef.current?.skipBackward(),
-    onStopSpeech: () => readingDisplayRef.current?.stopSpeech(),
+    onStopSpeech: () => readingDisplayRef.current?.stopSpeech()
   });
-
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
     if (!hasSeenOnboarding) {
@@ -81,23 +100,19 @@ const Index = () => {
       }
     };
   }, [chunks.length]);
-
   const handleCloseOnboarding = () => {
     setShowOnboarding(false);
     localStorage.setItem(ONBOARDING_KEY, 'true');
   };
-
   const handleTextSubmit = useCallback((text: string) => {
     setCurrentText(text);
     const processedChunks = chunkText(text);
     setChunks(processedChunks);
   }, []);
-
   const handleClear = useCallback(() => {
     setChunks([]);
     setCurrentText('');
   }, []);
-
   const handleLoadSession = useCallback((id: string) => {
     const session = loadSession(id);
     if (session) {
@@ -105,126 +120,49 @@ const Index = () => {
       setChunks(chunkText(session.text));
     }
   }, [loadSession]);
-
   const handleSaveSession = useCallback((name: string, text: string) => {
     createSession(name, text);
   }, [createSession]);
-
   const handleAddWord = useCallback((word: string, definition: string) => {
     addWord(word, definition);
     recordWordAdded();
   }, [addWord, recordWordAdded]);
-
-  return (
-    <div className="h-screen flex flex-col bg-background overflow-hidden">
-      <Header 
-        onShowOnboarding={() => setShowOnboarding(true)} 
-        showSettings={showSidebar}
-        onToggleSettings={() => setShowSidebar(!showSidebar)}
-      />
+  return <div className="h-screen flex flex-col bg-background overflow-hidden">
+      <Header onShowOnboarding={() => setShowOnboarding(true)} showSettings={showSidebar} onToggleSettings={() => setShowSidebar(!showSidebar)} />
       
       <main className="flex-1 flex overflow-hidden">
         {/* Sidebar */}
-        <aside 
-          className={cn(
-            "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
-            showSidebar ? "w-72" : "w-0 overflow-hidden"
-          )}
-        >
+        <aside className={cn("bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0", showSidebar ? "w-72" : "w-0 overflow-hidden")}>
           <div className="w-72 h-full flex flex-col">
             {/* Tabs */}
             <div className="flex border-b border-border">
-              <button
-                onClick={() => setActiveTab('input')}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
-                  activeTab === 'input' 
-                    ? "text-primary border-b-2 border-primary bg-primary/5" 
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
+              <button onClick={() => setActiveTab('input')} className={cn("flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors", activeTab === 'input' ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground")}>
                 <FileText className="w-3 h-3" />
                 Input
               </button>
-              <button
-                onClick={() => setActiveTab('settings')}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
-                  activeTab === 'settings' 
-                    ? "text-primary border-b-2 border-primary bg-primary/5" 
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
+              <button onClick={() => setActiveTab('settings')} className={cn("flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors", activeTab === 'settings' ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground")}>
                 <Settings className="w-3 h-3" />
                 Settings
               </button>
-              <button
-                onClick={() => setActiveTab('dictionary')}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
-                  activeTab === 'dictionary' 
-                    ? "text-primary border-b-2 border-primary bg-primary/5" 
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
+              <button onClick={() => setActiveTab('dictionary')} className={cn("flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors", activeTab === 'dictionary' ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground")}>
                 <Book className="w-3 h-3" />
                 Dictionary
               </button>
-              <button
-                onClick={() => setActiveTab('stats')}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
-                  activeTab === 'stats' 
-                    ? "text-primary border-b-2 border-primary bg-primary/5" 
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
+              <button onClick={() => setActiveTab('stats')} className={cn("flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors", activeTab === 'stats' ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground")}>
                 <TrendingUp className="w-3 h-3" />
                 Stats
               </button>
             </div>
 
             {/* Tab Content */}
-            <div className="flex-1 p-3 overflow-y-auto">
-              {activeTab === 'input' ? (
-                <div className="space-y-4">
-                  <TextInput
-                    onSubmit={handleTextSubmit}
-                    onClear={handleClear}
-                    hasContent={chunks.length > 0}
-                    initialText={currentSession?.text}
-                  />
+            <div className="flex-[1.25] p-3 overflow-y-auto">
+              {activeTab === 'input' ? <div className="space-y-4">
+                  <TextInput onSubmit={handleTextSubmit} onClear={handleClear} hasContent={chunks.length > 0} initialText={currentSession?.text} />
                   
                   <div className="border-t border-border pt-3">
-                    <SessionManager
-                      sessions={sessions}
-                      currentSession={currentSession}
-                      onSave={handleSaveSession}
-                      onLoad={handleLoadSession}
-                      onDelete={deleteSession}
-                      currentText={currentText}
-                    />
+                    <SessionManager sessions={sessions} currentSession={currentSession} onSave={handleSaveSession} onLoad={handleLoadSession} onDelete={deleteSession} currentText={currentText} />
                   </div>
-                </div>
-              ) : activeTab === 'settings' ? (
-                <SettingsPanel
-                  settings={settings}
-                  onUpdateSetting={updateSetting}
-                  onReset={resetSettings}
-                />
-              ) : activeTab === 'dictionary' ? (
-                <DictionaryPanel
-                  savedWords={savedWords}
-                  onAddWord={handleAddWord}
-                  onRemoveWord={removeWord}
-                  onOpenFlashcards={() => setShowFlashcards(true)}
-                />
-              ) : (
-                <ReadingStatsPanel
-                  stats={stats}
-                  onReset={resetStats}
-                />
-              )}
+                </div> : activeTab === 'settings' ? <SettingsPanel settings={settings} onUpdateSetting={updateSetting} onReset={resetSettings} /> : activeTab === 'dictionary' ? <DictionaryPanel savedWords={savedWords} onAddWord={handleAddWord} onRemoveWord={removeWord} onOpenFlashcards={() => setShowFlashcards(true)} /> : <ReadingStatsPanel stats={stats} onReset={resetStats} />}
             </div>
           </div>
         </aside>
@@ -232,35 +170,14 @@ const Index = () => {
         {/* Reading View */}
         <section className="flex-1 p-4 overflow-hidden">
           <div className="h-full bg-card rounded-xl border border-border p-5 overflow-hidden">
-            <ReadingDisplay
-              ref={readingDisplayRef}
-              chunks={chunks}
-              settings={settings}
-              annotations={annotations}
-              onAddAnnotation={addAnnotation}
-              onRemoveAnnotation={removeAnnotation}
-              onUpdateSetting={updateSetting}
-              userHighlights={highlightTexts}
-              onToggleHighlight={toggleHighlight}
-              isHighlighted={isHighlighted}
-            />
+            <ReadingDisplay ref={readingDisplayRef} chunks={chunks} settings={settings} annotations={annotations} onAddAnnotation={addAnnotation} onRemoveAnnotation={removeAnnotation} onUpdateSetting={updateSetting} userHighlights={highlightTexts} onToggleHighlight={toggleHighlight} isHighlighted={isHighlighted} />
           </div>
         </section>
       </main>
 
-      <OnboardingModal
-        isOpen={showOnboarding}
-        onClose={handleCloseOnboarding}
-      />
+      <OnboardingModal isOpen={showOnboarding} onClose={handleCloseOnboarding} />
 
-      {showFlashcards && (
-        <FlashcardMode
-          words={savedWords}
-          onClose={() => setShowFlashcards(false)}
-        />
-      )}
-    </div>
-  );
+      {showFlashcards && <FlashcardMode words={savedWords} onClose={() => setShowFlashcards(false)} />}
+    </div>;
 };
-
 export default Index;
