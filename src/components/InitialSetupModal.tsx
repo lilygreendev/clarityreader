@@ -21,7 +21,6 @@ interface InitialSetupModalProps {
 
 const presetIcons: Record<string, React.ElementType> = {
   'default': Sun,
-  'esl': Sparkles,
   'dyslexia': Type,
   'adhd': Brain,
   'low-vision': Eye,
@@ -29,7 +28,6 @@ const presetIcons: Record<string, React.ElementType> = {
 
 const presetColors: Record<string, string> = {
   'default': 'text-amber-500 bg-amber-500/20',
-  'esl': 'text-cyan-500 bg-cyan-500/20',
   'dyslexia': 'text-purple-500 bg-purple-500/20',
   'adhd': 'text-green-500 bg-green-500/20',
   'low-vision': 'text-blue-500 bg-blue-500/20',

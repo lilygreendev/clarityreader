@@ -18,7 +18,6 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   showComplexIndicators: true,
   columnWidth: 75,
   readingMode: 'default',
-  eslOutputMode: false,
 };
 
 const STORAGE_KEY = 'clearread-settings';

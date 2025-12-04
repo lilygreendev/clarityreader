@@ -30,7 +30,6 @@ interface SelectionPopupProps {
   isHighlighted?: boolean;
   onToggleHighlight?: (text: string) => boolean;
   onAddToDictionary?: (word: string, definition: string) => void;
-  eslMode?: boolean;
 }
 
 export function SelectionPopup({ 
@@ -41,7 +40,6 @@ export function SelectionPopup({
   isHighlighted = false,
   onToggleHighlight,
   onAddToDictionary,
-  eslMode = true,
 }: SelectionPopupProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -70,7 +68,7 @@ export function SelectionPopup({
     setActiveAction('define');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'define', eslMode }
+        body: { text: data.text, action: 'define' }
       });
       
       if (error) throw error;
@@ -88,7 +86,7 @@ export function SelectionPopup({
     setActiveAction('simplify');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'simplify', eslMode }
+        body: { text: data.text, action: 'simplify' }
       });
       
       if (error) throw error;
@@ -125,7 +123,7 @@ export function SelectionPopup({
     setActiveAction('dictionary');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'define', eslMode }
+        body: { text: data.text, action: 'define' }
       });
       
       if (error) throw error;

@@ -22,12 +22,11 @@ export interface ReadingSettings {
   bionicReading: boolean;
   showComplexIndicators: boolean;
   columnWidth: number; // 50-100 percentage
-  readingMode: 'default' | 'dyslexia' | 'adhd' | 'low-vision' | 'esl';
-  eslOutputMode: boolean; // Simplified AI outputs for ESL users
+  readingMode: 'default' | 'dyslexia' | 'adhd' | 'low-vision';
 }
 
 export type ReadingModePreset = {
-  id: 'default' | 'dyslexia' | 'adhd' | 'low-vision' | 'esl';
+  id: 'default' | 'dyslexia' | 'adhd' | 'low-vision';
   name: string;
   description: string;
   settings: Partial<ReadingSettings>;
@@ -45,21 +44,6 @@ export const READING_MODE_PRESETS: ReadingModePreset[] = [
       letterSpacing: 0.05,
       bionicReading: false,
       focusMode: false,
-      eslOutputMode: false,
-    },
-  },
-  {
-    id: 'esl',
-    name: 'ESL Mode',
-    description: 'Simplified AI outputs, clear language',
-    settings: {
-      fontFamily: 'Lexend',
-      fontSize: 19,
-      lineHeight: 2.2,
-      letterSpacing: 0.06,
-      bionicReading: false,
-      focusMode: false,
-      eslOutputMode: true,
     },
   },
   {
