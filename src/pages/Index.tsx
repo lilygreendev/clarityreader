@@ -123,7 +123,7 @@ const Index = () => {
             showSidebar ? "w-80" : "w-0 overflow-hidden",
           )}
         >
-          <div className="w-72 h-full flex flex-col">
+          <div className="w-80 h-full flex flex-col">
             {/* Tabs */}
             <div className="flex border-b border-border">
               <button
