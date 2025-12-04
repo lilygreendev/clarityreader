@@ -5,6 +5,14 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const ALLOWED_TYPES = [
+  'text/plain',
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+];
+const ALLOWED_EXTENSIONS = ['.txt', '.pdf', '.docx'];
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -15,7 +23,29 @@ serve(async (req) => {
     const file = formData.get('file') as File;
     
     if (!file) {
-      throw new Error('No file provided');
+      return new Response(JSON.stringify({ error: 'No file provided' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Server-side file size validation
+    if (file.size > MAX_FILE_SIZE) {
+      return new Response(JSON.stringify({ error: `File size exceeds maximum limit of ${MAX_FILE_SIZE / (1024 * 1024)}MB` }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // File type validation
+    const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+    const isAllowedType = ALLOWED_TYPES.includes(file.type) || ALLOWED_EXTENSIONS.includes(fileExtension);
+    
+    if (!isAllowedType) {
+      return new Response(JSON.stringify({ error: `Unsupported file type. Allowed types: PDF, DOCX, TXT` }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     console.log(`Processing file: ${file.name}, type: ${file.type}, size: ${file.size}`);
@@ -27,13 +57,11 @@ serve(async (req) => {
     if (fileType === 'text/plain' || file.name.endsWith('.txt')) {
       text = await file.text();
     } 
-    // For PDF and DOCX, we'll extract text using a simple approach
+    // For PDF files
     else if (fileType === 'application/pdf' || file.name.endsWith('.pdf')) {
-      // For PDFs, we'll use a basic extraction - in production you'd use a proper PDF parser
       const arrayBuffer = await file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       
-      // Simple text extraction from PDF (looks for text between stream markers)
       const decoder = new TextDecoder('utf-8', { fatal: false });
       const content = decoder.decode(bytes);
       
@@ -81,7 +109,10 @@ serve(async (req) => {
       }
     }
     else {
-      throw new Error(`Unsupported file type: ${fileType}. Please upload a PDF, DOCX, or TXT file.`);
+      return new Response(JSON.stringify({ error: `Unsupported file type: ${fileType}. Please upload a PDF, DOCX, or TXT file.` }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     console.log(`Extracted ${text.length} characters`);
