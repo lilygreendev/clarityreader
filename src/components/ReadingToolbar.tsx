@@ -9,8 +9,6 @@ import {
   FastForward,
   Rewind,
   Volume2,
-  Sparkles,
-  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Slider } from '@/components/ui/slider';
@@ -33,8 +31,6 @@ interface ReadingToolbarProps {
   onSkipForward: () => void;
   onSkipBackward: () => void;
   hasContent: boolean;
-  onSimplifyAll?: () => void;
-  isSimplifyingAll?: boolean;
 }
 
 export function ReadingToolbar({
@@ -50,8 +46,6 @@ export function ReadingToolbar({
   onSkipForward,
   onSkipBackward,
   hasContent,
-  onSimplifyAll,
-  isSimplifyingAll,
 }: ReadingToolbarProps) {
   const isPlaying = isSpeaking && !isPaused;
 
@@ -189,28 +183,6 @@ export function ReadingToolbar({
           </>
         )}
       </Button>
-
-      {/* Simplify All Button */}
-      {onSimplifyAll && hasContent && (
-        <>
-          <div className="w-px h-6 bg-border" />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onSimplifyAll}
-            disabled={isSimplifyingAll}
-            className="h-9 px-3 gap-2"
-            title="Simplify all text"
-          >
-            {isSimplifyingAll ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Sparkles className="w-4 h-4" />
-            )}
-            <span className="text-xs">Simplify All</span>
-          </Button>
-        </>
-      )}
     </div>
   );
 }

@@ -34,8 +34,8 @@ const Index = () => {
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
-  const [isSimplifyingAll, setIsSimplifyingAll] = useState(false);
   const [currentText, setCurrentText] = useState("");
+  const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1 });
   const { settings, updateSetting, resetSettings } = useReadingSettings();
   const { sessions, currentSession, createSession, loadSession, deleteSession } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
@@ -159,41 +159,21 @@ const Index = () => {
     updateSetting('theme', nextTheme);
   }, [settings.theme, updateSetting]);
 
-  const handleSimplifyAll = useCallback(async () => {
-    if (chunks.length === 0) return;
-    setIsSimplifyingAll(true);
-    
-    try {
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { toast } = await import('sonner');
-      
-      // Process chunks sequentially to avoid rate limits
-      for (const chunk of chunks) {
-        const { data, error } = await supabase.functions.invoke('ai-text', {
-          body: { text: chunk.content, action: 'simplify' }
+  // Sync TTS state from ref for toolbar display
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (readingDisplayRef.current) {
+        const { isSpeaking, isPaused, speed } = readingDisplayRef.current;
+        setTtsState(prev => {
+          if (prev.isSpeaking !== isSpeaking || prev.isPaused !== isPaused || prev.speed !== speed) {
+            return { isSpeaking, isPaused, speed };
+          }
+          return prev;
         });
-        
-        if (error) {
-          toast.error('Failed to simplify some text');
-          break;
-        }
-        
-        // Update the chunk content with simplified version
-        setChunks(prev => prev.map(c => 
-          c.id === chunk.id 
-            ? { ...c, content: data.result, simplifiedContent: data.result }
-            : c
-        ));
       }
-      
-      toast.success('All text simplified!');
-    } catch (err) {
-      const { toast } = await import('sonner');
-      toast.error('Failed to simplify text');
-    } finally {
-      setIsSimplifyingAll(false);
-    }
-  }, [chunks]);
+    }, 100);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
@@ -332,9 +312,9 @@ const Index = () => {
                   <p className="text-sm text-muted-foreground">Your accessible reading space</p>
                 </div>
                 <ReadingToolbar
-                  isSpeaking={readingDisplayRef.current?.isSpeaking || false}
-                  isPaused={readingDisplayRef.current?.isPaused || false}
-                  speed={readingDisplayRef.current?.speed || 1}
+                  isSpeaking={ttsState.isSpeaking}
+                  isPaused={ttsState.isPaused}
+                  speed={ttsState.speed}
                   fontSize={settings.fontSize}
                   theme={settings.theme}
                   onToggleSpeech={() => readingDisplayRef.current?.toggleSpeech()}
@@ -344,8 +324,6 @@ const Index = () => {
                   onSkipForward={() => readingDisplayRef.current?.skipForward()}
                   onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
                   hasContent={chunks.length > 0}
-                  onSimplifyAll={handleSimplifyAll}
-                  isSimplifyingAll={isSimplifyingAll}
                 />
               </div>
             </div>
