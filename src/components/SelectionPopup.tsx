@@ -107,11 +107,11 @@ export function SelectionPopup({
     <div
       className="fixed z-50 selection-popup"
       style={{
-        left: Math.min(Math.max(data.x - 200, 10), window.innerWidth - 420),
-        top: Math.min(data.y + 10, window.innerHeight - 500),
+        left: Math.min(Math.max(data.x - 240, 10), window.innerWidth - 500),
+        top: Math.min(data.y + 10, window.innerHeight - 550),
       }}
     >
-      <div className="w-[400px] bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
+      <div className="w-[480px] bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
         {/* Selected Text Preview */}
         <div className="p-5 border-b border-border bg-muted/30">
           <div className="flex items-start justify-between gap-3">
@@ -158,20 +158,7 @@ export function SelectionPopup({
             </Button>
           </div>
 
-          {/* Highlight, Define, Simplify buttons */}
-          <div className="flex gap-3">
-            {onToggleHighlight && (
-              <Button
-                variant={isHighlighted ? "default" : "outline"}
-                onClick={handleToggleHighlight}
-                className={cn("flex-1 h-11 text-base", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
-              >
-                <Highlighter className="w-5 h-5 mr-2" />
-                {isHighlighted ? 'Unhighlight' : 'Highlight'}
-              </Button>
-            )}
-          </div>
-
+          {/* Define, Simplify, Highlight in one row */}
           <div className="flex gap-3">
             <Button
               variant="outline"
@@ -199,11 +186,21 @@ export function SelectionPopup({
               )}
               Simplify
             </Button>
+            {onToggleHighlight && (
+              <Button
+                variant={isHighlighted ? "default" : "outline"}
+                onClick={handleToggleHighlight}
+                className={cn("flex-1 h-11 text-base", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
+              >
+                <Highlighter className="w-5 h-5 mr-2" />
+                {isHighlighted ? 'Remove' : 'Highlight'}
+              </Button>
+            )}
           </div>
 
           {/* Result */}
           {result && (
-            <div className="p-4 bg-muted/50 rounded-lg border border-border max-h-60 overflow-y-auto">
+            <div className="p-4 bg-muted/50 rounded-lg border border-border max-h-72 overflow-y-auto">
               <p 
                 className="text-lg leading-relaxed whitespace-pre-wrap"
                 dangerouslySetInnerHTML={{ 
