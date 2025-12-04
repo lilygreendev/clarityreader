@@ -120,7 +120,7 @@ const Index = () => {
         <aside
           className={cn(
             "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
-            showSidebar ? "w-72" : "w-0 overflow-hidden",
+            showSidebar ? "w-80" : "w-0 overflow-hidden",
           )}
         >
           <div className="w-72 h-full flex flex-col">
