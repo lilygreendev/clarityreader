@@ -549,7 +549,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     setSimplifyingChunk(chunk.id);
     try {
       const { data, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: chunk.content, action: 'simplify' }
+        body: { text: chunk.content, action: 'simplify', eslMode: settings.eslOutputMode ?? true }
       });
 
       if (error) throw error;

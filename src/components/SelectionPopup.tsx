@@ -30,6 +30,7 @@ interface SelectionPopupProps {
   isHighlighted?: boolean;
   onToggleHighlight?: (text: string) => boolean;
   onAddToDictionary?: (word: string, definition: string) => void;
+  eslMode?: boolean;
 }
 
 export function SelectionPopup({ 
@@ -40,18 +41,11 @@ export function SelectionPopup({
   isHighlighted = false,
   onToggleHighlight,
   onAddToDictionary,
+  eslMode = true,
 }: SelectionPopupProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
-  const [originalText, setOriginalText] = useState<string | null>(null);
-  const [translatedText, setTranslatedText] = useState<string | null>(null);
-  const [hoveredSentence, setHoveredSentence] = useState<number | null>(null);
-
-  // Split text into sentences for side-by-side view
-  const splitIntoSentences = (text: string): string[] => {
-    return text.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 0);
-  };
 
   const handleTranslate = async () => {
     setIsLoading(true);
@@ -62,9 +56,7 @@ export function SelectionPopup({
       });
       
       if (error) throw error;
-      setOriginalText(data.text);
-      setTranslatedText(responseData.result);
-      setResult(null); // Clear single result view
+      setResult(responseData.result);
     } catch (error: any) {
       console.error('Translation error:', error);
       toast.error('Translation failed. Please try again.');
@@ -76,11 +68,9 @@ export function SelectionPopup({
   const handleDefine = async () => {
     setIsLoading(true);
     setActiveAction('define');
-    setOriginalText(null);
-    setTranslatedText(null);
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'define' }
+        body: { text: data.text, action: 'define', eslMode }
       });
       
       if (error) throw error;
@@ -96,11 +86,9 @@ export function SelectionPopup({
   const handleSimplify = async () => {
     setIsLoading(true);
     setActiveAction('simplify');
-    setOriginalText(null);
-    setTranslatedText(null);
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'simplify' }
+        body: { text: data.text, action: 'simplify', eslMode }
       });
       
       if (error) throw error;
@@ -137,7 +125,7 @@ export function SelectionPopup({
     setActiveAction('dictionary');
     try {
       const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'define' }
+        body: { text: data.text, action: 'define', eslMode }
       });
       
       if (error) throw error;
@@ -154,18 +142,15 @@ export function SelectionPopup({
     }
   };
 
-  const originalSentences = originalText ? splitIntoSentences(originalText) : [];
-  const translatedSentences = translatedText ? splitIntoSentences(translatedText) : [];
-
   return (
     <div
       className="fixed z-50 selection-popup"
       style={{
-        left: Math.min(Math.max(data.x - 280, 10), window.innerWidth - 580),
-        top: Math.min(data.y + 10, window.innerHeight - 550),
+        left: Math.min(Math.max(data.x - 180, 10), window.innerWidth - 380),
+        top: Math.min(data.y + 10, window.innerHeight - 400),
       }}
     >
-      <div className="w-[560px] bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
+      <div className="w-[360px] bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
         {/* Selected Text Preview */}
         <div className="p-4 border-b border-border bg-muted/30">
           <div className="flex items-start justify-between gap-3">
@@ -266,38 +251,8 @@ export function SelectionPopup({
             )}
           </div>
 
-          {/* Side-by-side Translation View */}
-          {originalText && translatedText && (
-            <div className="rounded-lg border border-border overflow-hidden">
-              <div className="grid grid-cols-2 text-xs font-medium text-muted-foreground bg-muted/50 border-b border-border">
-                <div className="px-3 py-2">Original</div>
-                <div className="px-3 py-2 border-l border-border">Translation</div>
-              </div>
-              <div className="max-h-56 overflow-y-auto">
-                {originalSentences.map((sentence, idx) => (
-                  <div 
-                    key={idx}
-                    className={cn(
-                      "grid grid-cols-2 border-b border-border/50 last:border-0 transition-colors",
-                      hoveredSentence === idx && "bg-primary/10"
-                    )}
-                    onMouseEnter={() => setHoveredSentence(idx)}
-                    onMouseLeave={() => setHoveredSentence(null)}
-                  >
-                    <div className="px-3 py-2 text-sm leading-relaxed">
-                      {sentence}
-                    </div>
-                    <div className="px-3 py-2 text-sm leading-relaxed border-l border-border/50">
-                      {translatedSentences[idx] || '...'}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Single Result View */}
-          {result && !translatedText && (
+          {/* Result View */}
+          {result && (
             <div className="p-3 bg-muted/50 rounded-lg border border-border max-h-56 overflow-y-auto">
               <p 
                 className="text-sm leading-relaxed whitespace-pre-wrap"
