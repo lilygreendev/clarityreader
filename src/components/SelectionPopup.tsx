@@ -107,39 +107,39 @@ export function SelectionPopup({
     <div
       className="fixed z-50 selection-popup"
       style={{
-        left: Math.min(Math.max(data.x - 160, 10), window.innerWidth - 340),
-        top: Math.min(data.y + 10, window.innerHeight - 400),
+        left: Math.min(Math.max(data.x - 200, 10), window.innerWidth - 420),
+        top: Math.min(data.y + 10, window.innerHeight - 500),
       }}
     >
-      <div className="w-80 bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
+      <div className="w-[400px] bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
         {/* Selected Text Preview */}
-        <div className="p-4 border-b border-border bg-muted/30">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-sm leading-relaxed line-clamp-3">
+        <div className="p-5 border-b border-border bg-muted/30">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-base leading-relaxed line-clamp-4">
               "{data.text}"
             </p>
             <button
               onClick={onClose}
-              className="p-1 rounded-md hover:bg-muted transition-colors shrink-0"
+              className="p-1.5 rounded-md hover:bg-muted transition-colors shrink-0"
             >
-              <X className="w-4 h-4 text-muted-foreground" />
+              <X className="w-5 h-5 text-muted-foreground" />
             </button>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="p-4 space-y-3">
+        <div className="p-5 space-y-4">
           {/* Translate with language selector */}
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <Select value={lastTranslateLang} onValueChange={onLanguageChange}>
-              <SelectTrigger className="flex-1">
-                <Languages className="w-4 h-4 mr-2" />
+              <SelectTrigger className="flex-1 h-11 text-base">
+                <Languages className="w-5 h-5 mr-2" />
                 <SelectValue placeholder="Translate to..." />
-                <ChevronDown className="w-4 h-4 ml-auto" />
+                <ChevronDown className="w-5 h-5 ml-auto" />
               </SelectTrigger>
               <SelectContent>
                 {SUPPORTED_LANGUAGES.filter(l => l.code !== 'en').map((lang) => (
-                  <SelectItem key={lang.code} value={lang.code}>
+                  <SelectItem key={lang.code} value={lang.code} className="text-base">
                     {lang.name}
                   </SelectItem>
                 ))}
@@ -148,11 +148,10 @@ export function SelectionPopup({
             <Button 
               onClick={handleTranslate} 
               disabled={isLoading}
-              size="sm"
-              className="shrink-0"
+              className="shrink-0 h-11 px-5 text-base"
             >
               {isLoading && activeAction === 'translate' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 'Translate'
               )}
@@ -160,46 +159,43 @@ export function SelectionPopup({
           </div>
 
           {/* Highlight, Define, Simplify buttons */}
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             {onToggleHighlight && (
               <Button
                 variant={isHighlighted ? "default" : "outline"}
-                size="sm"
                 onClick={handleToggleHighlight}
-                className={cn("flex-1", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
+                className={cn("flex-1 h-11 text-base", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
               >
-                <Highlighter className="w-4 h-4 mr-2" />
+                <Highlighter className="w-5 h-5 mr-2" />
                 {isHighlighted ? 'Unhighlight' : 'Highlight'}
               </Button>
             )}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <Button
               variant="outline"
-              size="sm"
               onClick={handleDefine}
               disabled={isLoading}
-              className="flex-1"
+              className="flex-1 h-11 text-base"
             >
               {isLoading && activeAction === 'define' ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                <Loader2 className="w-5 h-5 animate-spin mr-2" />
               ) : (
-                <BookOpen className="w-4 h-4 mr-2" />
+                <BookOpen className="w-5 h-5 mr-2" />
               )}
               Define
             </Button>
             <Button
               variant="outline"
-              size="sm"
               onClick={handleSimplify}
               disabled={isLoading}
-              className="flex-1"
+              className="flex-1 h-11 text-base"
             >
               {isLoading && activeAction === 'simplify' ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                <Loader2 className="w-5 h-5 animate-spin mr-2" />
               ) : (
-                <Sparkles className="w-4 h-4 mr-2" />
+                <Sparkles className="w-5 h-5 mr-2" />
               )}
               Simplify
             </Button>
@@ -207,9 +203,9 @@ export function SelectionPopup({
 
           {/* Result */}
           {result && (
-            <div className="p-3 bg-muted/50 rounded-lg border border-border max-h-40 overflow-y-auto">
+            <div className="p-4 bg-muted/50 rounded-lg border border-border max-h-60 overflow-y-auto">
               <p 
-                className="text-sm leading-relaxed whitespace-pre-wrap"
+                className="text-lg leading-relaxed whitespace-pre-wrap"
                 dangerouslySetInnerHTML={{ 
                   __html: result
                     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
