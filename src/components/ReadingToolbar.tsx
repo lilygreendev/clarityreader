@@ -96,18 +96,6 @@ export function ReadingToolbar({
         </Button>
       </div>
 
-      {/* Playing indicator */}
-      {isPlaying && (
-        <div className="flex items-center gap-1.5 px-2 py-1 bg-primary/10 rounded-full">
-          <div className="flex gap-0.5">
-            <span className="w-1 h-3 bg-primary rounded-full animate-pulse" style={{ animationDelay: '0ms' }} />
-            <span className="w-1 h-4 bg-primary rounded-full animate-pulse" style={{ animationDelay: '150ms' }} />
-            <span className="w-1 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: '300ms' }} />
-          </div>
-          <span className="text-xs font-medium text-primary">Playing</span>
-        </div>
-      )}
-
       {/* Speed Control */}
       <Popover>
         <PopoverTrigger asChild>

@@ -22,7 +22,6 @@ import {
   Eye,
   Brain,
   Sparkles,
-  Languages,
 } from 'lucide-react';
 import {
   Select,
@@ -123,7 +122,6 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
                   {preset.id === 'adhd' && <Brain className="w-3.5 h-3.5 text-green-500" />}
                   {preset.id === 'low-vision' && <Eye className="w-3.5 h-3.5 text-blue-500" />}
                   {preset.id === 'default' && <Sun className="w-3.5 h-3.5 text-amber-500" />}
-                  {preset.id === 'esl' && <Languages className="w-3.5 h-3.5 text-cyan-500" />}
                   <span className="font-medium text-xs">{preset.name}</span>
                 </div>
                 <p className="text-[10px] text-muted-foreground leading-tight">{preset.description}</p>
@@ -378,23 +376,6 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
           <Switch
             checked={settings.bionicReading}
             onCheckedChange={(checked) => onUpdateSetting('bionicReading', checked)}
-          />
-        </div>
-
-        {/* ESL Simplified Outputs Toggle */}
-        <div className="flex items-center justify-between py-2 px-3 bg-muted/50 rounded-lg">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">
-              <Languages className="w-4 h-4 text-cyan-600" />
-            </div>
-            <div>
-              <p className="font-medium text-sm">ESL Simplified</p>
-              <p className="text-[10px] text-muted-foreground">Simpler AI definitions</p>
-            </div>
-          </div>
-          <Switch
-            checked={settings.eslOutputMode}
-            onCheckedChange={(checked) => onUpdateSetting('eslOutputMode', checked)}
           />
         </div>
       </CollapsibleSection>
