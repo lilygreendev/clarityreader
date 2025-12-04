@@ -124,7 +124,7 @@ const ChunkItem = memo(function ChunkItem({
     }
   };
   const displayContent = useMemo(() => {
-    let content = simplifiedContent || chunk.content;
+    let content = translatedContent || simplifiedContent || chunk.content;
     
     // Apply user highlights
     if (userHighlights && userHighlights.length > 0) {
@@ -142,17 +142,7 @@ const ChunkItem = memo(function ChunkItem({
     }
     
     return content;
-  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, userHighlights]);
-
-  // Split text into sentences for side-by-side view
-  const splitIntoSentences = (text: string): string[] => {
-    return text.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 0);
-  };
-
-  const originalSentences = translatedContent ? splitIntoSentences(chunk.content) : [];
-  const translatedSentences = translatedContent ? splitIntoSentences(translatedContent) : [];
-
-  const [hoveredSentence, setHoveredSentence] = useState<number | null>(null);
+  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, translatedContent, userHighlights]);
 
   return (
     <div 
@@ -177,95 +167,57 @@ const ChunkItem = memo(function ChunkItem({
           <span>Simplified</span>
         </div>
       )}
-      
-      {/* Side-by-side translation view */}
-      {translatedContent ? (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-[10px] text-blue-600">
-              <Languages className="w-3 h-3" />
-              <span>Translated</span>
-            </div>
-            <button
-              onClick={onTranslate}
-              className="text-[10px] text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Hide translation
-            </button>
-          </div>
-          <div className="rounded-lg border border-border overflow-hidden">
-            <div className="grid grid-cols-2 text-[10px] font-medium text-muted-foreground bg-muted/50 border-b border-border">
-              <div className="px-3 py-1.5">Original</div>
-              <div className="px-3 py-1.5 border-l border-border">Translation</div>
-            </div>
-            <div className="max-h-64 overflow-y-auto">
-              {originalSentences.map((sentence, idx) => (
-                <div 
-                  key={idx}
-                  className={cn(
-                    "grid grid-cols-2 border-b border-border/50 last:border-0 transition-colors",
-                    hoveredSentence === idx && "bg-primary/10"
-                  )}
-                  onMouseEnter={() => setHoveredSentence(idx)}
-                  onMouseLeave={() => setHoveredSentence(null)}
-                >
-                  <div className="px-3 py-2 text-sm leading-relaxed">
-                    {sentence}
-                  </div>
-                  <div className="px-3 py-2 text-sm leading-relaxed border-l border-border/50">
-                    {translatedSentences[idx] || '...'}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="flex gap-2">
-          <p className="flex-1" dangerouslySetInnerHTML={{ __html: displayContent }} />
-          <div className="flex flex-col gap-1 shrink-0">
-            <button
-              onClick={onSimplify}
-              disabled={isSimplifying}
-              className={cn(
-                "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-primary/10",
-                simplifiedContent && 'opacity-100 text-primary bg-primary/10'
-              )}
-              title={simplifiedContent ? 'Show original' : 'Simplify text'}
-            >
-              {isSimplifying ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Sparkles className="w-4 h-4" />
-              )}
-            </button>
-            <button
-              onClick={onTranslate}
-              disabled={isTranslating}
-              className={cn(
-                "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-blue-500/10"
-              )}
-              title="Translate"
-            >
-              {isTranslating ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Languages className="w-4 h-4" />
-              )}
-            </button>
-            <button
-              onClick={() => setShowNoteInput(!showNoteInput)}
-              className={cn(
-                "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-amber-500/10",
-                showNoteInput && 'opacity-100 text-amber-600 bg-amber-500/10'
-              )}
-              title="Add note"
-            >
-              <MessageSquarePlus className="w-4 h-4" />
-            </button>
-          </div>
+      {translatedContent && (
+        <div className="flex items-center gap-1.5 mb-2 text-[10px] text-blue-600">
+          <Languages className="w-3 h-3" />
+          <span>Translated</span>
         </div>
       )}
+      <div className="flex gap-2">
+        <p className="flex-1" dangerouslySetInnerHTML={{ __html: displayContent }} />
+        <div className="flex flex-col gap-1 shrink-0">
+          <button
+            onClick={onSimplify}
+            disabled={isSimplifying}
+            className={cn(
+              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-primary/10",
+              simplifiedContent && 'opacity-100 text-primary bg-primary/10'
+            )}
+            title={simplifiedContent ? 'Show original' : 'Simplify text'}
+          >
+            {isSimplifying ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+          </button>
+          <button
+            onClick={onTranslate}
+            disabled={isTranslating}
+            className={cn(
+              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-blue-500/10",
+              translatedContent && 'opacity-100 text-blue-600 bg-blue-500/10'
+            )}
+            title={translatedContent ? 'Show original' : 'Translate'}
+          >
+            {isTranslating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Languages className="w-4 h-4" />
+            )}
+          </button>
+          <button
+            onClick={() => setShowNoteInput(!showNoteInput)}
+            className={cn(
+              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-amber-500/10",
+              showNoteInput && 'opacity-100 text-amber-600 bg-amber-500/10'
+            )}
+            title="Add note"
+          >
+            <MessageSquarePlus className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
 
       {/* Note input */}
       {showNoteInput && (
