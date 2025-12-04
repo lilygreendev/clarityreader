@@ -34,6 +34,7 @@ const Index = () => {
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
+  const [isSimplifyingAll, setIsSimplifyingAll] = useState(false);
   const [currentText, setCurrentText] = useState("");
   const { settings, updateSetting, resetSettings } = useReadingSettings();
   const { sessions, currentSession, createSession, loadSession, deleteSession } = useSessions();
@@ -157,6 +158,42 @@ const Index = () => {
     const nextTheme = settings.theme === 'dark' ? 'light' : 'dark';
     updateSetting('theme', nextTheme);
   }, [settings.theme, updateSetting]);
+
+  const handleSimplifyAll = useCallback(async () => {
+    if (chunks.length === 0) return;
+    setIsSimplifyingAll(true);
+    
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { toast } = await import('sonner');
+      
+      // Process chunks sequentially to avoid rate limits
+      for (const chunk of chunks) {
+        const { data, error } = await supabase.functions.invoke('ai-text', {
+          body: { text: chunk.content, action: 'simplify' }
+        });
+        
+        if (error) {
+          toast.error('Failed to simplify some text');
+          break;
+        }
+        
+        // Update the chunk content with simplified version
+        setChunks(prev => prev.map(c => 
+          c.id === chunk.id 
+            ? { ...c, content: data.result, simplifiedContent: data.result }
+            : c
+        ));
+      }
+      
+      toast.success('All text simplified!');
+    } catch (err) {
+      const { toast } = await import('sonner');
+      toast.error('Failed to simplify text');
+    } finally {
+      setIsSimplifyingAll(false);
+    }
+  }, [chunks]);
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
@@ -307,6 +344,8 @@ const Index = () => {
                   onSkipForward={() => readingDisplayRef.current?.skipForward()}
                   onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
                   hasContent={chunks.length > 0}
+                  onSimplifyAll={handleSimplifyAll}
+                  isSimplifyingAll={isSimplifyingAll}
                 />
               </div>
             </div>
@@ -333,6 +372,7 @@ const Index = () => {
                     onToggleHighlight={toggleHighlight}
                     isHighlighted={isHighlighted}
                     scrollContainerRef={readingContainerRef}
+                    onAddToDictionary={handleAddWord}
                   />
                 </div>
               </div>

@@ -1,15 +1,55 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState, useEffect } from 'react';
 import { ReadingStats } from '@/hooks/useReadingStats';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, Area, AreaChart } from 'recharts';
-import { BookOpen, Clock, Library, RotateCcw, TrendingUp } from 'lucide-react';
+import { BookOpen, Clock, Library, RotateCcw, TrendingUp, Target, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
 
 interface ReadingStatsPanelProps {
   stats: ReadingStats;
   onReset: () => void;
 }
 
+const GOAL_STORAGE_KEY = 'clearread-reading-goal';
+
 export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onReset }: ReadingStatsPanelProps) {
+  const [dailyGoal, setDailyGoal] = useState<number | null>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem(GOAL_STORAGE_KEY);
+      return stored ? parseInt(stored, 10) : null;
+    }
+    return null;
+  });
+  const [goalInput, setGoalInput] = useState('500');
+  const [showGoalSetup, setShowGoalSetup] = useState(false);
+
+  // Check if this is first time opening stats (no goal set)
+  useEffect(() => {
+    if (dailyGoal === null) {
+      setShowGoalSetup(true);
+    }
+  }, [dailyGoal]);
+
+  const handleSetGoal = () => {
+    const goal = parseInt(goalInput, 10);
+    if (goal > 0) {
+      setDailyGoal(goal);
+      localStorage.setItem(GOAL_STORAGE_KEY, goal.toString());
+      setShowGoalSetup(false);
+    }
+  };
+
+  const todayStats = useMemo(() => {
+    const today = new Date().toISOString().split('T')[0];
+    return stats.dailyStats.find(d => d.date === today) || { wordsRead: 0, timeSpentMinutes: 0, wordsAdded: 0 };
+  }, [stats.dailyStats]);
+
+  const goalProgress = useMemo(() => {
+    if (!dailyGoal) return 0;
+    return Math.min(100, (todayStats.wordsRead / dailyGoal) * 100);
+  }, [todayStats.wordsRead, dailyGoal]);
+
   const chartData = useMemo(() => {
     const last7Days = stats.dailyStats.slice(-7);
     return last7Days.map(day => ({
@@ -27,6 +67,62 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
     return `${hours}h ${mins}m`;
   };
 
+  // Goal Setup Modal
+  if (showGoalSetup) {
+    return (
+      <div className="space-y-4">
+        <div className="text-center py-4">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
+            <Target className="w-6 h-6 text-primary" />
+          </div>
+          <h3 className="font-semibold text-base mb-1">Set Your Reading Goal</h3>
+          <p className="text-xs text-muted-foreground mb-4">
+            How many words would you like to read each day?
+          </p>
+          
+          <div className="space-y-3">
+            <div className="flex gap-2 justify-center">
+              {[200, 500, 1000].map((preset) => (
+                <Button
+                  key={preset}
+                  variant={goalInput === preset.toString() ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setGoalInput(preset.toString())}
+                  className="text-xs"
+                >
+                  {preset}
+                </Button>
+              ))}
+            </div>
+            
+            <div className="flex items-center gap-2 max-w-[200px] mx-auto">
+              <Input
+                type="number"
+                value={goalInput}
+                onChange={(e) => setGoalInput(e.target.value)}
+                placeholder="Custom"
+                className="h-8 text-sm text-center"
+                min={1}
+              />
+              <span className="text-xs text-muted-foreground">words</span>
+            </div>
+            
+            <Button onClick={handleSetGoal} className="w-full max-w-[200px]">
+              Set Goal
+            </Button>
+            
+            <button
+              onClick={() => setShowGoalSetup(false)}
+              className="text-xs text-muted-foreground hover:underline"
+            >
+              Skip for now
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -39,6 +135,41 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
           Reset
         </Button>
       </div>
+
+      {/* Daily Goal Progress */}
+      {dailyGoal && (
+        <div className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Target className="w-4 h-4 text-primary" />
+              <span className="text-xs font-medium">Daily Goal</span>
+            </div>
+            <button
+              onClick={() => setShowGoalSetup(true)}
+              className="text-[10px] text-muted-foreground hover:underline"
+            >
+              Change
+            </button>
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span>{todayStats.wordsRead.toLocaleString()} / {dailyGoal.toLocaleString()} words</span>
+              {goalProgress >= 100 && (
+                <span className="flex items-center gap-1 text-green-600 font-medium">
+                  <Check className="w-3 h-3" />
+                  Complete!
+                </span>
+              )}
+            </div>
+            <Progress value={goalProgress} className="h-2" />
+            {goalProgress < 100 && (
+              <p className="text-[10px] text-muted-foreground">
+                {(dailyGoal - todayStats.wordsRead).toLocaleString()} words to go
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Summary cards */}
       <div className="grid grid-cols-3 gap-2">

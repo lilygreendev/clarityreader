@@ -21,6 +21,7 @@ interface ReadingDisplayProps {
   onToggleHighlight?: (text: string) => boolean;
   isHighlighted?: (text: string) => boolean;
   scrollContainerRef?: React.RefObject<HTMLDivElement>;
+  onAddToDictionary?: (word: string, definition: string) => void;
 }
 
 export interface ReadingDisplayRef {
@@ -286,6 +287,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   onToggleHighlight,
   isHighlighted,
   scrollContainerRef,
+  onAddToDictionary,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -475,11 +477,36 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     if (!scrollContainer) return;
 
     const handleScroll = () => {
-      if (!scrollContainer) return;
+      if (!scrollContainer || chunks.length === 0) return;
 
       const containerRect = scrollContainer.getBoundingClientRect();
-      const containerCenter = containerRect.top + containerRect.height / 2;
+      const containerTop = containerRect.top;
+      const containerBottom = containerRect.bottom;
+      const containerCenter = containerTop + containerRect.height / 2;
 
+      // Check if first chunk is visible at top
+      const firstRef = chunkRefs.current[0];
+      if (firstRef) {
+        const firstRect = firstRef.getBoundingClientRect();
+        // If top of first chunk is below container top (or close to it), focus first
+        if (firstRect.top >= containerTop - 50) {
+          setFocusedChunkIndex(0);
+          return;
+        }
+      }
+
+      // Check if last chunk is visible at bottom
+      const lastRef = chunkRefs.current[chunks.length - 1];
+      if (lastRef) {
+        const lastRect = lastRef.getBoundingClientRect();
+        // If bottom of last chunk is above container bottom (or close to it), focus last
+        if (lastRect.bottom <= containerBottom + 50) {
+          setFocusedChunkIndex(chunks.length - 1);
+          return;
+        }
+      }
+
+      // Default: find chunk closest to center
       let closestIndex = 0;
       let closestDistance = Infinity;
 
@@ -499,9 +526,14 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     };
 
     scrollContainer.addEventListener('scroll', handleScroll);
+    // Run immediately and also after a short delay to ensure refs are populated
     handleScroll();
+    const timeout = setTimeout(handleScroll, 100);
 
-    return () => scrollContainer.removeEventListener('scroll', handleScroll);
+    return () => {
+      scrollContainer.removeEventListener('scroll', handleScroll);
+      clearTimeout(timeout);
+    };
   }, [settings.focusMode, chunks.length, scrollContainerRef]);
 
   const handleSimplifyChunk = useCallback(async (chunk: TextChunk) => {
@@ -764,6 +796,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           onLanguageChange={(lang) => onUpdateSetting('lastTranslateLang', lang)}
           isHighlighted={isHighlighted ? isHighlighted(selection.text) : false}
           onToggleHighlight={onToggleHighlight}
+          onAddToDictionary={onAddToDictionary}
         />
       )}
     </div>
