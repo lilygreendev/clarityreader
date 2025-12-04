@@ -5,9 +5,11 @@ interface HeaderProps {
   showSettings: boolean;
   onToggleSettings: () => void;
 }
-export function Header({ showSettings, onToggleSettings }: HeaderProps) {
-  return (
-    <header className="border-b border-border bg-card sticky top-0 z-40">
+export function Header({
+  showSettings,
+  onToggleSettings
+}: HeaderProps) {
+  return <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="px-2 sm:px-3">
         <div className="flex items-center justify-between h-14">
           {/* Logo */}
@@ -16,7 +18,7 @@ export function Header({ showSettings, onToggleSettings }: HeaderProps) {
               <BookOpen className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-bold font-display leading-none">ClearRead</h1>
+              <h1 className="text-lg font-bold font-display leading-none">Clarity Reader </h1>
               <p className="text-xs text-muted-foreground">Accessible Reading Tool</p>
             </div>
           </div>
@@ -28,6 +30,5 @@ export function Header({ showSettings, onToggleSettings }: HeaderProps) {
           </Button>
         </div>
       </div>
-    </header>
-  );
+    </header>;
 }
