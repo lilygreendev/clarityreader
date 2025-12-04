@@ -5,13 +5,40 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const MAX_TEXT_LENGTH = 50000;
+const VALID_ACTIONS = ['define', 'simplify'];
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { text, action } = await req.json();
+    const body = await req.json();
+    const { text, action } = body;
+
+    // Input validation
+    if (!text || typeof text !== 'string') {
+      return new Response(JSON.stringify({ error: 'Text parameter is required and must be a string' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (text.length > MAX_TEXT_LENGTH) {
+      return new Response(JSON.stringify({ error: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters` }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!action || !VALID_ACTIONS.includes(action)) {
+      return new Response(JSON.stringify({ error: `Invalid action. Use one of: ${VALID_ACTIONS.join(', ')}` }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
     if (!LOVABLE_API_KEY) {
@@ -49,8 +76,6 @@ RULES:
 
 Return ONLY the simplified text. No explanations.`;
       userPrompt = `Make this easier to read: "${text}"`;
-    } else {
-      throw new Error('Invalid action. Use "define" or "simplify".');
     }
 
     console.log(`Processing ${action} request for text: ${text.substring(0, 50)}...`);

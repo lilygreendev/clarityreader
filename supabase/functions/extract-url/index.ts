@@ -23,25 +23,70 @@ const REMOVE_PATTERNS = [
   /<section[^>]*class="[^"]*(?:ad|advertisement|promo|sidebar|related|social|share|comment|newsletter|subscribe)[^"]*"[^>]*>[\s\S]*?<\/section>/gi,
 ];
 
+// Private/internal IP patterns to block (SSRF protection)
+const BLOCKED_HOSTS = [
+  /^localhost$/i,
+  /^127\.\d+\.\d+\.\d+$/,
+  /^10\.\d+\.\d+\.\d+$/,
+  /^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/,
+  /^192\.168\.\d+\.\d+$/,
+  /^169\.254\.\d+\.\d+$/,
+  /^0\.0\.0\.0$/,
+  /^\[::1\]$/,
+  /^\[fc00:/i,
+  /^\[fd00:/i,
+  /^\[fe80:/i,
+];
+
+function isBlockedHost(hostname: string): boolean {
+  return BLOCKED_HOSTS.some(pattern => pattern.test(hostname));
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { url } = await req.json();
+    const body = await req.json();
+    const { url } = body;
     
-    if (!url) {
+    if (!url || typeof url !== 'string') {
       return new Response(
-        JSON.stringify({ error: 'URL is required' }),
+        JSON.stringify({ error: 'URL is required and must be a string' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate URL format and scheme
+    let urlObj: URL;
+    try {
+      urlObj = new URL(url);
+    } catch {
+      return new Response(
+        JSON.stringify({ error: 'Invalid URL format' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Only allow http and https schemes
+    if (!['http:', 'https:'].includes(urlObj.protocol)) {
+      return new Response(
+        JSON.stringify({ error: 'Only HTTP and HTTPS URLs are allowed' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // SSRF protection: block private/internal IPs
+    if (isBlockedHost(urlObj.hostname)) {
+      return new Response(
+        JSON.stringify({ error: 'Access to internal/private networks is not allowed' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     console.log('Fetching URL:', url);
 
-    // Parse the URL to get the hostname for Referer header
-    const urlObj = new URL(url);
     const origin = urlObj.origin;
 
     // Fetch the webpage with comprehensive browser-like headers
@@ -66,7 +111,6 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
-      // Provide more helpful error message for blocked sites
       if (response.status === 403) {
         throw new Error(`This website (${urlObj.hostname}) blocks automated access. Try copying and pasting the text directly.`);
       }
@@ -133,7 +177,6 @@ serve(async (req) => {
     
     // Clean the content and convert to text
     let text = mainContent
-      // Keep paragraphs as separate blocks
       .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n\n$1\n\n')
       .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n\n$1\n\n')
       .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, '\n\n$1\n\n')
@@ -144,9 +187,7 @@ serve(async (req) => {
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '\n• $1')
       .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, '\n\n"$1"\n\n')
-      // Remove all remaining HTML tags
       .replace(/<[^>]+>/g, '')
-      // Decode HTML entities
       .replace(/&nbsp;/g, ' ')
       .replace(/&amp;/g, '&')
       .replace(/&lt;/g, '<')
@@ -161,7 +202,6 @@ serve(async (req) => {
       .replace(/&ndash;/g, '–')
       .replace(/&hellip;/g, '...')
       .replace(/&#\d+;/g, '')
-      // Clean up whitespace
       .replace(/\n\s*\n\s*\n+/g, '\n\n')
       .replace(/[ \t]+/g, ' ')
       .split('\n')
@@ -170,11 +210,10 @@ serve(async (req) => {
       .join('\n\n')
       .trim();
     
-    // Filter out very short lines that are likely navigation/UI text
+    // Filter out very short lines
     const lines = text.split('\n\n');
     const filteredLines = lines.filter(line => {
       const trimmed = line.trim();
-      // Keep lines that are reasonably long or are bullet points
       return trimmed.length > 30 || trimmed.startsWith('•');
     });
     text = filteredLines.join('\n\n');
