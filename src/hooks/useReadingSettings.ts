@@ -16,6 +16,8 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   highlightColor: 'orange',
   bionicReading: false,
   showComplexIndicators: true,
+  columnWidth: 75,
+  readingMode: 'default',
 };
 
 const STORAGE_KEY = 'clearread-settings';

@@ -8,6 +8,7 @@ import { ReadingDisplay, ReadingDisplayRef } from "@/components/ReadingDisplay";
 import { SessionManager } from "@/components/SessionManager";
 import { FlashcardMode } from "@/components/FlashcardMode";
 import { ReadingStatsPanel } from "@/components/ReadingStatsPanel";
+import { FloatingControls } from "@/components/FloatingControls";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
 import { useDictionary } from "@/hooks/useDictionary";
@@ -18,8 +19,11 @@ import { useHighlights } from "@/hooks/useHighlights";
 import { chunkText } from "@/utils/textProcessor";
 import { TextChunk } from "@/types/reading";
 import { cn } from "@/lib/utils";
-import { Settings, Book, FileText, TrendingUp } from "lucide-react";
+import { Settings, Book, FileText, TrendingUp, PanelLeftClose, PanelLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
 const ONBOARDING_KEY = "clearread-onboarding-shown";
+
 const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
@@ -34,6 +38,7 @@ const Index = () => {
   const { stats, startSession, endSession, recordWordsRead, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, toggleHighlight, isHighlighted } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
+  const readingContainerRef = useRef<HTMLDivElement>(null);
 
   // Memoize highlight texts
   const highlightTexts = useMemo(() => {
@@ -51,6 +56,7 @@ const Index = () => {
     onSkipBackward: () => readingDisplayRef.current?.skipBackward(),
     onStopSpeech: () => readingDisplayRef.current?.stopSpeech(),
   });
+
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
     if (!hasSeenOnboarding) {
@@ -71,19 +77,23 @@ const Index = () => {
       }
     };
   }, [chunks.length]);
+
   const handleCloseOnboarding = () => {
     setShowOnboarding(false);
     localStorage.setItem(ONBOARDING_KEY, "true");
   };
+
   const handleTextSubmit = useCallback((text: string) => {
     setCurrentText(text);
     const processedChunks = chunkText(text);
     setChunks(processedChunks);
   }, []);
+
   const handleClear = useCallback(() => {
     setChunks([]);
     setCurrentText("");
   }, []);
+
   const handleLoadSession = useCallback(
     (id: string) => {
       const session = loadSession(id);
@@ -94,12 +104,14 @@ const Index = () => {
     },
     [loadSession],
   );
+
   const handleSaveSession = useCallback(
     (name: string, text: string) => {
       createSession(name, text);
     },
     [createSession],
   );
+
   const handleAddWord = useCallback(
     (word: string, definition: string) => {
       addWord(word, definition);
@@ -107,6 +119,26 @@ const Index = () => {
     },
     [addWord, recordWordAdded],
   );
+
+  const handleScrollToTop = useCallback(() => {
+    readingContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleThemeToggle = useCallback(() => {
+    const nextTheme = settings.theme === 'dark' ? 'light' : 'dark';
+    updateSetting('theme', nextTheme);
+  }, [settings.theme, updateSetting]);
+
+  // Get speech state from ref
+  const getSpeechState = () => {
+    const display = readingDisplayRef.current as any;
+    return {
+      isSpeaking: display?.isSpeaking || false,
+      isPaused: display?.isPaused || false,
+      speed: display?.speed || 1,
+    };
+  };
+
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       <Header
@@ -119,67 +151,67 @@ const Index = () => {
         {/* Sidebar */}
         <aside
           className={cn(
-            "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
-            showSidebar ? "w-80" : "w-0 overflow-hidden",
+            "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0 relative",
+            showSidebar ? "w-[340px]" : "w-0 overflow-hidden",
           )}
         >
-          <div className="w-80 h-full flex flex-col">
+          <div className="w-[340px] h-full flex flex-col">
             {/* Tabs */}
-            <div className="flex border-b border-border">
+            <div className="flex border-b border-border bg-muted/30">
               <button
                 onClick={() => setActiveTab("input")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
                   activeTab === "input"
-                    ? "text-primary border-b-2 border-primary bg-primary/5"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
-                <FileText className="w-3 h-3" />
+                <FileText className="w-4 h-4" />
                 Input
               </button>
               <button
                 onClick={() => setActiveTab("settings")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
                   activeTab === "settings"
-                    ? "text-primary border-b-2 border-primary bg-primary/5"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
-                <Settings className="w-3 h-3" />
+                <Settings className="w-4 h-4" />
                 Settings
               </button>
               <button
                 onClick={() => setActiveTab("dictionary")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
                   activeTab === "dictionary"
-                    ? "text-primary border-b-2 border-primary bg-primary/5"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
-                <Book className="w-3 h-3" />
-                Dictionary
+                <Book className="w-4 h-4" />
+                Words
               </button>
               <button
                 onClick={() => setActiveTab("stats")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
                   activeTab === "stats"
-                    ? "text-primary border-b-2 border-primary bg-primary/5"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
-                <TrendingUp className="w-3 h-3" />
+                <TrendingUp className="w-4 h-4" />
                 Stats
               </button>
             </div>
 
             {/* Tab Content */}
-            <div className="flex-1 p-3 overflow-y-auto">
+            <div className="flex-1 p-4 overflow-y-auto">
               {activeTab === "input" ? (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <TextInput
                     onSubmit={handleTextSubmit}
                     onClear={handleClear}
@@ -187,15 +219,22 @@ const Index = () => {
                     initialText={currentSession?.text}
                   />
 
-                  <div className="border-t border-border pt-3">
-                    <SessionManager
-                      sessions={sessions}
-                      currentSession={currentSession}
-                      onSave={handleSaveSession}
-                      onLoad={handleLoadSession}
-                      onDelete={deleteSession}
-                      currentText={currentText}
-                    />
+                  {/* Sessions Section */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-4 bg-secondary rounded-full" />
+                      <h3 className="font-semibold text-sm">Saved Sessions</h3>
+                    </div>
+                    <div className="bg-muted/30 rounded-lg border border-border p-3">
+                      <SessionManager
+                        sessions={sessions}
+                        currentSession={currentSession}
+                        onSave={handleSaveSession}
+                        onLoad={handleLoadSession}
+                        onDelete={deleteSession}
+                        currentText={currentText}
+                      />
+                    </div>
                   </div>
                 </div>
               ) : activeTab === "settings" ? (
@@ -214,24 +253,70 @@ const Index = () => {
           </div>
         </aside>
 
+        {/* Sidebar Toggle when closed */}
+        {!showSidebar && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowSidebar(true)}
+            className="absolute left-2 top-20 z-30 w-10 h-10 rounded-full bg-card border shadow-md"
+          >
+            <PanelLeft className="w-5 h-5" />
+          </Button>
+        )}
+
         {/* Reading View */}
-        <section className="flex-1 p-4 overflow-hidden">
-          <div className="h-full bg-card rounded-xl border border-border p-5 overflow-hidden">
-            <ReadingDisplay
-              ref={readingDisplayRef}
-              chunks={chunks}
-              settings={settings}
-              annotations={annotations}
-              onAddAnnotation={addAnnotation}
-              onRemoveAnnotation={removeAnnotation}
-              onUpdateSetting={updateSetting}
-              userHighlights={highlightTexts}
-              onToggleHighlight={toggleHighlight}
-              isHighlighted={isHighlighted}
-            />
+        <section className="flex-1 p-6 overflow-hidden">
+          <div className="h-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+            {/* Reading Header */}
+            <div className="px-6 py-4 border-b border-border bg-muted/20">
+              <h2 className="text-xl font-bold">Reading View</h2>
+              <p className="text-sm text-muted-foreground">Your accessible reading space</p>
+            </div>
+            
+            {/* Reading Content */}
+            <div 
+              ref={readingContainerRef}
+              className="h-[calc(100%-70px)] overflow-y-auto"
+            >
+              <div 
+                className="mx-auto px-8 py-6"
+                style={{ maxWidth: `${settings.columnWidth}%` }}
+              >
+                <ReadingDisplay
+                  ref={readingDisplayRef}
+                  chunks={chunks}
+                  settings={settings}
+                  annotations={annotations}
+                  onAddAnnotation={addAnnotation}
+                  onRemoveAnnotation={removeAnnotation}
+                  onUpdateSetting={updateSetting}
+                  userHighlights={highlightTexts}
+                  onToggleHighlight={toggleHighlight}
+                  isHighlighted={isHighlighted}
+                />
+              </div>
+            </div>
           </div>
         </section>
       </main>
+
+      {/* Floating Controls */}
+      <FloatingControls
+        isSpeaking={readingDisplayRef.current?.isSpeaking || false}
+        isPaused={readingDisplayRef.current?.isPaused || false}
+        speed={readingDisplayRef.current?.speed || 1}
+        fontSize={settings.fontSize}
+        theme={settings.theme}
+        onToggleSpeech={() => readingDisplayRef.current?.toggleSpeech()}
+        onScrollToTop={handleScrollToTop}
+        onSpeedChange={(speed) => readingDisplayRef.current?.changeSpeed(speed)}
+        onFontSizeChange={(size) => updateSetting('fontSize', size)}
+        onThemeToggle={handleThemeToggle}
+        onSkipForward={() => readingDisplayRef.current?.skipForward()}
+        onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
+        hasContent={chunks.length > 0}
+      />
 
       <OnboardingModal isOpen={showOnboarding} onClose={handleCloseOnboarding} />
 
@@ -239,4 +324,5 @@ const Index = () => {
     </div>
   );
 };
+
 export default Index;

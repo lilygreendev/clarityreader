@@ -2,7 +2,7 @@ import { useState, useEffect, memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { FileText, Trash2, Link, Loader2 } from 'lucide-react';
+import { FileText, Trash2, Link, Loader2, Upload } from 'lucide-react';
 import { FileUpload } from './FileUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -95,68 +95,83 @@ export const TextInput = memo(function TextInput({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {/* Section Header */}
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-xs">Input Text</h3>
-        <div className="flex gap-1">
+        <div className="flex items-center gap-2">
+          <div className="w-1 h-4 bg-primary rounded-full" />
+          <h3 className="font-semibold text-sm">Add Content</h3>
+        </div>
+        {hasContent && (
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleSampleText}
-            className="h-5 px-1.5 text-[10px]"
+            onClick={handleClear}
+            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
           >
-            <FileText className="w-2.5 h-2.5 mr-0.5" />
-            Sample
+            <Trash2 className="w-3 h-3 mr-1" />
+            Clear
           </Button>
-          {hasContent && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClear}
-              className="h-5 px-1.5 text-[10px] text-destructive hover:text-destructive"
-            >
-              <Trash2 className="w-2.5 h-2.5 mr-0.5" />
-              Clear
-            </Button>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* URL Input */}
-      <div className="flex gap-1.5">
-        <div className="relative flex-1">
-          <Link className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+      {/* Prominent File Upload */}
+      <div className="p-4 border-2 border-dashed border-primary/30 rounded-xl bg-primary/5 hover:bg-primary/10 hover:border-primary/50 transition-all">
+        <FileUpload onTextExtracted={handleFileExtracted} />
+      </div>
+
+      {/* URL Input Card */}
+      <div className="p-3 bg-muted/30 rounded-lg border border-border space-y-2">
+        <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+          <Link className="w-3 h-3" />
+          Import from URL
+        </label>
+        <div className="flex gap-2">
           <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="Paste article URL..."
-            className="h-8 text-xs pl-7"
+            className="h-9 text-sm"
             onKeyDown={(e) => e.key === 'Enter' && handleUrlExtract()}
           />
+          <Button
+            size="sm"
+            onClick={handleUrlExtract}
+            disabled={isLoadingUrl || !url.trim()}
+            className="h-9 px-4"
+          >
+            {isLoadingUrl ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              'Import'
+            )}
+          </Button>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={handleUrlExtract}
-          disabled={isLoadingUrl || !url.trim()}
-          className="h-8 px-2 text-xs"
-        >
-          {isLoadingUrl ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            'Import'
-          )}
-        </Button>
       </div>
 
-      <FileUpload onTextExtracted={handleFileExtracted} />
-      
-      <Textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Paste or type text here..."
-        className="resize-none text-sm leading-relaxed h-24"
-      />
+      {/* Text Area Card */}
+      <div className="p-3 bg-muted/30 rounded-lg border border-border space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+            <FileText className="w-3 h-3" />
+            Paste or type text
+          </label>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleSampleText}
+            className="h-6 px-2 text-[10px]"
+          >
+            Try Sample
+          </Button>
+        </div>
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Start typing or paste your text here..."
+          className="resize-none text-sm leading-relaxed h-28 bg-background"
+        />
+      </div>
     </div>
   );
 });
