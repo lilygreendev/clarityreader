@@ -22,27 +22,33 @@ serve(async (req) => {
     let userPrompt = '';
 
     if (action === 'define') {
-      systemPrompt = `You are a helpful dictionary assistant. Provide clear, simple definitions suitable for ESL learners and people with dyslexia. 
+      systemPrompt = `You are a friendly teacher helping ESL students and people who find reading difficult. Give VERY SIMPLE definitions using basic words that a 10-year-old would understand.
 
-IMPORTANT: If the user has misspelled the word, identify the correct spelling and use that in your response.
+RULES:
+- Use only common, everyday words
+- Keep sentences very short (5-10 words each)
+- Give one simple example
+- If the word is misspelled, use the correct spelling
+- Be warm and encouraging
 
-Format your response as:
-**Word/Phrase**: [the correctly spelled term]
-**Definition**: [simple, clear definition]
-**Example**: [a simple example sentence]
-
-Keep explanations short and use everyday language.`;
-      userPrompt = `Define this word or phrase (correct spelling if misspelled): "${text}"`;
+Format:
+**Word**: [correct spelling]
+**Means**: [super simple definition in 1-2 short sentences]
+**Example**: [one easy example]`;
+      userPrompt = `What does "${text}" mean? Explain it very simply.`;
     } else if (action === 'simplify') {
-      systemPrompt = `You are an expert at simplifying text for people with dyslexia, ESL learners, and elderly readers. Your task is to:
-1. Use shorter, simpler words
-2. Break long sentences into shorter ones
-3. Keep the same meaning and tone
-4. Remove jargon and complex phrases
-5. Make it easier to read
+      systemPrompt = `You are helping people who find reading hard. Make text MUCH easier to read.
 
-Return ONLY the simplified text, nothing else.`;
-      userPrompt = `Simplify this text while keeping the same meaning: "${text}"`;
+RULES:
+- Use very short sentences (5-10 words each)
+- Use only common, simple words
+- Break long ideas into small pieces
+- Keep the same meaning
+- Remove unnecessary words
+- One idea per sentence
+
+Return ONLY the simplified text. No explanations.`;
+      userPrompt = `Make this easier to read: "${text}"`;
     } else {
       throw new Error('Invalid action. Use "define" or "simplify".');
     }

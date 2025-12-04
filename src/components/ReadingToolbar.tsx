@@ -9,6 +9,8 @@ import {
   FastForward,
   Rewind,
   Volume2,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Slider } from '@/components/ui/slider';
@@ -31,6 +33,8 @@ interface ReadingToolbarProps {
   onSkipForward: () => void;
   onSkipBackward: () => void;
   hasContent: boolean;
+  onSimplifyAll?: () => void;
+  isSimplifyingAll?: boolean;
 }
 
 export function ReadingToolbar({
@@ -46,13 +50,18 @@ export function ReadingToolbar({
   onSkipForward,
   onSkipBackward,
   hasContent,
+  onSimplifyAll,
+  isSimplifyingAll,
 }: ReadingToolbarProps) {
   const isPlaying = isSpeaking && !isPaused;
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
       {/* TTS Controls */}
-      <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+      <div className={cn(
+        "flex items-center gap-1 rounded-lg p-1 transition-all",
+        isPlaying ? "bg-primary/20 ring-2 ring-primary/50" : "bg-muted/50"
+      )}>
         <Button
           variant="ghost"
           size="icon"
@@ -70,7 +79,7 @@ export function ReadingToolbar({
           size="icon"
           className={cn(
             "w-10 h-10 rounded-full transition-all",
-            isPlaying && "animate-pulse"
+            isPlaying && "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
           )}
           title={isPlaying ? "Pause" : "Listen"}
         >
@@ -92,6 +101,18 @@ export function ReadingToolbar({
           <FastForward className="w-4 h-4" />
         </Button>
       </div>
+
+      {/* Playing indicator */}
+      {isPlaying && (
+        <div className="flex items-center gap-1.5 px-2 py-1 bg-primary/10 rounded-full">
+          <div className="flex gap-0.5">
+            <span className="w-1 h-3 bg-primary rounded-full animate-pulse" style={{ animationDelay: '0ms' }} />
+            <span className="w-1 h-4 bg-primary rounded-full animate-pulse" style={{ animationDelay: '150ms' }} />
+            <span className="w-1 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: '300ms' }} />
+          </div>
+          <span className="text-xs font-medium text-primary">Playing</span>
+        </div>
+      )}
 
       {/* Speed Control */}
       <Popover>
@@ -168,6 +189,28 @@ export function ReadingToolbar({
           </>
         )}
       </Button>
+
+      {/* Simplify All Button */}
+      {onSimplifyAll && hasContent && (
+        <>
+          <div className="w-px h-6 bg-border" />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onSimplifyAll}
+            disabled={isSimplifyingAll}
+            className="h-9 px-3 gap-2"
+            title="Simplify all text"
+          >
+            {isSimplifyingAll ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span className="text-xs">Simplify All</span>
+          </Button>
+        </>
+      )}
     </div>
   );
 }
