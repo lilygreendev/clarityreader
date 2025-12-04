@@ -3,20 +3,20 @@
 @tailwind utilities;
 
 /* Dyslexia-friendly fonts */
-@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Georgia&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Georgia&display=swap");
 
 /* OpenDyslexic font */
 @font-face {
-  font-family: 'OpenDyslexic';
-  src: url('https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/woff/OpenDyslexic-Regular.woff') format('woff');
+  font-family: "OpenDyslexic";
+  src: url("https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/woff/OpenDyslexic-Regular.woff") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'OpenDyslexic';
-  src: url('https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/woff/OpenDyslexic-Bold.woff') format('woff');
+  font-family: "OpenDyslexic";
+  src: url("https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/woff/OpenDyslexic-Bold.woff") format("woff");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -27,40 +27,40 @@
     /* Warm cream background - easier on eyes */
     --background: 40 30% 96%;
     --foreground: 30 20% 20%;
-    
+
     --card: 40 25% 99%;
     --card-foreground: 30 20% 20%;
-    
+
     --popover: 40 30% 99%;
     --popover-foreground: 30 20% 20%;
-    
+
     --primary: 25 80% 55%;
     --primary-foreground: 0 0% 100%;
-    
+
     --secondary: 40 20% 92%;
     --secondary-foreground: 30 20% 25%;
-    
+
     --muted: 40 15% 90%;
     --muted-foreground: 30 12% 45%;
-    
+
     --accent: 210 65% 55%;
     --accent-foreground: 0 0% 100%;
-    
+
     --destructive: 0 60% 50%;
     --destructive-foreground: 0 0% 100%;
-    
+
     --border: 40 15% 88%;
     --input: 40 15% 90%;
     --ring: 25 80% 55%;
-    
+
     --radius: 0.625rem;
-    
+
     /* Highlight colors */
     --highlight-keyword: 25 75% 75%;
     --highlight-sentence: 210 60% 85%;
     --highlight-complex: 35 70% 85%;
-    
-    --font-family: 'Lexend';
+
+    --font-family: "Lexend";
   }
 
   .theme-dark {
@@ -115,29 +115,39 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: var(--font-family, 'Lexend'), sans-serif;
+    font-family: var(--font-family, "Lexend"), sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
   /* Apply font family dynamically */
-  [data-font="Lexend"] { font-family: 'Lexend', sans-serif !important; }
-  [data-font="OpenDyslexic"] { font-family: 'OpenDyslexic', sans-serif !important; }
-  [data-font="Atkinson Hyperlegible"] { font-family: 'Atkinson Hyperlegible', sans-serif !important; }
-  [data-font="Georgia"] { font-family: Georgia, 'Times New Roman', serif !important; }
-  [data-font="Verdana"] { font-family: Verdana, Geneva, sans-serif !important; }
-  
+  [data-font="Lexend"] {
+    font-family: "Lexend", sans-serif !important;
+  }
+  [data-font="OpenDyslexic"] {
+    font-family: "OpenDyslexic", sans-serif !important;
+  }
+  [data-font="Atkinson Hyperlegible"] {
+    font-family: "Atkinson Hyperlegible", sans-serif !important;
+  }
+  [data-font="Georgia"] {
+    font-family: Georgia, "Times New Roman", serif !important;
+  }
+  [data-font="Verdana"] {
+    font-family: Verdana, Geneva, sans-serif !important;
+  }
+
   /* Reading chunks */
   .reading-chunk {
     padding: 0.75rem 0;
     border-bottom: 1px solid hsl(var(--border) / 0.4);
   }
-  
+
   .reading-chunk:last-child {
     border-bottom: none;
   }
-  
+
   .reading-chunk.complex {
     padding: 0.75rem;
     margin: 0.5rem 0;
@@ -164,7 +174,7 @@
     border-left: 3px solid hsl(210 60% 50%);
     border-bottom: none;
   }
-  
+
   /* Keyword highlight - dynamic colors */
   .keyword-highlight {
     background: hsl(var(--highlight-keyword));
@@ -172,49 +182,65 @@
     border-radius: 0.25rem;
     font-weight: 500;
   }
-  
+
   /* Highlight color variants */
-  [data-highlight="orange"] .keyword-highlight { background: hsl(25 75% 75%); }
-  [data-highlight="yellow"] .keyword-highlight { background: hsl(50 80% 70%); }
-  [data-highlight="green"] .keyword-highlight { background: hsl(140 50% 70%); }
-  [data-highlight="blue"] .keyword-highlight { background: hsl(210 60% 75%); }
-  [data-highlight="purple"] .keyword-highlight { background: hsl(280 50% 75%); }
-  [data-highlight="pink"] .keyword-highlight { background: hsl(330 60% 80%); }
+  [data-highlight="orange"] .keyword-highlight {
+    background: hsl(25 75% 75%);
+  }
+  [data-highlight="yellow"] .keyword-highlight {
+    background: hsl(50 80% 70%);
+  }
+  [data-highlight="green"] .keyword-highlight {
+    background: hsl(140 50% 70%);
+  }
+  [data-highlight="blue"] .keyword-highlight {
+    background: hsl(210 60% 75%);
+  }
+  [data-highlight="purple"] .keyword-highlight {
+    background: hsl(280 50% 75%);
+  }
+  [data-highlight="pink"] .keyword-highlight {
+    background: hsl(330 60% 80%);
+  }
 
   /* User highlights */
-.tts-highlight {
-  background: linear-gradient(120deg, hsl(var(--primary) / 0.3) 0%, hsl(var(--primary) / 0.5) 100%);
-  border-radius: 2px;
-  padding: 0 2px;
-  transition: background 0.15s ease;
-}
+  .tts-highlight {
+    background: linear-gradient(120deg, hsl(var(--primary) / 0.3) 0%, hsl(var(--primary) / 0.5) 100%);
+    border-radius: 2px;
+    padding: 0 2px;
+    transition: background 0.15s ease;
+  }
 
-/* Active chunk being read by TTS */
-.reading-chunk.tts-active {
-  background: hsl(var(--primary) / 0.08);
-  border-left: 3px solid hsl(var(--primary));
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-  margin: 0.25rem 0;
-  border-bottom: none;
-  animation: tts-pulse 1.5s ease-in-out infinite;
-}
+  /* Active chunk being read by TTS */
+  .reading-chunk.tts-active {
+    background: hsl(var(--primary) / 0.08);
+    border-left: 3px solid hsl(var(--primary));
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin: 0.25rem 0;
+    border-bottom: none;
+  }
 
-@keyframes tts-pulse {
-  0%, 100% { background: hsl(var(--primary) / 0.08); }
-  50% { background: hsl(var(--primary) / 0.12); }
-}
+  @keyframes tts-pulse {
+    0%,
+    100% {
+      background: hsl(var(--primary) / 0.08);
+    }
+    50% {
+      background: hsl(var(--primary) / 0.12);
+    }
+  }
 
-.user-highlight {
+  .user-highlight {
     background: linear-gradient(to bottom, transparent 0%, hsl(50 90% 70%) 10%, hsl(50 90% 70%) 90%, transparent 100%);
     padding: 0.1em 0.2em;
     border-radius: 0.15rem;
   }
-  
+
   .theme-dark .user-highlight {
     background: linear-gradient(to bottom, transparent 0%, hsl(50 60% 35%) 10%, hsl(50 60% 35%) 90%, transparent 100%);
   }
-  
+
   .theme-high-contrast .user-highlight {
     background: linear-gradient(to bottom, transparent 0%, hsl(50 80% 45%) 10%, hsl(50 80% 45%) 90%, transparent 100%);
   }
@@ -228,7 +254,7 @@
   ::selection {
     background: hsl(var(--highlight-sentence));
   }
-  
+
   @keyframes popup-enter {
     from {
       opacity: 0;
@@ -239,48 +265,48 @@
       transform: translateY(0) scale(1);
     }
   }
-  
+
   .selection-popup {
     animation: popup-enter 0.2s ease-out;
   }
-  
+
   *:focus-visible {
     outline: 3px solid hsl(var(--ring));
     outline-offset: 2px;
   }
-  
+
   /* Flashcard animations */
   .perspective-1000 {
     perspective: 1000px;
   }
-  
+
   .transform-style-preserve-3d {
     transform-style: preserve-3d;
   }
-  
+
   .backface-hidden {
     backface-visibility: hidden;
   }
-  
+
   .rotate-y-180 {
     transform: rotateY(180deg);
   }
-  
+
   /* Scrollbar */
   ::-webkit-scrollbar {
     width: 8px;
   }
-  
+
   ::-webkit-scrollbar-track {
     background: hsl(var(--muted) / 0.3);
     border-radius: 4px;
   }
-  
+
   ::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.2);
     border-radius: 4px;
   }
-  
+
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.35);
   }
