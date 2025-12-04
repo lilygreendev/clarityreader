@@ -1,16 +1,14 @@
-import { Button } from '@/components/ui/button';
-import { BookOpen, Settings } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import { BookOpen, Settings } from "lucide-react";
 interface HeaderProps {
   onShowOnboarding: () => void;
   showSettings: boolean;
   onToggleSettings: () => void;
 }
-export function Header({
-  showSettings,
-  onToggleSettings
-}: HeaderProps) {
-  return <header className="border-b border-border bg-card sticky top-0 z-40">
-      <div className="px-4 sm:px-6">
+export function Header({ showSettings, onToggleSettings }: HeaderProps) {
+  return (
+    <header className="border-b border-border bg-card sticky top-0 z-40">
+      <div className="px-4 sm:px-6 flex">
         <div className="flex items-center justify-between h-14">
           {/* Logo */}
           <div className="flex items-center gap-3">
@@ -26,9 +24,10 @@ export function Header({
           {/* Settings Toggle */}
           <Button variant="ghost" size="sm" onClick={onToggleSettings} className="h-9 px-3">
             <Settings className="w-4 h-4 mr-2" />
-            {showSettings ? 'Hide Settings' : 'Show Settings'}
+            {showSettings ? "Hide Settings" : "Show Settings"}
           </Button>
         </div>
       </div>
-    </header>;
+    </header>
+  );
 }
