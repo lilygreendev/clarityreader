@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Header } from "@/components/Header";
 import { OnboardingModal } from "@/components/OnboardingModal";
+import { InitialSetupModal } from "@/components/InitialSetupModal";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { DictionaryPanel } from "@/components/DictionaryPanel";
 import { TextInput } from "@/components/TextInput";
@@ -8,7 +9,8 @@ import { ReadingDisplay, ReadingDisplayRef } from "@/components/ReadingDisplay";
 import { SessionManager } from "@/components/SessionManager";
 import { FlashcardMode } from "@/components/FlashcardMode";
 import { ReadingStatsPanel } from "@/components/ReadingStatsPanel";
-import { FloatingControls } from "@/components/FloatingControls";
+import { ReadingToolbar } from "@/components/ReadingToolbar";
+import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
 import { useDictionary } from "@/hooks/useDictionary";
@@ -17,15 +19,17 @@ import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useReadingStats } from "@/hooks/useReadingStats";
 import { useHighlights } from "@/hooks/useHighlights";
 import { chunkText } from "@/utils/textProcessor";
-import { TextChunk } from "@/types/reading";
+import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
-import { Settings, Book, FileText, TrendingUp, PanelLeftClose, PanelLeft } from "lucide-react";
+import { Settings, Book, FileText, TrendingUp, PanelLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const ONBOARDING_KEY = "clearread-onboarding-shown";
+const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
 const Index = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
@@ -59,8 +63,12 @@ const Index = () => {
 
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
+    const hasSeenInitialSetup = localStorage.getItem(INITIAL_SETUP_KEY);
+    
     if (!hasSeenOnboarding) {
       setShowOnboarding(true);
+    } else if (!hasSeenInitialSetup) {
+      setShowInitialSetup(true);
     }
   }, []);
 
@@ -81,6 +89,27 @@ const Index = () => {
   const handleCloseOnboarding = () => {
     setShowOnboarding(false);
     localStorage.setItem(ONBOARDING_KEY, "true");
+    
+    // Show initial setup after onboarding
+    const hasSeenInitialSetup = localStorage.getItem(INITIAL_SETUP_KEY);
+    if (!hasSeenInitialSetup) {
+      setShowInitialSetup(true);
+    }
+  };
+
+  const handleCloseInitialSetup = () => {
+    setShowInitialSetup(false);
+    localStorage.setItem(INITIAL_SETUP_KEY, "true");
+  };
+
+  const handleSelectPreset = (presetId: string) => {
+    const preset = READING_MODE_PRESETS.find(p => p.id === presetId);
+    if (preset) {
+      updateSetting('readingMode', preset.id);
+      Object.entries(preset.settings).forEach(([key, value]) => {
+        updateSetting(key as keyof ReadingSettings, value);
+      });
+    }
   };
 
   const handleTextSubmit = useCallback((text: string) => {
@@ -128,16 +157,6 @@ const Index = () => {
     const nextTheme = settings.theme === 'dark' ? 'light' : 'dark';
     updateSetting('theme', nextTheme);
   }, [settings.theme, updateSetting]);
-
-  // Get speech state from ref
-  const getSpeechState = () => {
-    const display = readingDisplayRef.current as any;
-    return {
-      isSpeaking: display?.isSpeaking || false,
-      isPaused: display?.isPaused || false,
-      speed: display?.speed || 1,
-    };
-  };
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
@@ -267,58 +286,71 @@ const Index = () => {
 
         {/* Reading View */}
         <section className="flex-1 p-6 overflow-hidden">
-          <div className="h-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-            {/* Reading Header */}
+          <div className="h-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
+            {/* Reading Header with Toolbar */}
             <div className="px-6 py-4 border-b border-border bg-muted/20">
-              <h2 className="text-xl font-bold">Reading View</h2>
-              <p className="text-sm text-muted-foreground">Your accessible reading space</p>
+              <div className="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                  <h2 className="text-xl font-bold">Reading View</h2>
+                  <p className="text-sm text-muted-foreground">Your accessible reading space</p>
+                </div>
+                <ReadingToolbar
+                  isSpeaking={readingDisplayRef.current?.isSpeaking || false}
+                  isPaused={readingDisplayRef.current?.isPaused || false}
+                  speed={readingDisplayRef.current?.speed || 1}
+                  fontSize={settings.fontSize}
+                  theme={settings.theme}
+                  onToggleSpeech={() => readingDisplayRef.current?.toggleSpeech()}
+                  onSpeedChange={(speed) => readingDisplayRef.current?.changeSpeed(speed)}
+                  onFontSizeChange={(size) => updateSetting('fontSize', size)}
+                  onThemeToggle={handleThemeToggle}
+                  onSkipForward={() => readingDisplayRef.current?.skipForward()}
+                  onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
+                  hasContent={chunks.length > 0}
+                />
+              </div>
             </div>
             
             {/* Reading Content */}
-            <div 
-              ref={readingContainerRef}
-              className="h-[calc(100%-70px)] overflow-y-auto"
-            >
+            <div className="flex-1 relative overflow-hidden">
               <div 
-                className="mx-auto px-8 py-6"
-                style={{ maxWidth: `${settings.columnWidth}%` }}
+                ref={readingContainerRef}
+                className="h-full overflow-y-auto"
               >
-                <ReadingDisplay
-                  ref={readingDisplayRef}
-                  chunks={chunks}
-                  settings={settings}
-                  annotations={annotations}
-                  onAddAnnotation={addAnnotation}
-                  onRemoveAnnotation={removeAnnotation}
-                  onUpdateSetting={updateSetting}
-                  userHighlights={highlightTexts}
-                  onToggleHighlight={toggleHighlight}
-                  isHighlighted={isHighlighted}
-                />
+                <div 
+                  className="mx-auto px-8 py-6"
+                  style={{ maxWidth: `${settings.columnWidth}%` }}
+                >
+                  <ReadingDisplay
+                    ref={readingDisplayRef}
+                    chunks={chunks}
+                    settings={settings}
+                    annotations={annotations}
+                    onAddAnnotation={addAnnotation}
+                    onRemoveAnnotation={removeAnnotation}
+                    onUpdateSetting={updateSetting}
+                    userHighlights={highlightTexts}
+                    onToggleHighlight={toggleHighlight}
+                    isHighlighted={isHighlighted}
+                    scrollContainerRef={readingContainerRef}
+                  />
+                </div>
               </div>
+              
+              {/* Scroll to Top Button */}
+              <ScrollToTopButton onClick={handleScrollToTop} />
             </div>
           </div>
         </section>
       </main>
 
-      {/* Floating Controls */}
-      <FloatingControls
-        isSpeaking={readingDisplayRef.current?.isSpeaking || false}
-        isPaused={readingDisplayRef.current?.isPaused || false}
-        speed={readingDisplayRef.current?.speed || 1}
-        fontSize={settings.fontSize}
-        theme={settings.theme}
-        onToggleSpeech={() => readingDisplayRef.current?.toggleSpeech()}
-        onScrollToTop={handleScrollToTop}
-        onSpeedChange={(speed) => readingDisplayRef.current?.changeSpeed(speed)}
-        onFontSizeChange={(size) => updateSetting('fontSize', size)}
-        onThemeToggle={handleThemeToggle}
-        onSkipForward={() => readingDisplayRef.current?.skipForward()}
-        onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
-        hasContent={chunks.length > 0}
-      />
-
       <OnboardingModal isOpen={showOnboarding} onClose={handleCloseOnboarding} />
+      <InitialSetupModal 
+        isOpen={showInitialSetup} 
+        onClose={handleCloseInitialSetup}
+        onSelectPreset={handleSelectPreset}
+        currentPreset={settings.readingMode}
+      />
 
       {showFlashcards && <FlashcardMode words={savedWords} onClose={() => setShowFlashcards(false)} />}
     </div>

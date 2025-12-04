@@ -20,6 +20,7 @@ interface ReadingDisplayProps {
   userHighlights?: string[];
   onToggleHighlight?: (text: string) => boolean;
   isHighlighted?: (text: string) => boolean;
+  scrollContainerRef?: React.RefObject<HTMLDivElement>;
 }
 
 export interface ReadingDisplayRef {
@@ -284,6 +285,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   userHighlights = [],
   onToggleHighlight,
   isHighlighted,
+  scrollContainerRef,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -466,13 +468,16 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
   // Update focused chunk based on scroll position
   useEffect(() => {
-    if (!settings.focusMode || !containerRef.current) return;
+    if (!settings.focusMode) return;
+
+    // Use the passed scrollContainerRef or fall back to containerRef
+    const scrollContainer = scrollContainerRef?.current || containerRef.current;
+    if (!scrollContainer) return;
 
     const handleScroll = () => {
-      const container = containerRef.current;
-      if (!container) return;
+      if (!scrollContainer) return;
 
-      const containerRect = container.getBoundingClientRect();
+      const containerRect = scrollContainer.getBoundingClientRect();
       const containerCenter = containerRect.top + containerRect.height / 2;
 
       let closestIndex = 0;
@@ -493,12 +498,11 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       setFocusedChunkIndex(closestIndex);
     };
 
-    const container = containerRef.current;
-    container.addEventListener('scroll', handleScroll);
+    scrollContainer.addEventListener('scroll', handleScroll);
     handleScroll();
 
-    return () => container.removeEventListener('scroll', handleScroll);
-  }, [settings.focusMode, chunks.length]);
+    return () => scrollContainer.removeEventListener('scroll', handleScroll);
+  }, [settings.focusMode, chunks.length, scrollContainerRef]);
 
   const handleSimplifyChunk = useCallback(async (chunk: TextChunk) => {
     if (simplifiedChunks[chunk.id]) {
