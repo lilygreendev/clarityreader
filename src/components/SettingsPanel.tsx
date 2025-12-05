@@ -118,13 +118,13 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
                 )}
               >
                 <div className="flex items-center gap-1.5 mb-1">
-              {preset.id === 'dyslexia' && <Type className="w-3.5 h-3.5 text-purple-500" />}
-                  {preset.id === 'adhd' && <Brain className="w-3.5 h-3.5 text-green-500" />}
-                  {preset.id === 'low-vision' && <Eye className="w-3.5 h-3.5 text-blue-500" />}
-                  {preset.id === 'default' && <Sun className="w-3.5 h-3.5 text-amber-500" />}
-                  <span className="font-medium text-xs">{preset.name}</span>
+                  {preset.id === 'dyslexia' && <Type className="w-4 h-4 text-purple-500" />}
+                  {preset.id === 'adhd' && <Brain className="w-4 h-4 text-green-500" />}
+                  {preset.id === 'low-vision' && <Eye className="w-4 h-4 text-blue-500" />}
+                  {preset.id === 'default' && <Sun className="w-4 h-4 text-amber-500" />}
+                  <span className="font-medium text-sm">{preset.name}</span>
                 </div>
-                <p className="text-[10px] text-muted-foreground leading-tight">{preset.description}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{preset.description}</p>
               </button>
             );
           })}

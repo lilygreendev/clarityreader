@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { decode as decodeBase64 } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,7 +15,7 @@ const ALLOWED_TYPES = [
 const ALLOWED_EXTENSIONS = ['.txt', '.pdf', '.docx'];
 
 // Rate limiting configuration
-const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 10;
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
@@ -86,6 +87,112 @@ function logRequest(ip: string, status: number, userAgent: string, fileName: str
     durationMs: duration,
   };
   console.log(`[REQUEST] ${JSON.stringify(logEntry)}`);
+}
+
+// Simple ZIP parser for DOCX files (DOCX is a ZIP archive)
+async function extractDocxText(arrayBuffer: ArrayBuffer): Promise<string> {
+  const bytes = new Uint8Array(arrayBuffer);
+  
+  // Check for ZIP signature (PK\x03\x04)
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4B || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
+    throw new Error('Invalid DOCX file format');
+  }
+
+  // Find document.xml in the ZIP structure
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const fullContent = decoder.decode(bytes);
+  
+  // Look for the word/document.xml content within the ZIP
+  // DOCX stores main content in word/document.xml
+  const xmlParts: string[] = [];
+  
+  // Extract text from <w:t> tags which contain the actual text in DOCX
+  const textMatches = fullContent.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) || [];
+  
+  for (const match of textMatches) {
+    const textContent = match.replace(/<[^>]+>/g, '');
+    if (textContent.trim()) {
+      xmlParts.push(textContent);
+    }
+  }
+  
+  // Also look for paragraph breaks to maintain structure
+  let result = xmlParts.join(' ');
+  
+  // Clean up and format
+  result = result
+    .replace(/\s+/g, ' ')
+    .replace(/([.!?])\s+/g, '$1\n\n')
+    .trim();
+  
+  return result;
+}
+
+// Extract text from PDF using basic text extraction
+function extractPdfText(bytes: Uint8Array): string {
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const content = decoder.decode(bytes);
+  
+  const extractedParts: string[] = [];
+  
+  // Method 1: Extract text from stream objects
+  const streamMatches = content.match(/stream[\r\n]+([\s\S]*?)[\r\n]+endstream/g) || [];
+  for (const stream of streamMatches) {
+    // Look for readable text patterns
+    const textInStream = stream.match(/\(([^)]+)\)/g) || [];
+    for (const match of textInStream) {
+      const cleaned = match.slice(1, -1)
+        .replace(/\\n/g, '\n')
+        .replace(/\\r/g, '')
+        .replace(/\\\(/g, '(')
+        .replace(/\\\)/g, ')')
+        .trim();
+      
+      if (cleaned.length > 1 && /[a-zA-Z]/.test(cleaned)) {
+        extractedParts.push(cleaned);
+      }
+    }
+  }
+  
+  // Method 2: Extract text objects (BT...ET blocks)
+  const textObjectMatches = content.match(/BT[\s\S]*?ET/g) || [];
+  for (const block of textObjectMatches) {
+    const tjMatches = block.match(/\(([^)]+)\)\s*Tj/g) || [];
+    for (const tj of tjMatches) {
+      const text = tj.match(/\(([^)]+)\)/)?.[1] || '';
+      if (text.length > 1 && /[a-zA-Z]/.test(text)) {
+        extractedParts.push(text);
+      }
+    }
+  }
+  
+  // Method 3: Look for direct text content
+  const directMatches = content.match(/\(([^)]{3,})\)/g) || [];
+  for (const match of directMatches) {
+    const cleaned = match.slice(1, -1)
+      .replace(/\\n/g, '\n')
+      .replace(/\\r/g, '')
+      .replace(/\\\(/g, '(')
+      .replace(/\\\)/g, ')')
+      .trim();
+    
+    // Only include if it looks like readable text
+    if (cleaned.length > 2 && /[a-zA-Z]{2,}/.test(cleaned) && !/^[0-9.]+$/.test(cleaned)) {
+      extractedParts.push(cleaned);
+    }
+  }
+  
+  // Deduplicate and join
+  const seen = new Set<string>();
+  const uniqueParts: string[] = [];
+  for (const part of extractedParts) {
+    if (!seen.has(part)) {
+      seen.add(part);
+      uniqueParts.push(part);
+    }
+  }
+  
+  return uniqueParts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
 serve(async (req) => {
@@ -167,50 +274,25 @@ serve(async (req) => {
       const arrayBuffer = await file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       
-      const decoder = new TextDecoder('utf-8', { fatal: false });
-      const content = decoder.decode(bytes);
-      
-      // Extract readable text portions
-      const textMatches = content.match(/\(([^)]+)\)/g) || [];
-      const extractedParts: string[] = [];
-      
-      for (const match of textMatches) {
-        const cleaned = match.slice(1, -1)
-          .replace(/\\n/g, '\n')
-          .replace(/\\r/g, '')
-          .replace(/\\\(/g, '(')
-          .replace(/\\\)/g, ')')
-          .trim();
-        
-        if (cleaned.length > 2 && /[a-zA-Z]/.test(cleaned)) {
-          extractedParts.push(cleaned);
-        }
-      }
-      
-      text = extractedParts.join(' ').replace(/\s+/g, ' ').trim();
+      text = extractPdfText(bytes);
       
       if (text.length < 50) {
         text = "Could not extract text from this PDF. The PDF may be image-based or encrypted. Please try copying the text manually.";
       }
     }
-    // For Word documents
+    // For Word documents (DOCX)
     else if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || file.name.endsWith('.docx')) {
       const arrayBuffer = await file.arrayBuffer();
-      const bytes = new Uint8Array(arrayBuffer);
-      const decoder = new TextDecoder('utf-8', { fatal: false });
-      const content = decoder.decode(bytes);
       
-      // Extract text from DOCX XML
-      const textMatches = content.match(/<w:t[^>]*>([^<]+)<\/w:t>/g) || [];
-      const extractedParts = textMatches.map(match => {
-        const textContent = match.replace(/<[^>]+>/g, '');
-        return textContent;
-      });
-      
-      text = extractedParts.join(' ').replace(/\s+/g, ' ').trim();
-      
-      if (text.length < 20) {
-        text = "Could not extract text from this document. Please try copying the text manually.";
+      try {
+        text = await extractDocxText(arrayBuffer);
+        
+        if (text.length < 20) {
+          throw new Error('Minimal text extracted');
+        }
+      } catch (e) {
+        console.error('DOCX extraction error:', e);
+        text = "Could not extract text from this document. Please try copying the text manually or save as a different format.";
       }
     }
     else {

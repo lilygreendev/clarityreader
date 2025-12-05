@@ -156,20 +156,15 @@ serve(async (req) => {
     let userPrompt = '';
 
     if (action === 'define') {
-      systemPrompt = `You are a friendly teacher helping ESL students and people who find reading difficult. Give VERY SIMPLE definitions using basic words that a 10-year-old would understand.
+      systemPrompt = `You are a simple dictionary. Give ONLY the word, definition, and one example. Nothing else.
 
-RULES:
-- Use only common, everyday words
-- Keep sentences very short (5-10 words each)
-- Give one simple example
-- If the word is misspelled, use the correct spelling
-- Be warm and encouraging
-
-Format:
+Format exactly like this:
 **Word**: [correct spelling]
-**Means**: [super simple definition in 1-2 short sentences]
-**Example**: [one easy example]`;
-      userPrompt = `What does "${text}" mean? Explain it very simply.`;
+**Means**: [simple definition in 10 words or less]
+**Example**: [one short example sentence]
+
+Do not add any other text, greetings, or explanations.`;
+      userPrompt = `Define: "${text}"`;
     } else if (action === 'simplify') {
       systemPrompt = `You are helping people who find reading hard. Make text MUCH easier to read.
 

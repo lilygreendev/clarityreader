@@ -140,24 +140,30 @@ export function SelectionPopup({
     }
   };
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+  const popupWidth = isMobile ? Math.min(window.innerWidth - 20, 340) : 340;
+
   return (
     <div
       className="fixed z-50 selection-popup"
       style={{
-        left: Math.min(Math.max(data.x - 180, 10), window.innerWidth - 380),
+        left: Math.min(Math.max(data.x - popupWidth / 2, 10), window.innerWidth - popupWidth - 10),
         top: Math.min(data.y + 10, window.innerHeight - 400),
       }}
     >
-      <div className="w-[360px] bg-card rounded-xl border border-border shadow-2xl overflow-hidden">
+      <div 
+        className="bg-card rounded-xl border border-border shadow-2xl overflow-hidden"
+        style={{ width: popupWidth }}
+      >
         {/* Selected Text Preview */}
-        <div className="p-4 border-b border-border bg-muted/30">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm leading-relaxed line-clamp-3 text-muted-foreground">
+        <div className="p-3 sm:p-4 border-b border-border bg-muted/30">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm leading-relaxed line-clamp-2 text-muted-foreground">
               "{data.text}"
             </p>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-md hover:bg-muted transition-colors shrink-0"
+              className="p-1 rounded-md hover:bg-muted transition-colors shrink-0"
             >
               <X className="w-4 h-4 text-muted-foreground" />
             </button>
@@ -165,14 +171,13 @@ export function SelectionPopup({
         </div>
 
         {/* Actions */}
-        <div className="p-4 space-y-3">
+        <div className="p-3 sm:p-4 space-y-2 sm:space-y-3">
           {/* Translate with language selector */}
-          <div className="flex gap-2">
+          <div className="flex gap-1.5 sm:gap-2">
             <Select value={lastTranslateLang} onValueChange={onLanguageChange}>
-              <SelectTrigger className="flex-1 h-9 text-sm">
-                <Languages className="w-4 h-4 mr-2" />
+              <SelectTrigger className="flex-1 h-8 sm:h-9 text-xs sm:text-sm">
+                <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5" />
                 <SelectValue placeholder="Translate to..." />
-                <ChevronDown className="w-4 h-4 ml-auto" />
               </SelectTrigger>
               <SelectContent>
                 {SUPPORTED_LANGUAGES.filter(l => l.code !== 'en').map((lang) => (
@@ -185,51 +190,55 @@ export function SelectionPopup({
             <Button 
               onClick={handleTranslate} 
               disabled={isLoading}
-              className="shrink-0 h-9 px-4 text-sm"
+              className="shrink-0 h-8 sm:h-9 px-3 text-xs sm:text-sm"
             >
               {isLoading && activeAction === 'translate' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 'Translate'
               )}
             </Button>
           </div>
 
-          {/* Action buttons row */}
-          <div className="flex gap-2">
+          {/* Action buttons row - responsive grid */}
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
             <Button
               variant="outline"
               onClick={handleDefine}
               disabled={isLoading}
-              className="flex-1 h-9 text-sm"
+              className="h-8 sm:h-9 text-xs sm:text-sm px-2"
             >
               {isLoading && activeAction === 'define' ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <BookOpen className="w-4 h-4 mr-1.5" />
+                <>
+                  <BookOpen className="w-3.5 h-3.5 sm:mr-1" />
+                  <span className="hidden sm:inline">Define</span>
+                </>
               )}
-              Define
             </Button>
             <Button
               variant="outline"
               onClick={handleSimplify}
               disabled={isLoading}
-              className="flex-1 h-9 text-sm"
+              className="h-8 sm:h-9 text-xs sm:text-sm px-2"
             >
               {isLoading && activeAction === 'simplify' ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Sparkles className="w-4 h-4 mr-1.5" />
+                <>
+                  <Sparkles className="w-3.5 h-3.5 sm:mr-1" />
+                  <span className="hidden sm:inline">Simplify</span>
+                </>
               )}
-              Simplify
             </Button>
             {onToggleHighlight && (
               <Button
                 variant={isHighlighted ? "default" : "outline"}
                 onClick={handleToggleHighlight}
-                className={cn("h-9 text-sm px-3", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
+                className={cn("h-8 sm:h-9 px-2", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
               >
-                <Highlighter className="w-4 h-4" />
+                <Highlighter className="w-3.5 h-3.5" />
               </Button>
             )}
             {onAddToDictionary && (
@@ -237,13 +246,13 @@ export function SelectionPopup({
                 variant="outline"
                 onClick={handleAddToDictionary}
                 disabled={isLoading && activeAction === 'dictionary'}
-                className="h-9 text-sm px-3"
+                className="h-8 sm:h-9 px-2"
                 title="Add to Dictionary"
               >
                 {isLoading && activeAction === 'dictionary' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <BookPlus className="w-4 h-4" />
+                  <BookPlus className="w-3.5 h-3.5" />
                 )}
               </Button>
             )}
@@ -251,7 +260,7 @@ export function SelectionPopup({
 
           {/* Result View */}
           {result && (
-            <div className="p-3 bg-muted/50 rounded-lg border border-border max-h-56 overflow-y-auto">
+            <div className="p-2 sm:p-3 bg-muted/50 rounded-lg border border-border max-h-48 sm:max-h-56 overflow-y-auto">
               <p 
                 className="text-sm leading-relaxed whitespace-pre-wrap"
                 dangerouslySetInnerHTML={{ 
