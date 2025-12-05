@@ -110,7 +110,6 @@ function parseZipEntries(bytes: Uint8Array): ZipEntry[] {
   let offset = 0;
   
   while (offset < bytes.length - 4) {
-    // Look for local file header signature (0x04034b50)
     if (bytes[offset] === 0x50 && bytes[offset + 1] === 0x4B && 
         bytes[offset + 2] === 0x03 && bytes[offset + 3] === 0x04) {
       
@@ -148,7 +147,6 @@ async function decompressDeflate(compressedData: Uint8Array): Promise<Uint8Array
     const writer = ds.writable.getWriter();
     const reader = ds.readable.getReader();
     
-    // Create a new ArrayBuffer copy to satisfy type requirements
     const buffer = new ArrayBuffer(compressedData.length);
     new Uint8Array(buffer).set(compressedData);
     await writer.write(buffer);
@@ -179,7 +177,6 @@ async function decompressDeflate(compressedData: Uint8Array): Promise<Uint8Array
 async function extractDocxText(arrayBuffer: ArrayBuffer): Promise<string> {
   const bytes = new Uint8Array(arrayBuffer);
   
-  // Check for ZIP signature
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4B) {
     throw new Error('Invalid DOCX file format - not a ZIP archive');
   }
@@ -187,7 +184,6 @@ async function extractDocxText(arrayBuffer: ArrayBuffer): Promise<string> {
   const entries = parseZipEntries(bytes);
   console.log(`Found ${entries.length} entries in DOCX`);
   
-  // Find document.xml
   const documentEntry = entries.find(e => 
     e.fileName === 'word/document.xml' || 
     e.fileName.endsWith('/document.xml')
@@ -207,26 +203,20 @@ async function extractDocxText(arrayBuffer: ArrayBuffer): Promise<string> {
   );
   
   if (documentEntry.compressionMethod === 0) {
-    // Stored (no compression)
     xmlContent = new TextDecoder().decode(compressedData);
   } else if (documentEntry.compressionMethod === 8) {
-    // Deflate compression
     try {
       const decompressed = await decompressDeflate(compressedData);
       xmlContent = new TextDecoder().decode(decompressed);
     } catch (e) {
       console.error('Failed to decompress:', e);
-      // Fallback: try to extract text directly from raw bytes
       xmlContent = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
     }
   } else {
     throw new Error(`Unsupported compression method: ${documentEntry.compressionMethod}`);
   }
   
-  // Extract text from XML
   const textParts: string[] = [];
-  
-  // Match <w:t> tags (Word text elements)
   const textMatches = xmlContent.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) || [];
   for (const match of textMatches) {
     const text = match.replace(/<[^>]+>/g, '');
@@ -235,7 +225,6 @@ async function extractDocxText(arrayBuffer: ArrayBuffer): Promise<string> {
     }
   }
   
-  // Also check for paragraph breaks to add line breaks
   let result = '';
   const paragraphs = xmlContent.split(/<\/w:p>/);
   
@@ -258,7 +247,6 @@ function extractPdfText(bytes: Uint8Array): string {
   const content = new TextDecoder('latin1').decode(bytes);
   const extractedParts: string[] = [];
   
-  // Method 1: Extract text from Tj and TJ operators
   const tjMatches = content.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*Tj/g) || [];
   for (const match of tjMatches) {
     const textMatch = match.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)/);
@@ -270,7 +258,6 @@ function extractPdfText(bytes: Uint8Array): string {
     }
   }
   
-  // Method 2: Extract from TJ arrays
   const tjArrayMatches = content.match(/\[((?:\([^)]*\)|[^\]])*)\]\s*TJ/gi) || [];
   for (const match of tjArrayMatches) {
     const innerMatch = match.match(/\[((?:\([^)]*\)|[^\]])*)\]/);
@@ -284,10 +271,8 @@ function extractPdfText(bytes: Uint8Array): string {
     }
   }
   
-  // Method 3: Look for BT...ET text blocks
   const btBlocks = content.match(/BT[\s\S]*?ET/g) || [];
   for (const block of btBlocks) {
-    // Extract all text operators within the block
     const operators = block.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*T[jJ]/g) || [];
     for (const op of operators) {
       const textMatch = op.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)/);
@@ -300,10 +285,8 @@ function extractPdfText(bytes: Uint8Array): string {
     }
   }
   
-  // Method 4: Try to extract from content streams
   const streamMatches = content.match(/stream\r?\n([\s\S]*?)\r?\nendstream/g) || [];
   for (const stream of streamMatches) {
-    // Look for readable ASCII text patterns in streams
     const readableText = stream.match(/\(([A-Za-z][A-Za-z0-9 .,!?;:'"()-]{2,})\)/g) || [];
     for (const match of readableText) {
       const text = decodePdfString(match.slice(1, -1));
@@ -313,14 +296,12 @@ function extractPdfText(bytes: Uint8Array): string {
     }
   }
   
-  // Clean and deduplicate
   const seen = new Set<string>();
   const uniqueParts: string[] = [];
   
   for (const part of extractedParts) {
     const cleaned = part.trim();
     if (cleaned.length > 0 && !seen.has(cleaned)) {
-      // Filter out obvious non-text
       if (/[a-zA-Z]{2,}/.test(cleaned)) {
         seen.add(cleaned);
         uniqueParts.push(cleaned);
@@ -328,10 +309,7 @@ function extractPdfText(bytes: Uint8Array): string {
     }
   }
   
-  // Join with spaces, trying to preserve some structure
   let result = uniqueParts.join(' ');
-  
-  // Clean up multiple spaces
   result = result.replace(/\s+/g, ' ').trim();
   
   return result;
@@ -348,6 +326,67 @@ function decodePdfString(str: string): string {
     .replace(/\\(\d{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)));
 }
 
+// OCR using Lovable AI with vision capabilities
+async function extractTextWithOCR(bytes: Uint8Array, fileName: string): Promise<string> {
+  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+  
+  if (!LOVABLE_API_KEY) {
+    console.log('LOVABLE_API_KEY not available for OCR');
+    return '';
+  }
+  
+  console.log('Attempting OCR extraction using Lovable AI...');
+  
+  // Convert PDF bytes to base64
+  const base64Data = btoa(String.fromCharCode(...bytes));
+  
+  try {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: 'Please extract and transcribe ALL the text content from this PDF document. Include all paragraphs, headings, lists, and any other text you can see. Preserve the original structure and formatting as much as possible. Return ONLY the extracted text, no commentary or explanations.'
+              },
+              {
+                type: 'image_url',
+                image_url: {
+                  url: `data:application/pdf;base64,${base64Data}`
+                }
+              }
+            ]
+          }
+        ],
+        max_tokens: 8000,
+      }),
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('OCR API error:', response.status, errorText);
+      return '';
+    }
+    
+    const data = await response.json();
+    const extractedText = data.choices?.[0]?.message?.content || '';
+    
+    console.log(`OCR extracted ${extractedText.length} characters`);
+    return extractedText;
+  } catch (error) {
+    console.error('OCR extraction error:', error);
+    return '';
+  }
+}
+
 serve(async (req) => {
   const startTime = Date.now();
   const clientIP = getClientIP(req);
@@ -358,7 +397,6 @@ serve(async (req) => {
   }
 
   try {
-    // Abuse detection check
     const abuseCheck = detectAbuse(clientIP, userAgent);
     if (abuseCheck.isAbusive) {
       logRequest(clientIP, 403, userAgent, 'blocked', 0, Date.now() - startTime);
@@ -368,7 +406,6 @@ serve(async (req) => {
       });
     }
     
-    // Rate limiting check
     const rateLimit = checkRateLimit(clientIP);
     
     if (!rateLimit.allowed) {
@@ -394,7 +431,6 @@ serve(async (req) => {
       });
     }
 
-    // Server-side file size validation
     if (file.size > MAX_FILE_SIZE) {
       return new Response(JSON.stringify({ error: `File size exceeds maximum limit of ${MAX_FILE_SIZE / (1024 * 1024)}MB` }), {
         status: 400,
@@ -402,7 +438,6 @@ serve(async (req) => {
       });
     }
 
-    // File type validation
     const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
     const isAllowedType = ALLOWED_TYPES.includes(file.type) || ALLOWED_EXTENSIONS.includes(fileExtension);
     
@@ -418,30 +453,39 @@ serve(async (req) => {
     const fileType = file.type;
     let text = '';
 
-    // Handle text files directly
     if (fileType === 'text/plain' || file.name.endsWith('.txt')) {
       text = await file.text();
     } 
-    // For PDF files
     else if (fileType === 'application/pdf' || file.name.endsWith('.pdf')) {
       const arrayBuffer = await file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       
+      // Try standard extraction first
       text = extractPdfText(bytes);
       
+      // If minimal text extracted, try OCR
+      if (text.length < 100) {
+        console.log('Standard PDF extraction yielded minimal text, attempting OCR...');
+        const ocrText = await extractTextWithOCR(bytes, file.name);
+        
+        if (ocrText.length > text.length) {
+          text = ocrText;
+          console.log('Using OCR-extracted text');
+        }
+      }
+      
       if (text.length < 50) {
-        console.log('PDF extraction yielded minimal text, returning fallback message');
+        console.log('All extraction methods yielded minimal text');
         text = "Could not extract readable text from this PDF. The PDF may be:\n\n" +
-               "• Image-based (scanned document)\n" +
                "• Password protected\n" +
-               "• Using custom fonts/encoding\n\n" +
+               "• Corrupted or damaged\n" +
+               "• Using unsupported encoding\n\n" +
                "Please try:\n" +
                "1. Copy and paste the text manually\n" +
                "2. Use a PDF to text converter tool\n" +
                "3. Upload a different format (TXT or DOCX)";
       }
     }
-    // For Word documents (DOCX)
     else if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || file.name.endsWith('.docx')) {
       const arrayBuffer = await file.arrayBuffer();
       
