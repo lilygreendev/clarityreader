@@ -193,32 +193,46 @@ serve(async (req) => {
 
     const origin = urlObj.origin;
 
-    // Fetch the webpage with comprehensive browser-like headers
-    const response = await fetch(url, {
-      headers: {
+    // Try multiple fetch strategies
+    let response: Response | null = null;
+    let lastError: string = '';
+    
+    const fetchStrategies: Record<string, string>[] = [
+      // Strategy 1: Full browser headers
+      {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
-        'Accept-Encoding': 'gzip, deflate, br',
         'Cache-Control': 'no-cache',
-        'Pragma': 'no-cache',
         'Referer': origin,
-        'Sec-Ch-Ua': '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
-        'Sec-Ch-Ua-Mobile': '?0',
-        'Sec-Ch-Ua-Platform': '"Windows"',
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate',
-        'Sec-Fetch-Site': 'none',
-        'Sec-Fetch-User': '?1',
-        'Upgrade-Insecure-Requests': '1',
       },
-    });
+      // Strategy 2: Googlebot (some sites allow this)
+      {
+        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+      // Strategy 3: Simple fetch
+      {
+        'User-Agent': 'Mozilla/5.0 (compatible)',
+        'Accept': 'text/html,*/*',
+      },
+    ];
 
-    if (!response.ok) {
-      if (response.status === 403) {
+    for (const headers of fetchStrategies) {
+      try {
+        response = await fetch(url, { headers, redirect: 'follow' });
+        if (response.ok) break;
+        lastError = `Status ${response.status}`;
+      } catch (e) {
+        lastError = e instanceof Error ? e.message : 'Fetch failed';
+      }
+    }
+
+    if (!response || !response.ok) {
+      if (response?.status === 403) {
         throw new Error(`This website (${urlObj.hostname}) blocks automated access. Try copying and pasting the text directly.`);
       }
-      throw new Error(`Failed to fetch URL: ${response.status}`);
+      throw new Error(`Failed to fetch URL: ${lastError}`);
     }
 
     const html = await response.text();

@@ -18,6 +18,7 @@ import { useAnnotations } from "@/hooks/useAnnotations";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useReadingStats } from "@/hooks/useReadingStats";
 import { useHighlights } from "@/hooks/useHighlights";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { chunkText } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
@@ -28,9 +29,10 @@ const ONBOARDING_KEY = "clearread-onboarding-shown";
 const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
 const Index = () => {
+  const isMobile = useIsMobile();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(true);
+  const [showSidebar, setShowSidebar] = useState(!isMobile);
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
@@ -183,64 +185,80 @@ const Index = () => {
         onToggleSettings={() => setShowSidebar(!showSidebar)}
       />
 
-      <main className="flex-1 flex overflow-hidden">
+      <main className="flex-1 flex overflow-hidden relative">
+        {/* Mobile overlay backdrop */}
+        {isMobile && showSidebar && (
+          <div 
+            className="absolute inset-0 bg-black/50 z-20"
+            onClick={() => setShowSidebar(false)}
+          />
+        )}
+        
         {/* Sidebar */}
         <aside
           className={cn(
-            "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0 relative",
-            showSidebar ? "w-[340px]" : "w-0 overflow-hidden",
+            "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
+            isMobile 
+              ? cn(
+                  "absolute left-0 top-0 bottom-0 z-30 w-[85vw] max-w-[340px]",
+                  showSidebar ? "translate-x-0" : "-translate-x-full"
+                )
+              : cn(showSidebar ? "w-[340px]" : "w-0 overflow-hidden"),
           )}
         >
-          <div className="w-[340px] h-full flex flex-col">
+          <div className={cn(
+            "h-full flex flex-col",
+            isMobile ? "w-full" : "w-[340px]"
+          )}>
             {/* Tabs */}
             <div className="flex border-b border-border bg-muted/30">
               <button
                 onClick={() => setActiveTab("input")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "input"
                     ? "text-primary border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
                 <FileText className="w-4 h-4" />
-                Input
+                <span className="hidden sm:inline">Input</span>
               </button>
               <button
                 onClick={() => setActiveTab("settings")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "settings"
                     ? "text-primary border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
                 <Settings className="w-4 h-4" />
-                Settings
+                <span className="hidden sm:inline">Settings</span>
               </button>
               <button
                 onClick={() => setActiveTab("dictionary")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "dictionary"
                     ? "text-primary border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
                 <Book className="w-4 h-4" />
-                Words
+                <span className="hidden sm:inline">Words</span>
               </button>
               <button
                 onClick={() => setActiveTab("stats")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors",
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "stats"
                     ? "text-primary border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
                 <TrendingUp className="w-4 h-4" />
-                Stats
+                <span className="hidden sm:inline">Stats</span>
               </button>
             </div>
 
@@ -295,19 +313,28 @@ const Index = () => {
             variant="ghost"
             size="icon"
             onClick={() => setShowSidebar(true)}
-            className="absolute left-2 top-20 z-30 w-10 h-10 rounded-full bg-card border shadow-md"
+            className={cn(
+              "absolute z-30 rounded-full bg-card border shadow-md",
+              isMobile ? "left-2 top-2 w-10 h-10" : "left-2 top-20 w-10 h-10"
+            )}
           >
             <PanelLeft className="w-5 h-5" />
           </Button>
         )}
 
         {/* Reading View */}
-        <section className="flex-1 p-6 overflow-hidden">
+        <section className={cn(
+          "flex-1 overflow-hidden",
+          isMobile ? "p-2" : "p-6"
+        )}>
           <div className="h-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
             {/* Reading Header with Toolbar */}
-            <div className="px-6 py-4 border-b border-border bg-muted/20">
-              <div className="flex items-center justify-between flex-wrap gap-4">
-                <div>
+            <div className={cn(
+              "border-b border-border bg-muted/20",
+              isMobile ? "px-3 py-2" : "px-6 py-4"
+            )}>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className={isMobile ? "hidden" : ""}>
                   <h2 className="text-xl font-bold">Reading View</h2>
                   <p className="text-sm text-muted-foreground">Your accessible reading space</p>
                 </div>
@@ -324,6 +351,7 @@ const Index = () => {
                   onSkipForward={() => readingDisplayRef.current?.skipForward()}
                   onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
                   hasContent={chunks.length > 0}
+                  isMobile={isMobile}
                 />
               </div>
             </div>
@@ -335,8 +363,11 @@ const Index = () => {
                 className="h-full overflow-y-auto"
               >
                 <div 
-                  className="mx-auto px-8 py-6"
-                  style={{ maxWidth: `${settings.columnWidth}%` }}
+                  className={cn(
+                    "mx-auto",
+                    isMobile ? "px-3 py-4" : "px-8 py-6"
+                  )}
+                  style={{ maxWidth: isMobile ? '100%' : `${settings.columnWidth}%` }}
                 >
                   <ReadingDisplay
                     ref={readingDisplayRef}

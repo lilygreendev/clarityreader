@@ -31,6 +31,7 @@ interface ReadingToolbarProps {
   onSkipForward: () => void;
   onSkipBackward: () => void;
   hasContent: boolean;
+  isMobile?: boolean;
 }
 
 export function ReadingToolbar({
@@ -46,14 +47,15 @@ export function ReadingToolbar({
   onSkipForward,
   onSkipBackward,
   hasContent,
+  isMobile = false,
 }: ReadingToolbarProps) {
   const isPlaying = isSpeaking && !isPaused;
 
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className={cn("flex items-center gap-1.5 sm:gap-2 flex-wrap", isMobile && "w-full justify-center")}>
       {/* TTS Controls */}
       <div className={cn(
-        "flex items-center gap-1 rounded-lg p-1 transition-all",
+        "flex items-center gap-0.5 sm:gap-1 rounded-lg p-0.5 sm:p-1 transition-all",
         isPlaying ? "bg-primary/20 ring-2 ring-primary/50" : "bg-muted/50"
       )}>
         <Button
@@ -61,10 +63,10 @@ export function ReadingToolbar({
           size="icon"
           onClick={onSkipBackward}
           disabled={!hasContent || (!isSpeaking && !isPaused)}
-          className="w-8 h-8 rounded-md"
+          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
           title="Skip backward"
         >
-          <Rewind className="w-4 h-4" />
+          <Rewind className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
         </Button>
         
         <Button
@@ -72,15 +74,16 @@ export function ReadingToolbar({
           disabled={!hasContent}
           size="icon"
           className={cn(
-            "w-10 h-10 rounded-full transition-all",
+            "rounded-full transition-all",
+            isMobile ? "w-8 h-8" : "w-10 h-10",
             isPlaying && "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
           )}
           title={isPlaying ? "Pause" : "Listen"}
         >
           {isPlaying ? (
-            <Pause className="w-5 h-5" />
+            <Pause className={isMobile ? "w-4 h-4" : "w-5 h-5"} />
           ) : (
-            <Play className="w-5 h-5 ml-0.5" />
+            <Play className={cn("ml-0.5", isMobile ? "w-4 h-4" : "w-5 h-5")} />
           )}
         </Button>
 
@@ -89,18 +92,18 @@ export function ReadingToolbar({
           size="icon"
           onClick={onSkipForward}
           disabled={!hasContent || (!isSpeaking && !isPaused)}
-          className="w-8 h-8 rounded-md"
+          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
           title="Skip forward"
         >
-          <FastForward className="w-4 h-4" />
+          <FastForward className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
         </Button>
       </div>
 
       {/* Speed Control */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="h-9 px-3 gap-2">
-            <Volume2 className="w-4 h-4" />
+          <Button variant="outline" size="sm" className={cn("gap-1.5", isMobile ? "h-8 px-2" : "h-9 px-3")}>
+            <Volume2 className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
             <span className="text-xs font-medium tabular-nums">{speed.toFixed(1)}x</span>
           </Button>
         </PopoverTrigger>
@@ -121,53 +124,53 @@ export function ReadingToolbar({
         </PopoverContent>
       </Popover>
 
-      {/* Divider */}
-      <div className="w-px h-6 bg-border" />
+      {/* Divider - hide on mobile */}
+      {!isMobile && <div className="w-px h-6 bg-border" />}
 
       {/* Font Size Controls */}
-      <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+      <div className={cn("flex items-center gap-0.5 sm:gap-1 bg-muted/50 rounded-lg p-0.5 sm:p-1")}>
         <Button
           variant="ghost"
           size="icon"
           onClick={() => onFontSizeChange(Math.max(14, fontSize - 2))}
-          className="w-8 h-8 rounded-md"
+          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
           title="Decrease font size"
         >
-          <Minus className="w-4 h-4" />
+          <Minus className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
         </Button>
-        <span className="text-xs font-medium tabular-nums min-w-[36px] text-center">
+        <span className={cn("font-medium tabular-nums text-center", isMobile ? "text-xs min-w-[32px]" : "text-xs min-w-[36px]")}>
           {fontSize}px
         </span>
         <Button
           variant="ghost"
           size="icon"
           onClick={() => onFontSizeChange(Math.min(36, fontSize + 2))}
-          className="w-8 h-8 rounded-md"
+          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
           title="Increase font size"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
         </Button>
       </div>
 
-      {/* Divider */}
-      <div className="w-px h-6 bg-border" />
+      {/* Divider - hide on mobile */}
+      {!isMobile && <div className="w-px h-6 bg-border" />}
 
       {/* Theme Toggle */}
       <Button
         variant="outline"
         size="sm"
         onClick={onThemeToggle}
-        className="h-9 px-3 gap-2"
+        className={cn("gap-1.5", isMobile ? "h-8 px-2" : "h-9 px-3")}
       >
         {theme === 'dark' ? (
           <>
-            <Sun className="w-4 h-4" />
-            <span className="text-xs">Light</span>
+            <Sun className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
+            {!isMobile && <span className="text-xs">Light</span>}
           </>
         ) : (
           <>
-            <Moon className="w-4 h-4" />
-            <span className="text-xs">Dark</span>
+            <Moon className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
+            {!isMobile && <span className="text-xs">Dark</span>}
           </>
         )}
       </Button>
