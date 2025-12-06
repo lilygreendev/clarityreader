@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Upload, FileText, Loader2 } from 'lucide-react';
+import { Upload, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -23,15 +23,8 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
     }
 
     // Check file type
-    const allowedTypes = [
-      'application/pdf',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'text/plain'
-    ];
     const allowedExtensions = ['.pdf', '.docx', '.txt'];
-    
-    const isAllowedType = allowedTypes.includes(file.type) || 
-      allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+    const isAllowedType = allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
     
     if (!isAllowedType) {
       toast.error('Please upload a PDF, Word (.docx), or text file.');
@@ -41,16 +34,23 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
     setIsLoading(true);
     
     try {
-      const formData = new FormData();
-      formData.append('file', file);
+      // Convert file to base64
+      const arrayBuffer = await file.arrayBuffer();
+      const base64 = btoa(
+        new Uint8Array(arrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
+      );
 
       const { data, error } = await supabase.functions.invoke('parse-document', {
-        body: formData,
+        body: {
+          fileData: base64,
+          fileName: file.name,
+          fileType: file.type,
+        },
       });
 
       if (error) throw error;
       
-      if (data.text) {
+      if (data?.text) {
         onTextExtracted(data.text, data.fileName || file.name);
         toast.success(`Loaded: ${file.name}`);
       } else {

@@ -5,41 +5,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const ALLOWED_TYPES = [
-  'text/plain',
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-];
-const ALLOWED_EXTENSIONS = ['.txt', '.pdf', '.docx'];
-
-// Rate limiting
-const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const MAX_REQUESTS_PER_WINDOW = 10;
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
-
-function getClientIP(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
-         req.headers.get('x-real-ip') || 'unknown';
-}
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const record = rateLimitMap.get(ip);
-  
-  if (!record || now > record.resetTime) {
-    rateLimitMap.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  
-  if (record.count >= MAX_REQUESTS_PER_WINDOW) {
-    return false;
-  }
-  
-  record.count++;
-  return true;
-}
-
 // ZIP utilities for DOCX
 function readUint16LE(bytes: Uint8Array, offset: number): number {
   return bytes[offset] | (bytes[offset + 1] << 8);
@@ -90,8 +55,8 @@ async function decompressDeflate(data: Uint8Array): Promise<Uint8Array> {
   
   const buffer = new ArrayBuffer(data.length);
   new Uint8Array(buffer).set(data);
-  await writer.write(buffer);
-  await writer.close();
+  writer.write(buffer);
+  writer.close();
   
   const chunks: Uint8Array[] = [];
   while (true) {
@@ -110,9 +75,7 @@ async function decompressDeflate(data: Uint8Array): Promise<Uint8Array> {
   return result;
 }
 
-async function extractDocxText(arrayBuffer: ArrayBuffer): Promise<string> {
-  const bytes = new Uint8Array(arrayBuffer);
-  
+async function extractDocxText(bytes: Uint8Array): Promise<string> {
   // Verify ZIP signature
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4B) {
     throw new Error('Invalid DOCX format');
@@ -196,63 +159,47 @@ function decodePdfStr(s: string): string {
     .replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)));
 }
 
+function base64ToUint8Array(base64: string): Uint8Array {
+  const binaryString = atob(base64);
+  const bytes = new Uint8Array(binaryString.length);
+  for (let i = 0; i < binaryString.length; i++) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  return bytes;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const clientIP = getClientIP(req);
-  
   try {
-    if (!checkRateLimit(clientIP)) {
-      return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
-        status: 429,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const formData = await req.formData();
-    const file = formData.get('file') as File;
+    const { fileData, fileName, fileType } = await req.json();
     
-    if (!file) {
+    if (!fileData || !fileName) {
       return new Response(JSON.stringify({ error: 'No file provided' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      return new Response(JSON.stringify({ error: 'File too large (max 10MB)' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const ext = '.' + file.name.split('.').pop()?.toLowerCase();
-    if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXTENSIONS.includes(ext)) {
-      return new Response(JSON.stringify({ error: 'Unsupported file type' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    console.log(`Processing: ${file.name}, size: ${file.size}`);
+    console.log(`Processing: ${fileName}`);
+    const bytes = base64ToUint8Array(fileData);
     let text = '';
 
-    if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
-      text = await file.text();
+    if (fileName.endsWith('.txt')) {
+      text = new TextDecoder().decode(bytes);
     } 
-    else if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+    else if (fileName.endsWith('.pdf')) {
       text = extractPdfText(bytes);
       
       if (text.length < 50) {
         text = "Could not extract text from this PDF. It may be image-based or use custom encoding. Please copy the text manually or try a different format.";
       }
     }
-    else if (file.type.includes('wordprocessingml') || file.name.endsWith('.docx')) {
+    else if (fileName.endsWith('.docx')) {
       try {
-        text = await extractDocxText(await file.arrayBuffer());
+        text = await extractDocxText(bytes);
         if (text.length < 10) {
           text = "Could not extract text from this document. Please save as .txt or copy the text manually.";
         }
@@ -262,9 +209,9 @@ serve(async (req) => {
       }
     }
 
-    console.log(`Extracted ${text.length} chars from ${file.name}`);
+    console.log(`Extracted ${text.length} chars from ${fileName}`);
     
-    return new Response(JSON.stringify({ text, fileName: file.name }), {
+    return new Response(JSON.stringify({ text, fileName }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
