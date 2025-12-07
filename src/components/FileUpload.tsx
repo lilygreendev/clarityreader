@@ -1,8 +1,9 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Upload, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
 interface FileUploadProps {
   onTextExtracted: (text: string, fileName: string) => void;
@@ -10,12 +11,11 @@ interface FileUploadProps {
 
 export function FileUpload({ onTextExtracted }: FileUploadProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dropZoneRef = useRef<HTMLDivElement>(null);
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processFile = async (file: File) => {
     // Check file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
       toast.error('File too large. Maximum size is 10MB.');
@@ -67,8 +67,56 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
     }
   };
 
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processFile(file);
+  };
+
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget === dropZoneRef.current && !dropZoneRef.current?.contains(e.relatedTarget as Node)) {
+      setIsDragging(false);
+    }
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await processFile(file);
+    }
+  }, [onTextExtracted]);
+
   return (
-    <div>
+    <div
+      ref={dropZoneRef}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+      className={cn(
+        "relative rounded-md border-2 border-dashed transition-colors",
+        isDragging 
+          ? "border-primary bg-primary/5" 
+          : "border-transparent hover:border-muted-foreground/30"
+      )}
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -82,17 +130,25 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
         size="sm"
         onClick={() => fileInputRef.current?.click()}
         disabled={isLoading}
-        className="w-full h-8 text-xs"
+        className={cn(
+          "w-full h-8 text-xs",
+          isDragging && "pointer-events-none"
+        )}
       >
         {isLoading ? (
           <>
             <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
             Processing...
           </>
+        ) : isDragging ? (
+          <>
+            <Upload className="w-3 h-3 mr-1.5" />
+            Drop file here
+          </>
         ) : (
           <>
             <Upload className="w-3 h-3 mr-1.5" />
-            Upload PDF/DOCX
+            Upload or Drop PDF/DOCX
           </>
         )}
       </Button>
