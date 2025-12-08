@@ -174,7 +174,32 @@ serve(async (req) => {
   }
 
   try {
-    const { fileData, fileName, fileType } = await req.json();
+    const contentType = req.headers.get('content-type') || '';
+    let fileData: string;
+    let fileName: string;
+    
+    // Try to parse request body
+    const bodyText = await req.text();
+    console.log('Received body length:', bodyText.length);
+    
+    if (!bodyText || bodyText.length === 0) {
+      return new Response(JSON.stringify({ error: 'Empty request body' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    
+    try {
+      const parsed = JSON.parse(bodyText);
+      fileData = parsed.fileData;
+      fileName = parsed.fileName;
+    } catch (parseError) {
+      console.error('JSON parse error:', parseError, 'Body preview:', bodyText.substring(0, 100));
+      return new Response(JSON.stringify({ error: 'Invalid JSON in request body' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     
     if (!fileData || !fileName) {
       return new Response(JSON.stringify({ error: 'No file provided' }), {
@@ -183,21 +208,21 @@ serve(async (req) => {
       });
     }
 
-    console.log(`Processing: ${fileName}`);
+    console.log(`Processing: ${fileName}, data length: ${fileData.length}`);
     const bytes = base64ToUint8Array(fileData);
     let text = '';
 
-    if (fileName.endsWith('.txt')) {
+    if (fileName.toLowerCase().endsWith('.txt')) {
       text = new TextDecoder().decode(bytes);
     } 
-    else if (fileName.endsWith('.pdf')) {
+    else if (fileName.toLowerCase().endsWith('.pdf')) {
       text = extractPdfText(bytes);
       
       if (text.length < 50) {
         text = "Could not extract text from this PDF. It may be image-based or use custom encoding. Please copy the text manually or try a different format.";
       }
     }
-    else if (fileName.endsWith('.docx')) {
+    else if (fileName.toLowerCase().endsWith('.docx')) {
       try {
         text = await extractDocxText(bytes);
         if (text.length < 10) {
