@@ -9,7 +9,9 @@ import {
   X,
   ChevronDown,
   Highlighter,
-  BookPlus
+  BookPlus,
+  Copy,
+  Check
 } from 'lucide-react';
 import {
   Select,
@@ -49,6 +51,18 @@ export function SelectionPopup({
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(data.text);
+      setCopied(true);
+      toast.success('Copied to clipboard!');
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      toast.error('Failed to copy text');
+    }
+  };
 
   const handleTranslate = async () => {
     setIsLoading(true);
@@ -163,15 +177,34 @@ export function SelectionPopup({
         {/* Selected Text Preview */}
         <div className="p-3 sm:p-4 border-b border-border bg-muted/30">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-sm leading-relaxed line-clamp-2 text-muted-foreground">
+            <p className="text-sm leading-relaxed line-clamp-2 text-muted-foreground flex-1">
               "{data.text}"
             </p>
-            <button
-              onClick={onClose}
-              className="p-1 rounded-md hover:bg-muted transition-colors shrink-0"
-            >
-              <X className="w-4 h-4 text-muted-foreground" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={handleCopy}
+                    className="p-1 rounded-md hover:bg-muted transition-colors"
+                  >
+                    {copied ? (
+                      <Check className="w-4 h-4 text-green-500" />
+                    ) : (
+                      <Copy className="w-4 h-4 text-muted-foreground" />
+                    )}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{copied ? 'Copied!' : 'Copy to clipboard'}</p>
+                </TooltipContent>
+              </Tooltip>
+              <button
+                onClick={onClose}
+                className="p-1 rounded-md hover:bg-muted transition-colors"
+              >
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
           </div>
         </div>
 
