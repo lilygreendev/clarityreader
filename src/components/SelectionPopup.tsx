@@ -212,7 +212,7 @@ export function SelectionPopup({
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <>
-                  <BookOpen className="w-3.5 h-3.5 sm:mr-1" />
+                  <BookOpen className="w-3.5 h-3.5 sm:mr-1 shrink-0" />
                   <span className="hidden sm:inline">Define</span>
                 </>
               )}
@@ -227,7 +227,7 @@ export function SelectionPopup({
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <>
-                  <Sparkles className="w-3.5 h-3.5 sm:mr-1" />
+                  <Sparkles className="w-3.5 h-3.5 sm:mr-1 shrink-0" />
                   <span className="hidden sm:inline">Simplify</span>
                 </>
               )}
@@ -238,7 +238,7 @@ export function SelectionPopup({
                 onClick={handleToggleHighlight}
                 className={cn("h-8 sm:h-9 px-2", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
               >
-                <Highlighter className="w-3.5 h-3.5" />
+                <Highlighter className="w-3.5 h-3.5 shrink-0" />
               </Button>
             )}
             {onAddToDictionary && (
@@ -252,7 +252,7 @@ export function SelectionPopup({
                 {isLoading && activeAction === 'dictionary' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <BookPlus className="w-3.5 h-3.5" />
+                  <BookPlus className="w-3.5 h-3.5 shrink-0" />
                 )}
               </Button>
             )}
