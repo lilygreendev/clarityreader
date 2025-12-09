@@ -18,6 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -233,29 +238,41 @@ export function SelectionPopup({
               )}
             </Button>
             {onToggleHighlight && (
-              <Button
-                variant={isHighlighted ? "default" : "outline"}
-                onClick={handleToggleHighlight}
-                className={cn("h-10 sm:h-11 w-14 px-0", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
-                title="Highlight"
-              >
-                <Highlighter className="w-5 h-5 shrink-0" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={isHighlighted ? "default" : "outline"}
+                    onClick={handleToggleHighlight}
+                    className={cn("h-10 sm:h-11 w-14 px-0", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
+                  >
+                    <Highlighter className="w-5 h-5 shrink-0" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{isHighlighted ? 'Remove Highlight' : 'Highlight'}</p>
+                </TooltipContent>
+              </Tooltip>
             )}
             {onAddToDictionary && (
-              <Button
-                variant="outline"
-                onClick={handleAddToDictionary}
-                disabled={isLoading && activeAction === 'dictionary'}
-                className="h-10 sm:h-11 w-14 px-0"
-                title="Add to Dictionary"
-              >
-                {isLoading && activeAction === 'dictionary' ? (
-                  <Loader2 className="w-5 h-5 animate-spin shrink-0" />
-                ) : (
-                  <BookPlus className="w-5 h-5 shrink-0" />
-                )}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    onClick={handleAddToDictionary}
+                    disabled={isLoading && activeAction === 'dictionary'}
+                    className="h-10 sm:h-11 w-14 px-0"
+                  >
+                    {isLoading && activeAction === 'dictionary' ? (
+                      <Loader2 className="w-5 h-5 animate-spin shrink-0" />
+                    ) : (
+                      <BookPlus className="w-5 h-5 shrink-0" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Add to Dictionary</p>
+                </TooltipContent>
+              </Tooltip>
             )}
           </div>
 
