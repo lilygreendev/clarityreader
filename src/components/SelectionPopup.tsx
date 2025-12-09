@@ -236,7 +236,7 @@ export function SelectionPopup({
               <Button
                 variant={isHighlighted ? "default" : "outline"}
                 onClick={handleToggleHighlight}
-                className={cn("h-10 sm:h-11 w-12 px-0", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
+                className={cn("h-10 sm:h-11 w-14 px-0", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
                 title="Highlight"
               >
                 <Highlighter className="w-5 h-5 shrink-0" />
@@ -247,11 +247,11 @@ export function SelectionPopup({
                 variant="outline"
                 onClick={handleAddToDictionary}
                 disabled={isLoading && activeAction === 'dictionary'}
-                className="h-10 sm:h-11 w-12 px-0"
+                className="h-10 sm:h-11 w-14 px-0"
                 title="Add to Dictionary"
               >
                 {isLoading && activeAction === 'dictionary' ? (
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <Loader2 className="w-5 h-5 animate-spin shrink-0" />
                 ) : (
                   <BookPlus className="w-5 h-5 shrink-0" />
                 )}
