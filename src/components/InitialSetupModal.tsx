@@ -64,7 +64,7 @@ export function InitialSetupModal({ isOpen, onClose, onSelectPreset, currentPres
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-primary/10 flex items-center justify-center">
             <Sparkles className="w-8 h-8 text-primary" />
           </div>
-          <h2 className="text-2xl font-bold font-display mb-2">Welcome to ClearRead</h2>
+          <h2 className="text-2xl font-bold font-display mb-2">Welcome to Clarity Reader</h2>
           <p className="text-muted-foreground font-reading">
             Choose a reading mode that suits your needs. You can always change this later in settings.
           </p>
