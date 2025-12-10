@@ -1,21 +1,19 @@
 import { Button } from "@/components/ui/button";
-import { Book, Settings } from "lucide-react";
+import { BookOpen, Settings } from "lucide-react";
 interface HeaderProps {
   onShowOnboarding: () => void;
   showSettings: boolean;
   onToggleSettings: () => void;
 }
-export function Header({
-  showSettings,
-  onToggleSettings
-}: HeaderProps) {
-  return <header className="border-b border-border bg-card sticky top-0 z-40">
+export function Header({ showSettings, onToggleSettings }: HeaderProps) {
+  return (
+    <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="px-2 sm:px-3">
         <div className="flex items-center justify-between h-14">
           {/* Logo */}
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-              <Book className="w-5 h-5 text-primary-foreground" />
+              <BookOpen className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
               <h1 className="text-lg font-bold font-display leading-none">Clarity Reader </h1>
@@ -30,5 +28,6 @@ export function Header({
           </Button>
         </div>
       </div>
-    </header>;
+    </header>
+  );
 }
