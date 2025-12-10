@@ -18,7 +18,7 @@ interface OnboardingModalProps {
 const steps = [
   {
     icon: BookOpen,
-    title: 'Welcome to ClearRead',
+    title: 'Welcome to Clarity Reader',
     description: 'A reading tool designed to make text easier to understand for everyone.',
   },
   {
