@@ -3,22 +3,33 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 const MAX_CHUNK_WORDS = 150; // Web Speech API works best with shorter chunks
 
 // Split text into chunks by sentences, keeping under max words
+// Improved regex to handle quotations and dialogue properly
 function chunkText(text: string, maxWords: number = MAX_CHUNK_WORDS): string[] {
-  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+  // Better sentence splitting that handles quotes, dialogue, and edge cases
+  // This regex matches:
+  // 1. Sentences ending with .!? followed by optional closing quotes/parens
+  // 2. Handles dialogue like: "Hello!" she said.
+  // 3. Preserves quoted text as part of the sentence
+  const sentenceRegex = /[^.!?]*(?:"[^"]*"[^.!?]*)*[.!?]+["')]*\s*|[^.!?]+$/g;
+  const sentences = text.match(sentenceRegex) || [text];
+  
   const chunks: string[] = [];
   let currentChunk: string[] = [];
   let currentWordCount = 0;
 
   for (const sentence of sentences) {
-    const sentenceWords = sentence.trim().split(/\s+/).filter(w => w.length > 0);
+    const trimmed = sentence.trim();
+    if (!trimmed) continue;
+    
+    const sentenceWords = trimmed.split(/\s+/).filter(w => w.length > 0);
     const sentenceWordCount = sentenceWords.length;
 
     if (currentWordCount + sentenceWordCount > maxWords && currentChunk.length > 0) {
       chunks.push(currentChunk.join(' '));
-      currentChunk = [sentence.trim()];
+      currentChunk = [trimmed];
       currentWordCount = sentenceWordCount;
     } else {
-      currentChunk.push(sentence.trim());
+      currentChunk.push(trimmed);
       currentWordCount += sentenceWordCount;
     }
   }
@@ -68,11 +79,9 @@ export function useSpeech() {
     if ('speechSynthesis' in window) {
       const loadVoices = () => {
         const availableVoices = window.speechSynthesis.getVoices();
-        const goodVoices = availableVoices.filter(v => 
-          v.lang.startsWith('en') && 
-          (v.name.includes('Google') || v.name.includes('Microsoft') || v.name.includes('Samantha') || v.localService === false)
-        );
-        setVoices(goodVoices.length > 0 ? goodVoices : availableVoices.filter(v => v.lang.startsWith('en')));
+        // Include all English voices - Google, Microsoft (including Zira/David), Samantha, and any others
+        const englishVoices = availableVoices.filter(v => v.lang.startsWith('en'));
+        setVoices(englishVoices);
       };
       
       loadVoices();

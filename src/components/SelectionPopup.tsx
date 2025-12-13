@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { SelectionPopupData, SUPPORTED_LANGUAGES } from '@/types/reading';
 import { 
@@ -11,7 +11,9 @@ import {
   Highlighter,
   BookPlus,
   Copy,
-  Check
+  Check,
+  Volume2,
+  Square
 } from 'lucide-react';
 import {
   Select,
@@ -52,6 +54,48 @@ export function SelectionPopup({
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  // Stop speech when popup closes
+  useEffect(() => {
+    return () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const handleSpeak = () => {
+    if (!('speechSynthesis' in window)) {
+      toast.error('Text-to-speech not supported');
+      return;
+    }
+
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(data.text);
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    
+    // Try to get a good English voice
+    const voices = window.speechSynthesis.getVoices();
+    const englishVoice = voices.find(v => v.lang.startsWith('en'));
+    if (englishVoice) {
+      utterance.voice = englishVoice;
+    }
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    utteranceRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  };
 
   const handleCopy = async () => {
     try {
@@ -270,6 +314,24 @@ export function SelectionPopup({
                 </>
               )}
             </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant={isSpeaking ? "default" : "outline"}
+                  onClick={handleSpeak}
+                  className={cn("h-10 sm:h-11 w-14 px-0", isSpeaking && "bg-primary")}
+                >
+                  {isSpeaking ? (
+                    <Square className="w-5 h-5 shrink-0" />
+                  ) : (
+                    <Volume2 className="w-5 h-5 shrink-0" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{isSpeaking ? 'Stop' : 'Listen'}</p>
+              </TooltipContent>
+            </Tooltip>
             {onToggleHighlight && (
               <Tooltip>
                 <TooltipTrigger asChild>
