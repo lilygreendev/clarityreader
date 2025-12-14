@@ -5,6 +5,79 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Rate limiting configuration
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+const MAX_REQUESTS_PER_WINDOW = 15; // 15 requests per minute
+const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
+
+// Abuse detection
+const SUSPICIOUS_USER_AGENTS = [/^$/, /curl/i, /wget/i, /python/i, /bot/i, /scraper/i];
+const abuseTracker = new Map<string, { timestamps: number[]; flagged: boolean }>();
+const ABUSE_WINDOW_MS = 10 * 1000; // 10 seconds
+const ABUSE_THRESHOLD = 8; // 8 requests in 10 seconds = abuse
+
+// Get client IP from request
+function getClientIP(req: Request): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+         req.headers.get('x-real-ip') || 'unknown';
+}
+
+// Check rate limit for IP
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const record = rateLimitMap.get(ip);
+  
+  if (!record || now > record.resetTime) {
+    rateLimitMap.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  
+  if (record.count >= MAX_REQUESTS_PER_WINDOW) {
+    return false;
+  }
+  
+  record.count++;
+  return true;
+}
+
+// Detect potential abuse
+function detectAbuse(ip: string, userAgent: string): boolean {
+  // Check for suspicious user agents
+  if (SUSPICIOUS_USER_AGENTS.some(pattern => pattern.test(userAgent))) {
+    console.log(`[ABUSE] Suspicious user agent from ${ip}: ${userAgent}`);
+    return true;
+  }
+  
+  // Track rapid requests
+  const now = Date.now();
+  const tracker = abuseTracker.get(ip) || { timestamps: [], flagged: false };
+  
+  // Clean old timestamps
+  tracker.timestamps = tracker.timestamps.filter(t => now - t < ABUSE_WINDOW_MS);
+  tracker.timestamps.push(now);
+  
+  if (tracker.timestamps.length >= ABUSE_THRESHOLD) {
+    tracker.flagged = true;
+    console.log(`[ABUSE] Rapid requests from ${ip}: ${tracker.timestamps.length} in ${ABUSE_WINDOW_MS}ms`);
+  }
+  
+  abuseTracker.set(ip, tracker);
+  return tracker.flagged;
+}
+
+// Log request details
+function logRequest(ip: string, fileName: string, fileSize: number, duration: number, success: boolean): void {
+  console.log(JSON.stringify({
+    type: 'parse-document-request',
+    ip,
+    fileName,
+    fileSize,
+    duration,
+    success,
+    timestamp: new Date().toISOString()
+  }));
+}
+
 // ZIP utilities for DOCX
 function readUint16LE(bytes: Uint8Array, offset: number): number {
   return bytes[offset] | (bytes[offset + 1] << 8);
@@ -173,28 +246,51 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+  const clientIP = getClientIP(req);
+  const userAgent = req.headers.get('user-agent') || '';
+  let fileName = 'unknown';
+  let fileSize = 0;
+
   try {
-    const contentType = req.headers.get('content-type') || '';
-    let fileData: string;
-    let fileName: string;
-    
+    // Check for abuse
+    if (detectAbuse(clientIP, userAgent)) {
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
+      return new Response(JSON.stringify({ error: 'Request blocked due to suspicious activity' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Check rate limit
+    if (!checkRateLimit(clientIP)) {
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
+      return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Try to parse request body
     const bodyText = await req.text();
-    console.log('Received body length:', bodyText.length);
+    fileSize = bodyText.length;
     
     if (!bodyText || bodyText.length === 0) {
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
       return new Response(JSON.stringify({ error: 'Empty request body' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
     
+    let fileData: string;
     try {
       const parsed = JSON.parse(bodyText);
       fileData = parsed.fileData;
-      fileName = parsed.fileName;
+      fileName = parsed.fileName || 'unknown';
     } catch (parseError) {
-      console.error('JSON parse error:', parseError, 'Body preview:', bodyText.substring(0, 100));
+      console.error('JSON parse error:', parseError);
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
       return new Response(JSON.stringify({ error: 'Invalid JSON in request body' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -202,6 +298,7 @@ serve(async (req) => {
     }
     
     if (!fileData || !fileName) {
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
       return new Response(JSON.stringify({ error: 'No file provided' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -235,12 +332,14 @@ serve(async (req) => {
     }
 
     console.log(`Extracted ${text.length} chars from ${fileName}`);
+    logRequest(clientIP, fileName, fileSize, Date.now() - startTime, true);
     
     return new Response(JSON.stringify({ text, fileName }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
     console.error('Error:', error);
+    logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
     return new Response(JSON.stringify({ error: 'Failed to process file' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
