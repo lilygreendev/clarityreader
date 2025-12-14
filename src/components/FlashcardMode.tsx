@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, RotateCcw, Shuffle, X, Check, Sparkles, Brain } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
+import { sanitizeHtml } from '@/utils/textProcessor';
 
 interface FlashcardModeProps {
   words: SavedWord[];
@@ -205,9 +206,11 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
                   <p 
                     className="text-base leading-relaxed text-foreground/80"
                     dangerouslySetInnerHTML={{ 
-                      __html: currentWord.definition
-                        .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-foreground">$1</strong>')
-                        .replace(/\n/g, '<br />')
+                      __html: sanitizeHtml(
+                        currentWord.definition
+                          .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-foreground">$1</strong>')
+                          .replace(/\n/g, '<br />')
+                      )
                     }}
                   />
                 </div>

@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
+import { sanitizeHtml } from '@/utils/textProcessor';
 import { Button } from '@/components/ui/button';
 import { SelectionPopupData, SUPPORTED_LANGUAGES } from '@/types/reading';
 import { 
@@ -352,9 +353,11 @@ export function SelectionPopup({
               <p 
                 className="text-sm leading-relaxed whitespace-pre-wrap"
                 dangerouslySetInnerHTML={{ 
-                  __html: result
-                    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\n/g, '<br />')
+                  __html: sanitizeHtml(
+                    result
+                      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                      .replace(/\n/g, '<br />')
+                  )
                 }}
               />
             </div>
