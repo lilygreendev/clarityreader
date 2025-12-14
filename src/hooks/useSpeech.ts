@@ -384,6 +384,63 @@ export function useSpeech() {
     }
   }, [isSpeaking, speed, stop, speakChunk, updateProgress]);
 
+  // Speak from a specific text position (find the text and start from there)
+  const speakFromPosition = useCallback((fullText: string, selectedText: string, voiceId?: string, rate: number = 1.0) => {
+    if (!('speechSynthesis' in window)) return;
+    
+    // Find where the selected text starts in the full text
+    const searchText = selectedText.trim();
+    const textIndex = fullText.indexOf(searchText);
+    
+    if (textIndex === -1) {
+      // Fallback: just start from beginning
+      speak(fullText, voiceId, rate);
+      return;
+    }
+    
+    // Calculate word position
+    const textBefore = fullText.substring(0, textIndex);
+    const wordsBefore = textBefore.split(/\s+/).filter(w => w.length > 0).length;
+    
+    // Get remaining text from that position
+    const fullWords = fullText.split(/\s+/).filter(w => w.length > 0);
+    const remainingText = fullWords.slice(wordsBefore).join(' ');
+    
+    if (!remainingText.trim()) {
+      speak(fullText, voiceId, rate);
+      return;
+    }
+    
+    window.speechSynthesis.cancel();
+    isStoppedRef.current = false;
+    
+    fullTextRef.current = fullText;
+    currentVoiceRef.current = voiceId;
+    currentRateRef.current = rate;
+    fullWordsRef.current = fullWords;
+    setTotalWords(fullWords.length);
+    
+    // Chunk the remaining text
+    const chunks = chunkText(remainingText);
+    chunksRef.current = chunks;
+    
+    // Calculate word offsets starting from wordsBefore
+    const offsets: number[] = [];
+    let cumulative = wordsBefore;
+    for (const chunk of chunks) {
+      offsets.push(cumulative);
+      cumulative += chunk.split(/\s+/).filter(w => w.length > 0).length;
+    }
+    chunkWordOffsetsRef.current = offsets;
+    
+    setCurrentWordIndex(wordsBefore);
+    setEstimatedWordIndex(wordsBefore);
+    setSmoothProgress((wordsBefore / fullWords.length) * 100);
+    setIsPaused(false);
+    
+    speakChunk(0);
+  }, [speak, speakChunk]);
+
   return { 
     isSpeaking, 
     isPaused,
@@ -399,6 +456,7 @@ export function useSpeech() {
     changeSpeed,
     skipForward,
     skipBackward,
+    speakFromPosition,
     progress: Math.round(smoothProgress),
     totalWords,
   };

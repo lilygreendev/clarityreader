@@ -296,7 +296,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward, speakFromPosition } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledChunkRef = useRef<number>(-1);
@@ -797,6 +797,9 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           isHighlighted={isHighlighted ? isHighlighted(selection.text) : false}
           onToggleHighlight={onToggleHighlight}
           onAddToDictionary={onAddToDictionary}
+          onSpeakFromSelection={(selectedText) => speakFromPosition(plainText, selectedText, settings.voiceId, speed)}
+          isSpeakingDocument={isSpeaking || isPaused}
+          onStopSpeaking={stop}
         />
       )}
     </div>
