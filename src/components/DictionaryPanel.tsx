@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Book, Trash2, Search, Plus, ChevronDown, ChevronRight, GraduationCap } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { sanitizeHtml } from '@/utils/textProcessor';
 
 interface DictionaryPanelProps {
   savedWords: SavedWord[];
@@ -15,10 +16,11 @@ interface DictionaryPanelProps {
 
 // Parse markdown bold (**text**) to HTML with line breaks before bold
 function parseMarkdown(text: string): string {
-  return text
+  const html = text
     .replace(/\*\*([^*]+)\*\*:/g, '<br /><strong>$1</strong>:')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/^\s*<br \/>/, ''); // Remove leading break
+  return sanitizeHtml(html);
 }
 
 // Word item with expandable definition

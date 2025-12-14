@@ -1,5 +1,16 @@
 import { TextChunk } from '@/types/reading';
+import DOMPurify from 'dompurify';
 
+// Sanitize HTML content to prevent XSS attacks
+const ALLOWED_TAGS = ['strong', 'br', 'mark', 'span'];
+const ALLOWED_ATTR = ['class'];
+
+export function sanitizeHtml(html: string): string {
+  return DOMPurify.sanitize(html, { 
+    ALLOWED_TAGS, 
+    ALLOWED_ATTR 
+  });
+}
 // Common complex words and phrases that may need simplification
 const COMPLEX_PATTERNS = [
   /\b(notwithstanding|nevertheless|furthermore|consequently|subsequently|aforementioned|hereinafter|whereas|whereby|thereof|therein|heretofore|henceforth)\b/gi,

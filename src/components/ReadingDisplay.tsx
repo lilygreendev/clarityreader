@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
-import { highlightKeywords, applyBionicReading, applyUserHighlights } from '@/utils/textProcessor';
+import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
 import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square, SkipBack, SkipForward } from 'lucide-react';
 import { Button } from './ui/button';
@@ -174,7 +174,7 @@ const ChunkItem = memo(function ChunkItem({
         </div>
       )}
       <div className="flex gap-2">
-        <p className="flex-1" dangerouslySetInnerHTML={{ __html: displayContent }} />
+        <p className="flex-1" dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayContent) }} />
         <div className="flex flex-col gap-1 shrink-0">
           <button
             onClick={onSimplify}
