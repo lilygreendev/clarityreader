@@ -39,6 +39,9 @@ interface SelectionPopupProps {
   isHighlighted?: boolean;
   onToggleHighlight?: (text: string) => boolean;
   onAddToDictionary?: (word: string, definition: string) => void;
+  onSpeakFromSelection?: (selectedText: string) => void;
+  isSpeakingDocument?: boolean;
+  onStopSpeaking?: () => void;
 }
 
 export function SelectionPopup({ 
@@ -49,52 +52,24 @@ export function SelectionPopup({
   isHighlighted = false,
   onToggleHighlight,
   onAddToDictionary,
+  onSpeakFromSelection,
+  isSpeakingDocument = false,
+  onStopSpeaking,
 }: SelectionPopupProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-
-  // Stop speech when popup closes
-  useEffect(() => {
-    return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
 
   const handleSpeak = () => {
-    if (!('speechSynthesis' in window)) {
-      toast.error('Text-to-speech not supported');
+    if (isSpeakingDocument && onStopSpeaking) {
+      onStopSpeaking();
       return;
     }
 
-    if (isSpeaking) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-      return;
+    if (onSpeakFromSelection) {
+      onSpeakFromSelection(data.text);
     }
-
-    const utterance = new SpeechSynthesisUtterance(data.text);
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    
-    // Try to get a good English voice
-    const voices = window.speechSynthesis.getVoices();
-    const englishVoice = voices.find(v => v.lang.startsWith('en'));
-    if (englishVoice) {
-      utterance.voice = englishVoice;
-    }
-
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-
-    utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
   };
 
   const handleCopy = async () => {
@@ -204,7 +179,7 @@ export function SelectionPopup({
   };
 
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-  const popupWidth = isMobile ? Math.min(window.innerWidth - 20, 340) : 340;
+  const popupWidth = isMobile ? Math.min(window.innerWidth - 20, 420) : 420;
 
   return (
     <div
@@ -317,11 +292,11 @@ export function SelectionPopup({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant={isSpeaking ? "default" : "outline"}
+                  variant={isSpeakingDocument ? "default" : "outline"}
                   onClick={handleSpeak}
-                  className={cn("h-10 sm:h-11 w-14 px-0", isSpeaking && "bg-primary")}
+                  className={cn("h-10 sm:h-11 w-14 px-0", isSpeakingDocument && "bg-primary")}
                 >
-                  {isSpeaking ? (
+                  {isSpeakingDocument ? (
                     <Square className="w-5 h-5 shrink-0" />
                   ) : (
                     <Volume2 className="w-5 h-5 shrink-0" />
@@ -329,7 +304,7 @@ export function SelectionPopup({
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{isSpeaking ? 'Stop' : 'Listen'}</p>
+                <p>{isSpeakingDocument ? 'Stop' : 'Read from here'}</p>
               </TooltipContent>
             </Tooltip>
             {onToggleHighlight && (
