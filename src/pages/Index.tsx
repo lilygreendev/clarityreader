@@ -18,7 +18,6 @@ import { useAnnotations } from "@/hooks/useAnnotations";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useReadingStats } from "@/hooks/useReadingStats";
 import { useHighlights } from "@/hooks/useHighlights";
-import { useAnalytics } from "@/hooks/useAnalytics";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { chunkText } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
@@ -45,7 +44,6 @@ const Index = () => {
   const { annotations, addAnnotation, removeAnnotation } = useAnnotations();
   const { stats, startSession, endSession, recordWordsRead, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, toggleHighlight, isHighlighted } = useHighlights();
-  const { trackEvent } = useAnalytics(); // Initialize analytics tracking
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
   const readingContainerRef = useRef<HTMLDivElement>(null);
 

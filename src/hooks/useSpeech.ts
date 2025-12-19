@@ -41,96 +41,11 @@ function chunkText(text: string, maxWords: number = MAX_CHUNK_WORDS): string[] {
   return chunks.filter(c => c.trim().length > 0);
 }
 
-// Voice quality scoring for cross-browser TTS improvement
-// Higher scores = more natural-sounding voices
-function getVoiceQualityScore(voice: SpeechSynthesisVoice): number {
-  let score = 0;
-  const name = voice.name.toLowerCase();
-  const uri = voice.voiceURI.toLowerCase();
-  
-  // Premium/Enhanced voices (highest quality)
-  if (name.includes('premium') || name.includes('enhanced') || name.includes('neural')) {
-    score += 100;
-  }
-  
-  // Google voices (high quality, available on Chrome)
-  if (name.includes('google') || uri.includes('google')) {
-    score += 80;
-  }
-  
-  // Apple voices (high quality on Safari/macOS)
-  if (name.includes('samantha') || name.includes('alex') || name.includes('karen') || 
-      name.includes('daniel') || name.includes('moira') || name.includes('tessa') ||
-      name.includes('fiona') || name.includes('veena')) {
-    score += 75;
-  }
-  
-  // Microsoft natural voices (good quality)
-  if (name.includes('natural') || name.includes('online') || uri.includes('natural')) {
-    score += 70;
-  }
-  
-  // Microsoft Edge voices (decent quality)
-  if (name.includes('microsoft') && (name.includes('aria') || name.includes('guy') || 
-      name.includes('jenny') || name.includes('christopher'))) {
-    score += 60;
-  }
-  
-  // Local voices are generally better than network voices for consistency
-  if (voice.localService) {
-    score += 20;
-  }
-  
-  // US/UK English preferred for clarity
-  if (voice.lang === 'en-US' || voice.lang === 'en-GB') {
-    score += 10;
-  }
-  
-  // Penalize known robotic voices
-  if (name.includes('espeak') || name.includes('festival') || uri.includes('espeak')) {
-    score -= 50;
-  }
-  
-  // Penalize Microsoft Desktop voices (often robotic on older systems)
-  if (name.includes('microsoft') && (name.includes('zira') || name.includes('david') || name.includes('mark'))) {
-    score -= 20;
-  }
-  
-  // Default fallback voices tend to be lower quality
-  if (name.includes('default')) {
-    score -= 10;
-  }
-  
-  return score;
-}
-
-// Select the best available voice for natural speech
-function selectBestVoice(voices: SpeechSynthesisVoice[], preferredVoiceId?: string): SpeechSynthesisVoice | null {
-  if (voices.length === 0) return null;
-  
-  // If user specified a voice, try to find it
-  if (preferredVoiceId && preferredVoiceId !== 'default') {
-    const preferred = voices.find(v => 
-      v.name.includes(preferredVoiceId) || v.voiceURI.includes(preferredVoiceId)
-    );
-    if (preferred) return preferred;
-  }
-  
-  // Sort by quality score and return best
-  const scored = voices.map(v => ({ voice: v, score: getVoiceQualityScore(v) }));
-  scored.sort((a, b) => b.score - a.score);
-  
-  console.log('[TTS] Voice selection:', scored.slice(0, 5).map(s => `${s.voice.name}: ${s.score}`));
-  
-  return scored[0]?.voice || null;
-}
-
 export function useSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [currentWordIndex, setCurrentWordIndex] = useState<number>(-1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [speed, setSpeed] = useState(1.0);
   const [totalWords, setTotalWords] = useState(0);
   const [smoothProgress, setSmoothProgress] = useState(0);
@@ -160,30 +75,17 @@ export function useSpeech() {
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
-  // Load voices and select best quality voice automatically
   useEffect(() => {
     if ('speechSynthesis' in window) {
       const loadVoices = () => {
         const availableVoices = window.speechSynthesis.getVoices();
-        // Include all English voices
+        // Include all English voices - Google, Microsoft (including Zira/David), Samantha, and any others
         const englishVoices = availableVoices.filter(v => v.lang.startsWith('en'));
         setVoices(englishVoices);
-        
-        // Auto-select best voice for natural speech
-        const bestVoice = selectBestVoice(englishVoices);
-        if (bestVoice) {
-          setSelectedVoice(bestVoice);
-          console.log('[TTS] Auto-selected voice:', bestVoice.name, `(${bestVoice.lang})`);
-        }
       };
       
-      // Firefox and Safari need a delay for voices to load
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
-      
-      // Fallback for browsers that don't fire onvoiceschanged reliably
-      setTimeout(loadVoices, 100);
-      setTimeout(loadVoices, 500);
     }
   }, []);
 
@@ -216,11 +118,11 @@ export function useSpeech() {
     utterance.rate = currentRateRef.current;
     utterance.pitch = 1;
     
-    // Set voice - use best quality voice selection
+    // Set voice
     const voiceId = currentVoiceRef.current;
-    const bestVoice = selectBestVoice(voices, voiceId);
-    if (bestVoice) {
-      utterance.voice = bestVoice;
+    if (voiceId && voiceId !== 'default') {
+      const selectedVoice = voices.find(v => v.name.includes(voiceId) || v.voiceURI.includes(voiceId));
+      if (selectedVoice) utterance.voice = selectedVoice;
     }
 
     utterance.onstart = () => {
