@@ -1,10 +1,12 @@
 import { memo, useMemo, useState, useEffect } from 'react';
 import { ReadingStats } from '@/hooks/useReadingStats';
+import { useAnalytics, AnalyticsSummary } from '@/hooks/useAnalytics';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, Area, AreaChart } from 'recharts';
-import { BookOpen, Clock, Library, RotateCcw, TrendingUp, Target, Check } from 'lucide-react';
+import { BookOpen, Clock, Library, RotateCcw, TrendingUp, Target, Check, Users, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
 
 interface ReadingStatsPanelProps {
   stats: ReadingStats;
@@ -14,6 +16,9 @@ interface ReadingStatsPanelProps {
 const GOAL_STORAGE_KEY = 'clearread-reading-goal';
 
 export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onReset }: ReadingStatsPanelProps) {
+  const { getSummary } = useAnalytics();
+  const [analyticsSummary, setAnalyticsSummary] = useState<AnalyticsSummary | null>(null);
+  
   const [dailyGoal, setDailyGoal] = useState<number | null>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem(GOAL_STORAGE_KEY);
@@ -23,6 +28,11 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
   });
   const [goalInput, setGoalInput] = useState('500');
   const [showGoalSetup, setShowGoalSetup] = useState(false);
+
+  // Load analytics summary
+  useEffect(() => {
+    setAnalyticsSummary(getSummary());
+  }, [getSummary]);
 
   // Check if this is first time opening stats (no goal set)
   useEffect(() => {
@@ -305,6 +315,44 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
         <div className="text-center py-6 text-muted-foreground text-xs">
           <p>Start reading to see your statistics!</p>
         </div>
+      )}
+
+      {/* Usage Analytics - Privacy Safe */}
+      {analyticsSummary && (
+        <>
+          <Separator className="my-4" />
+          <div className="space-y-3">
+            <h4 className="font-medium text-xs flex items-center gap-2 text-muted-foreground">
+              <Activity className="w-3 h-3" />
+              App Usage (Anonymous)
+            </h4>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-muted/30 rounded-lg p-2.5 text-center">
+                <Users className="w-3 h-3 mx-auto mb-1 text-muted-foreground" />
+                <p className="text-sm font-semibold">{analyticsSummary.totalSessions}</p>
+                <p className="text-[10px] text-muted-foreground">Total Sessions</p>
+              </div>
+              <div className="bg-muted/30 rounded-lg p-2.5 text-center">
+                <Clock className="w-3 h-3 mx-auto mb-1 text-muted-foreground" />
+                <p className="text-sm font-semibold">{analyticsSummary.totalTimeMinutes}m</p>
+                <p className="text-[10px] text-muted-foreground">Total App Time</p>
+              </div>
+              <div className="bg-muted/30 rounded-lg p-2.5 text-center">
+                <TrendingUp className="w-3 h-3 mx-auto mb-1 text-muted-foreground" />
+                <p className="text-sm font-semibold">{analyticsSummary.averageSessionMinutes}m</p>
+                <p className="text-[10px] text-muted-foreground">Avg Session</p>
+              </div>
+              <div className="bg-muted/30 rounded-lg p-2.5 text-center">
+                <Target className="w-3 h-3 mx-auto mb-1 text-muted-foreground" />
+                <p className="text-sm font-semibold">{analyticsSummary.daysActive}</p>
+                <p className="text-[10px] text-muted-foreground">Days Active</p>
+              </div>
+            </div>
+            <p className="text-[10px] text-muted-foreground text-center">
+              No personal data collected • Safe for all ages
+            </p>
+          </div>
+        </>
       )}
     </div>
   );
