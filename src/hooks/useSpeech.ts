@@ -129,7 +129,6 @@ export function useSpeech() {
   const [isPaused, setIsPaused] = useState(false);
   const [currentWordIndex, setCurrentWordIndex] = useState<number>(-1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [bestVoice, setBestVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [speed, setSpeed] = useState(1.0);
   const [totalWords, setTotalWords] = useState(0);
   const [smoothProgress, setSmoothProgress] = useState(0);
@@ -150,6 +149,7 @@ export function useSpeech() {
   const isSpeakingRef = useRef(false);
   const isPausedRef = useRef(false);
   const isStoppedRef = useRef(false);
+  const bestVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const voicesLoadedRef = useRef(false);
 
   useEffect(() => {
@@ -182,7 +182,7 @@ export function useSpeech() {
       // Find and set the best voice automatically
       const best = getBestEnglishVoice(availableVoices);
       if (best) {
-        setBestVoice(best);
+        bestVoiceRef.current = best;
         console.log('Best TTS voice selected:', best.name, `(${best.lang})`, 'Score:', getVoiceQualityScore(best));
       }
       
@@ -219,14 +219,14 @@ export function useSpeech() {
       }
     }
     
-    // Use the pre-computed best voice
-    if (bestVoice) {
-      return bestVoice;
+    // Use the pre-computed best voice from ref
+    if (bestVoiceRef.current) {
+      return bestVoiceRef.current;
     }
     
     // Fallback: find best voice on-demand
     return getBestEnglishVoice(availableVoices);
-  }, [bestVoice]);
+  }, []);
 
   const speakChunk = useCallback((chunkIndex: number) => {
     if (!('speechSynthesis' in window)) return;
@@ -593,8 +593,8 @@ export function useSpeech() {
     currentWordIndex,
     estimatedWordIndex,
     voices, 
-    bestVoice,
-    speak, 
+    bestVoice: bestVoiceRef.current,
+    speak,
     pause,
     resume,
     stop, 
