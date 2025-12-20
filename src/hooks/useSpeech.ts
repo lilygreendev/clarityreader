@@ -41,11 +41,95 @@ function chunkText(text: string, maxWords: number = MAX_CHUNK_WORDS): string[] {
   return chunks.filter(c => c.trim().length > 0);
 }
 
+// Priority ranking for high-quality English voices
+// Higher score = better quality/more natural sounding
+function getVoiceQualityScore(voice: SpeechSynthesisVoice): number {
+  const name = voice.name.toLowerCase();
+  const uri = voice.voiceURI.toLowerCase();
+  
+  // Highest priority: Premium/Neural voices (most natural)
+  if (name.includes('neural') || name.includes('natural') || name.includes('premium')) {
+    return 100;
+  }
+  
+  // Google voices - generally high quality across all platforms
+  if (name.includes('google') && name.includes('us')) return 95;
+  if (name.includes('google') && name.includes('uk')) return 93;
+  if (name.includes('google')) return 90;
+  
+  // Microsoft Edge voices (Chromium-based browsers)
+  if (name.includes('microsoft') && (name.includes('aria') || name.includes('guy') || name.includes('jenny'))) return 88;
+  if (name.includes('microsoft')) return 75;
+  
+  // Apple voices - Samantha is the best on macOS/iOS
+  if (name.includes('samantha')) return 85;
+  if (name.includes('alex')) return 82;
+  if (name.includes('karen') || name.includes('daniel')) return 80;
+  if (name.includes('moira') || name.includes('fiona')) return 78;
+  
+  // Firefox/Linux voices
+  if (name.includes('espeak') || uri.includes('espeak')) return 20; // eSpeak is very robotic
+  if (name.includes('mbrola')) return 25;
+  
+  // Amazon Polly voices (if available)
+  if (name.includes('polly') || name.includes('joanna') || name.includes('matthew')) return 85;
+  
+  // Windows SAPI voices - lower quality but better than nothing
+  if (name.includes('zira') || name.includes('david')) return 50;
+  if (name.includes('hazel') || name.includes('susan')) return 48;
+  
+  // Generic fallback score based on language specificity
+  if (voice.lang === 'en-US') return 40;
+  if (voice.lang === 'en-GB') return 38;
+  if (voice.lang.startsWith('en')) return 35;
+  
+  return 30;
+}
+
+// Get the best available English voice for the current browser
+function getBestEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  // Filter for English voices only
+  const englishVoices = voices.filter(v => 
+    v.lang.startsWith('en-US') || 
+    v.lang.startsWith('en-GB') || 
+    v.lang.startsWith('en')
+  );
+  
+  if (englishVoices.length === 0) return null;
+  
+  // Prefer en-US voices, then en-GB, then other English
+  const usVoices = englishVoices.filter(v => v.lang.startsWith('en-US'));
+  const priorityVoices = usVoices.length > 0 ? usVoices : englishVoices;
+  
+  // Sort by quality score (highest first)
+  const sortedVoices = [...priorityVoices].sort((a, b) => {
+    return getVoiceQualityScore(b) - getVoiceQualityScore(a);
+  });
+  
+  return sortedVoices[0] || null;
+}
+
+// Check if a voice is considered "robotic" (low quality)
+function isRoboticVoice(voice: SpeechSynthesisVoice): boolean {
+  const name = voice.name.toLowerCase();
+  const uri = voice.voiceURI.toLowerCase();
+  
+  // eSpeak and MBROLA are very robotic
+  if (name.includes('espeak') || uri.includes('espeak')) return true;
+  if (name.includes('mbrola') || uri.includes('mbrola')) return true;
+  
+  // Some system default voices are also quite robotic
+  if (name.includes('default') && !name.includes('google')) return true;
+  
+  return false;
+}
+
 export function useSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [currentWordIndex, setCurrentWordIndex] = useState<number>(-1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [bestVoice, setBestVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [speed, setSpeed] = useState(1.0);
   const [totalWords, setTotalWords] = useState(0);
   const [smoothProgress, setSmoothProgress] = useState(0);
@@ -66,6 +150,7 @@ export function useSpeech() {
   const isSpeakingRef = useRef(false);
   const isPausedRef = useRef(false);
   const isStoppedRef = useRef(false);
+  const voicesLoadedRef = useRef(false);
 
   useEffect(() => {
     isSpeakingRef.current = isSpeaking;
@@ -75,19 +160,73 @@ export function useSpeech() {
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
+  // Load and analyze available voices
   useEffect(() => {
-    if ('speechSynthesis' in window) {
-      const loadVoices = () => {
-        const availableVoices = window.speechSynthesis.getVoices();
-        // Include all English voices - Google, Microsoft (including Zira/David), Samantha, and any others
-        const englishVoices = availableVoices.filter(v => v.lang.startsWith('en'));
-        setVoices(englishVoices);
-      };
+    if (!('speechSynthesis' in window)) return;
+    
+    const loadVoices = () => {
+      const availableVoices = window.speechSynthesis.getVoices();
       
-      loadVoices();
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
+      if (availableVoices.length === 0) return;
+      
+      // Get all English voices
+      const englishVoices = availableVoices.filter(v => v.lang.startsWith('en'));
+      
+      // Sort by quality score for the voice list
+      const sortedVoices = [...englishVoices].sort((a, b) => {
+        return getVoiceQualityScore(b) - getVoiceQualityScore(a);
+      });
+      
+      setVoices(sortedVoices);
+      
+      // Find and set the best voice automatically
+      const best = getBestEnglishVoice(availableVoices);
+      if (best) {
+        setBestVoice(best);
+        console.log('Best TTS voice selected:', best.name, `(${best.lang})`, 'Score:', getVoiceQualityScore(best));
+      }
+      
+      voicesLoadedRef.current = true;
+    };
+    
+    // Initial load
+    loadVoices();
+    
+    // Chrome loads voices async, Firefox/Safari may have them immediately
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    
+    // Fallback: try loading after a delay (some browsers are slow)
+    const timeoutId = setTimeout(loadVoices, 500);
+    
+    return () => {
+      clearTimeout(timeoutId);
+    };
   }, []);
+
+  // Get the voice to use for an utterance
+  const getVoiceForUtterance = useCallback((voiceId?: string): SpeechSynthesisVoice | null => {
+    const availableVoices = window.speechSynthesis.getVoices();
+    
+    // If a specific voice is requested and it's valid, use it
+    if (voiceId && voiceId !== 'default') {
+      const selectedVoice = availableVoices.find(v => 
+        v.name.includes(voiceId) || v.voiceURI.includes(voiceId)
+      );
+      
+      // Only use if it's not too robotic
+      if (selectedVoice && !isRoboticVoice(selectedVoice)) {
+        return selectedVoice;
+      }
+    }
+    
+    // Use the pre-computed best voice
+    if (bestVoice) {
+      return bestVoice;
+    }
+    
+    // Fallback: find best voice on-demand
+    return getBestEnglishVoice(availableVoices);
+  }, [bestVoice]);
 
   const speakChunk = useCallback((chunkIndex: number) => {
     if (!('speechSynthesis' in window)) return;
@@ -111,18 +250,25 @@ export function useSpeech() {
     }
 
     currentChunkIndexRef.current = chunkIndex;
-    const chunkText = chunks[chunkIndex];
+    const chunkTextContent = chunks[chunkIndex];
     const chunkWordOffset = chunkWordOffsetsRef.current[chunkIndex] || 0;
     
-    const utterance = new SpeechSynthesisUtterance(chunkText);
-    utterance.rate = currentRateRef.current;
+    const utterance = new SpeechSynthesisUtterance(chunkTextContent);
+    
+    // Set rate with reasonable bounds
+    utterance.rate = Math.max(0.5, Math.min(2.0, currentRateRef.current));
     utterance.pitch = 1;
     
-    // Set voice
-    const voiceId = currentVoiceRef.current;
-    if (voiceId && voiceId !== 'default') {
-      const selectedVoice = voices.find(v => v.name.includes(voiceId) || v.voiceURI.includes(voiceId));
-      if (selectedVoice) utterance.voice = selectedVoice;
+    // CRITICAL: Force English language regardless of device locale
+    // This ensures American English pronunciation even on devices set to other languages
+    utterance.lang = 'en-US';
+    
+    // Get the best voice
+    const voice = getVoiceForUtterance(currentVoiceRef.current);
+    if (voice) {
+      utterance.voice = voice;
+      // Also set lang to match the voice for consistency
+      utterance.lang = voice.lang || 'en-US';
     }
 
     utterance.onstart = () => {
@@ -138,7 +284,7 @@ export function useSpeech() {
 
     utterance.onboundary = (event) => {
       if (event.name === 'word') {
-        const textUpToWord = chunkText.substring(0, event.charIndex);
+        const textUpToWord = chunkTextContent.substring(0, event.charIndex);
         const wordsBeforeCurrent = textUpToWord.split(/\s+/).filter(w => w.length > 0).length;
         setCurrentWordIndex(chunkWordOffset + wordsBeforeCurrent);
       }
@@ -164,7 +310,7 @@ export function useSpeech() {
     };
 
     window.speechSynthesis.speak(utterance);
-  }, [voices]);
+  }, [getVoiceForUtterance]);
 
   // Progress update loop - use setInterval for reliable state updates
   const updateProgress = useCallback(() => {
@@ -382,7 +528,7 @@ export function useSpeech() {
         speakChunk(0);
       }, 50);
     }
-  }, [isSpeaking, speed, stop, speakChunk, updateProgress]);
+  }, [isSpeaking, speed, stop, speakChunk]);
 
   // Speak from a specific text position (find the text and start from there)
   const speakFromPosition = useCallback((fullText: string, selectedText: string, voiceId?: string, rate: number = 1.0) => {
@@ -447,6 +593,7 @@ export function useSpeech() {
     currentWordIndex,
     estimatedWordIndex,
     voices, 
+    bestVoice,
     speak, 
     pause,
     resume,
