@@ -11,7 +11,7 @@ export interface ReadingSettings {
   letterSpacing: number;
   lineHeight: number;
   wordSpacing: number;
-  theme: 'light' | 'dark' | 'high-contrast';
+  theme: "light" | "dark" | "high-contrast";
   isSimplified: boolean;
   highlightKeywords: boolean;
   fontFamily: string;
@@ -22,11 +22,11 @@ export interface ReadingSettings {
   bionicReading: boolean;
   showComplexIndicators: boolean;
   columnWidth: number; // 50-100 percentage
-  readingMode: 'default' | 'dyslexia' | 'adhd' | 'low-vision';
+  readingMode: "default" | "dyslexia" | "adhd" | "low-vision";
 }
 
 export type ReadingModePreset = {
-  id: 'default' | 'dyslexia' | 'adhd' | 'low-vision';
+  id: "default" | "dyslexia" | "adhd" | "low-vision";
   name: string;
   description: string;
   settings: Partial<ReadingSettings>;
@@ -34,12 +34,12 @@ export type ReadingModePreset = {
 
 export const READING_MODE_PRESETS: ReadingModePreset[] = [
   {
-    id: 'default',
-    name: 'Default',
-    description: 'Standard reading experience',
+    id: "default",
+    name: "Default",
+    description: "Standard reading experience",
     settings: {
-      fontFamily: 'Verdana',
-      fontSize: 18,
+      fontFamily: "Verdana",
+      fontSize: 22,
       lineHeight: 2.0,
       letterSpacing: 0.05,
       bionicReading: false,
@@ -47,12 +47,12 @@ export const READING_MODE_PRESETS: ReadingModePreset[] = [
     },
   },
   {
-    id: 'dyslexia',
-    name: 'Dyslexia Mode',
-    description: 'OpenDyslexic font, wider spacing',
+    id: "dyslexia",
+    name: "Dyslexia Mode",
+    description: "OpenDyslexic font, wider spacing",
     settings: {
-      fontFamily: 'OpenDyslexic',
-      fontSize: 20,
+      fontFamily: "OpenDyslexic",
+      fontSize: 24,
       lineHeight: 2.4,
       letterSpacing: 0.12,
       bionicReading: false,
@@ -60,12 +60,12 @@ export const READING_MODE_PRESETS: ReadingModePreset[] = [
     },
   },
   {
-    id: 'adhd',
-    name: 'ADHD Mode',
-    description: 'Bionic reading, focus mode, calm layout',
+    id: "adhd",
+    name: "ADHD Mode",
+    description: "Bionic reading, focus mode, calm layout",
     settings: {
-      fontFamily: 'Lexend',
-      fontSize: 19,
+      fontFamily: "Lexend",
+      fontSize: 22,
       lineHeight: 2.2,
       letterSpacing: 0.08,
       bionicReading: true,
@@ -73,17 +73,17 @@ export const READING_MODE_PRESETS: ReadingModePreset[] = [
     },
   },
   {
-    id: 'low-vision',
-    name: 'Low Vision Mode',
-    description: 'Large text, high contrast',
+    id: "low-vision",
+    name: "Low Vision Mode",
+    description: "Large text, high contrast",
     settings: {
-      fontFamily: 'Atkinson Hyperlegible',
+      fontFamily: "Atkinson Hyperlegible",
       fontSize: 26,
       lineHeight: 2.6,
       letterSpacing: 0.1,
       bionicReading: false,
       focusMode: false,
-      theme: 'high-contrast',
+      theme: "high-contrast",
     },
   },
 ];
@@ -104,20 +104,20 @@ export interface SavedWord {
 }
 
 export const FONT_OPTIONS = [
-  { value: 'Verdana', label: 'Verdana (Default)' },
-  { value: 'Lexend', label: 'Lexend' },
-  { value: 'OpenDyslexic', label: 'OpenDyslexic' },
-  { value: 'Atkinson Hyperlegible', label: 'Atkinson Hyperlegible' },
-  { value: 'Georgia', label: 'Georgia' },
+  { value: "Verdana", label: "Verdana (Default)" },
+  { value: "Lexend", label: "Lexend" },
+  { value: "OpenDyslexic", label: "OpenDyslexic" },
+  { value: "Atkinson Hyperlegible", label: "Atkinson Hyperlegible" },
+  { value: "Georgia", label: "Georgia" },
 ];
 
 export const VOICE_OPTIONS = [
-  { id: 'default', name: 'Default Voice' },
-  { id: 'Google UK English Female', name: 'UK Female' },
-  { id: 'Google UK English Male', name: 'UK Male' },
-  { id: 'Google US English', name: 'US English' },
-  { id: 'Microsoft Zira', name: 'Zira (Clear)' },
-  { id: 'Microsoft David', name: 'David (Calm)' },
+  { id: "default", name: "Default Voice" },
+  { id: "Google UK English Female", name: "UK Female" },
+  { id: "Google UK English Male", name: "UK Male" },
+  { id: "Google US English", name: "US English" },
+  { id: "Microsoft Zira", name: "Zira (Clear)" },
+  { id: "Microsoft David", name: "David (Calm)" },
 ];
 
 export interface SelectionPopupData {
@@ -157,16 +157,16 @@ export type Language = {
 };
 
 export const SUPPORTED_LANGUAGES: Language[] = [
-  { code: 'en', name: 'English' },
-  { code: 'es', name: 'Spanish' },
-  { code: 'fr', name: 'French' },
-  { code: 'de', name: 'German' },
-  { code: 'it', name: 'Italian' },
-  { code: 'pt', name: 'Portuguese' },
-  { code: 'zh', name: 'Chinese' },
-  { code: 'ja', name: 'Japanese' },
-  { code: 'ko', name: 'Korean' },
-  { code: 'ar', name: 'Arabic' },
-  { code: 'hi', name: 'Hindi' },
-  { code: 'ru', name: 'Russian' },
+  { code: "en", name: "English" },
+  { code: "es", name: "Spanish" },
+  { code: "fr", name: "French" },
+  { code: "de", name: "German" },
+  { code: "it", name: "Italian" },
+  { code: "pt", name: "Portuguese" },
+  { code: "zh", name: "Chinese" },
+  { code: "ja", name: "Japanese" },
+  { code: "ko", name: "Korean" },
+  { code: "ar", name: "Arabic" },
+  { code: "hi", name: "Hindi" },
+  { code: "ru", name: "Russian" },
 ];
