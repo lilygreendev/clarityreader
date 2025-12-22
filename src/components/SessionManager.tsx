@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ReadingSession } from '@/types/reading';
+import { ReadingSession, Annotation, SessionHighlight } from '@/types/reading';
 import { 
   Save, 
   FolderOpen, 
@@ -14,10 +14,12 @@ import { toast } from 'sonner';
 interface SessionManagerProps {
   sessions: ReadingSession[];
   currentSession: ReadingSession | null;
-  onSave: (name: string, text: string) => void;
+  onSave: (name: string, text: string, annotations: Annotation[], highlights: SessionHighlight[]) => void;
   onLoad: (id: string) => void;
   onDelete: (id: string) => void;
   currentText: string;
+  currentAnnotations: Annotation[];
+  currentHighlights: SessionHighlight[];
 }
 
 export function SessionManager({ 
@@ -26,7 +28,9 @@ export function SessionManager({
   onSave, 
   onLoad, 
   onDelete,
-  currentText 
+  currentText,
+  currentAnnotations,
+  currentHighlights
 }: SessionManagerProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -36,8 +40,8 @@ export function SessionManager({
       return;
     }
     const name = `Session ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    onSave(name, currentText);
-    toast.success('Session saved');
+    onSave(name, currentText, currentAnnotations, currentHighlights);
+    toast.success('Session saved with annotations and highlights');
   };
 
   const formatDate = (timestamp: number) => {
