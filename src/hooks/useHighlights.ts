@@ -1,12 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
+import { SessionHighlight } from '@/types/reading';
 
 const STORAGE_KEY = 'clearread-highlights';
 
-export interface Highlight {
-  id: string;
-  text: string;
-  createdAt: number;
-}
+export type Highlight = SessionHighlight;
 
 export function useHighlights() {
   const [highlights, setHighlights] = useState<Highlight[]>(() => {
@@ -26,6 +23,10 @@ export function useHighlights() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(highlights));
   }, [highlights]);
+
+  const setHighlightsFromSession = useCallback((sessionHighlights: Highlight[]) => {
+    setHighlights(sessionHighlights);
+  }, []);
 
   const addHighlight = useCallback((text: string) => {
     const normalizedText = text.toLowerCase().trim();
@@ -79,6 +80,7 @@ export function useHighlights() {
 
   return {
     highlights,
+    setHighlightsFromSession,
     addHighlight,
     removeHighlight,
     isHighlighted,

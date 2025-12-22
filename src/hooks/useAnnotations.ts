@@ -22,6 +22,10 @@ export function useAnnotations() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(annotations));
   }, [annotations]);
 
+  const setAnnotationsFromSession = useCallback((sessionAnnotations: Annotation[]) => {
+    setAnnotations(sessionAnnotations);
+  }, []);
+
   const addAnnotation = useCallback((chunkId: string, note: string, highlightedText: string) => {
     const annotation: Annotation = {
       id: Math.random().toString(36).substring(2, 11),
@@ -44,6 +48,7 @@ export function useAnnotations() {
 
   return {
     annotations,
+    setAnnotationsFromSession,
     addAnnotation,
     removeAnnotation,
     getAnnotationsForChunk,

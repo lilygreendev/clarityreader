@@ -133,11 +133,19 @@ export interface Bookmark {
   createdAt: number;
 }
 
+export interface SessionHighlight {
+  id: string;
+  text: string;
+  createdAt: number;
+}
+
 export interface ReadingSession {
   id: string;
   name: string;
   text: string;
   bookmarks: Bookmark[];
+  annotations: Annotation[];
+  highlights: SessionHighlight[];
   progress: number;
   createdAt: number;
   updatedAt: number;

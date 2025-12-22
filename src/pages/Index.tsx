@@ -41,9 +41,9 @@ const Index = () => {
   const { settings, updateSetting, resetSettings } = useReadingSettings();
   const { sessions, currentSession, createSession, loadSession, deleteSession } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
-  const { annotations, addAnnotation, removeAnnotation } = useAnnotations();
+  const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
   const { stats, startSession, endSession, recordWordsRead, recordWordAdded, resetStats } = useReadingStats();
-  const { highlights, toggleHighlight, isHighlighted } = useHighlights();
+  const { highlights, setHighlightsFromSession, toggleHighlight, isHighlighted } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
   const readingContainerRef = useRef<HTMLDivElement>(null);
 
@@ -132,14 +132,17 @@ const Index = () => {
       if (session) {
         setCurrentText(session.text);
         setChunks(chunkText(session.text));
+        // Restore annotations and highlights from session
+        setAnnotationsFromSession(session.annotations || []);
+        setHighlightsFromSession(session.highlights || []);
       }
     },
-    [loadSession],
+    [loadSession, setAnnotationsFromSession, setHighlightsFromSession],
   );
 
   const handleSaveSession = useCallback(
-    (name: string, text: string) => {
-      createSession(name, text);
+    (name: string, text: string, sessionAnnotations: typeof annotations, sessionHighlights: typeof highlights) => {
+      createSession(name, text, sessionAnnotations, sessionHighlights);
     },
     [createSession],
   );
@@ -287,6 +290,8 @@ const Index = () => {
                         onLoad={handleLoadSession}
                         onDelete={deleteSession}
                         currentText={currentText}
+                        currentAnnotations={annotations}
+                        currentHighlights={highlights}
                       />
                     </div>
                   </div>

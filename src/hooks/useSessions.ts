@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ReadingSession, Bookmark } from '@/types/reading';
+import { ReadingSession, Bookmark, Annotation, SessionHighlight } from '@/types/reading';
 
 const STORAGE_KEY = 'clearread-sessions';
 
@@ -24,12 +24,19 @@ export function useSessions() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
   }, [sessions]);
 
-  const createSession = useCallback((name: string, text: string): ReadingSession => {
+  const createSession = useCallback((
+    name: string, 
+    text: string, 
+    annotations: Annotation[] = [], 
+    highlights: SessionHighlight[] = []
+  ): ReadingSession => {
     const session: ReadingSession = {
       id: Math.random().toString(36).substring(2, 11),
       name,
       text,
       bookmarks: [],
+      annotations,
+      highlights,
       progress: 0,
       createdAt: Date.now(),
       updatedAt: Date.now(),
