@@ -56,7 +56,7 @@ export const READING_MODE_PRESETS: ReadingModePreset[] = [
       lineHeight: 2.4,
       letterSpacing: 0.12,
       bionicReading: false,
-      focusMode: false,
+      focusMode: true,
     },
   },
   {
