@@ -39,7 +39,7 @@ export const READING_MODE_PRESETS: ReadingModePreset[] = [
     description: "Standard reading experience",
     settings: {
       fontFamily: "Verdana",
-      fontSize: 22,
+      fontSize: 20,
       lineHeight: 2.0,
       letterSpacing: 0.05,
       bionicReading: false,
@@ -52,7 +52,7 @@ export const READING_MODE_PRESETS: ReadingModePreset[] = [
     description: "OpenDyslexic font, wider spacing",
     settings: {
       fontFamily: "OpenDyslexic",
-      fontSize: 24,
+      fontSize: 20,
       lineHeight: 2.4,
       letterSpacing: 0.12,
       bionicReading: false,
