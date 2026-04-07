@@ -189,6 +189,8 @@ const Index = () => {
         onShowOnboarding={() => setShowOnboarding(true)}
         showSettings={showSidebar}
         onToggleSettings={() => setShowSidebar(!showSidebar)}
+        translateLang={settings.lastTranslateLang}
+        onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
       />
 
       <main className="flex-1 flex overflow-hidden relative">
