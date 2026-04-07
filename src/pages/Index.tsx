@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { TTSEngine } from "@/hooks/useSpeech";
 import { Header } from "@/components/Header";
+import { GuidedTour } from "@/components/GuidedTour";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { InitialSetupModal } from "@/components/InitialSetupModal";
 import { SettingsPanel } from "@/components/SettingsPanel";
@@ -35,6 +36,7 @@ const Index = () => {
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [showSidebar, setShowSidebar] = useState(!isMobile);
   const [showFlashcards, setShowFlashcards] = useState(false);
+  const [showTour, setShowTour] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState("");
@@ -191,6 +193,7 @@ const Index = () => {
         onToggleSettings={() => setShowSidebar(!showSidebar)}
         translateLang={settings.lastTranslateLang}
         onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
+        onStartTour={() => setShowTour(true)}
       />
 
       <main className="flex-1 flex overflow-hidden relative">
