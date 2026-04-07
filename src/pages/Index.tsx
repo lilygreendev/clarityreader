@@ -306,24 +306,29 @@ const Index = () => {
                 </div>
               ) : activeTab === "settings" ? (
                 <div data-tour="settings-tab">
-                <SettingsPanel 
-                  settings={settings} 
-                  onUpdateSetting={updateSetting} 
-                  onReset={resetSettings}
-                  ttsEngine={ttsEngine}
-                  onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
-                  minimaxVoice={minimaxVoice}
-                  onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); localStorage.setItem('clearread-minimax-voice', v); }}
-                />
+                  <SettingsPanel 
+                    settings={settings} 
+                    onUpdateSetting={updateSetting} 
+                    onReset={resetSettings}
+                    ttsEngine={ttsEngine}
+                    onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
+                    minimaxVoice={minimaxVoice}
+                    onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); localStorage.setItem('clearread-minimax-voice', v); }}
+                  />
+                </div>
               ) : activeTab === "dictionary" ? (
-                <DictionaryPanel
-                  savedWords={savedWords}
-                  onAddWord={handleAddWord}
-                  onRemoveWord={removeWord}
-                  onOpenFlashcards={() => setShowFlashcards(true)}
-                />
+                <div data-tour="dictionary-tab">
+                  <DictionaryPanel
+                    savedWords={savedWords}
+                    onAddWord={handleAddWord}
+                    onRemoveWord={removeWord}
+                    onOpenFlashcards={() => setShowFlashcards(true)}
+                  />
+                </div>
               ) : (
-                <ReadingStatsPanel stats={stats} onReset={resetStats} />
+                <div data-tour="stats-tab">
+                  <ReadingStatsPanel stats={stats} onReset={resetStats} />
+                </div>
               )}
             </div>
           </div>
