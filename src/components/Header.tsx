@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, Settings, Languages } from "lucide-react";
+import { BookOpen, Settings, Languages, HelpCircle } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -32,8 +32,9 @@ interface HeaderProps {
   onToggleSettings: () => void;
   translateLang: string;
   onTranslateLangChange: (lang: string) => void;
+  onStartTour: () => void;
 }
-export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange }: HeaderProps) {
+export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange, onStartTour }: HeaderProps) {
   return (
     <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="px-2 sm:px-3">
@@ -52,7 +53,7 @@ export function Header({ showSettings, onToggleSettings, translateLang, onTransl
           {/* Right controls */}
           <div className="flex items-center gap-2">
             {/* Translate Language */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5" data-tour="translate-lang">
               <Languages className="w-4 h-4 text-muted-foreground hidden sm:block" />
               <Select value={translateLang} onValueChange={onTranslateLangChange}>
                 <SelectTrigger className="h-9 w-[120px] text-xs">
@@ -67,6 +68,11 @@ export function Header({ showSettings, onToggleSettings, translateLang, onTransl
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Help / Tour Button */}
+            <Button variant="ghost" size="sm" onClick={onStartTour} className="h-9 w-9 p-0" title="Help & Tour">
+              <HelpCircle className="w-4 h-4" />
+            </Button>
 
             {/* Settings Toggle */}
             <Button variant="ghost" size="sm" onClick={onToggleSettings} className="h-9 px-3">
