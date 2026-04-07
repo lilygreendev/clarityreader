@@ -61,7 +61,7 @@ export function Header({ showSettings, onToggleSettings, translateLang, onTransl
                 <SelectContent>
                   {TRANSLATE_LANGUAGES.map((lang) => (
                     <SelectItem key={lang.value} value={lang.value} className="text-sm">
-                      {lang.label}
+                      <span className="mr-1.5">{lang.flag}</span>{lang.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
