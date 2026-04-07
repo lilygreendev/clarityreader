@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { TTSEngine } from "@/hooks/useSpeech";
 import { Header } from "@/components/Header";
+import { GuidedTour } from "@/components/GuidedTour";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { InitialSetupModal } from "@/components/InitialSetupModal";
 import { SettingsPanel } from "@/components/SettingsPanel";
@@ -35,6 +36,7 @@ const Index = () => {
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [showSidebar, setShowSidebar] = useState(!isMobile);
   const [showFlashcards, setShowFlashcards] = useState(false);
+  const [showTour, setShowTour] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState("");
@@ -191,6 +193,7 @@ const Index = () => {
         onToggleSettings={() => setShowSidebar(!showSidebar)}
         translateLang={settings.lastTranslateLang}
         onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
+        onStartTour={() => setShowTour(true)}
       />
 
       <main className="flex-1 flex overflow-hidden relative">
@@ -273,7 +276,7 @@ const Index = () => {
             {/* Tab Content */}
             <div className="flex-1 p-4 overflow-y-auto">
               {activeTab === "input" ? (
-                <div className="space-y-6">
+                <div className="space-y-6" data-tour="text-input">
                   <TextInput
                     onSubmit={handleTextSubmit}
                     onClear={handleClear}
@@ -302,24 +305,30 @@ const Index = () => {
                   </div>
                 </div>
               ) : activeTab === "settings" ? (
-                <SettingsPanel 
-                  settings={settings} 
-                  onUpdateSetting={updateSetting} 
-                  onReset={resetSettings}
-                  ttsEngine={ttsEngine}
-                  onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
-                  minimaxVoice={minimaxVoice}
-                  onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); localStorage.setItem('clearread-minimax-voice', v); }}
-                />
+                <div data-tour="settings-tab">
+                  <SettingsPanel 
+                    settings={settings} 
+                    onUpdateSetting={updateSetting} 
+                    onReset={resetSettings}
+                    ttsEngine={ttsEngine}
+                    onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
+                    minimaxVoice={minimaxVoice}
+                    onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); localStorage.setItem('clearread-minimax-voice', v); }}
+                  />
+                </div>
               ) : activeTab === "dictionary" ? (
-                <DictionaryPanel
-                  savedWords={savedWords}
-                  onAddWord={handleAddWord}
-                  onRemoveWord={removeWord}
-                  onOpenFlashcards={() => setShowFlashcards(true)}
-                />
+                <div data-tour="dictionary-tab">
+                  <DictionaryPanel
+                    savedWords={savedWords}
+                    onAddWord={handleAddWord}
+                    onRemoveWord={removeWord}
+                    onOpenFlashcards={() => setShowFlashcards(true)}
+                  />
+                </div>
               ) : (
-                <ReadingStatsPanel stats={stats} onReset={resetStats} />
+                <div data-tour="stats-tab">
+                  <ReadingStatsPanel stats={stats} onReset={resetStats} />
+                </div>
               )}
             </div>
           </div>
@@ -347,7 +356,7 @@ const Index = () => {
         )}>
           <div className="h-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
             {/* Reading Header with Toolbar */}
-            <div className={cn(
+            <div data-tour="reading-toolbar" className={cn(
               "border-b border-border bg-muted/20",
               isMobile ? "px-3 py-2" : "px-6 py-4"
             )}>
@@ -376,7 +385,7 @@ const Index = () => {
             </div>
             
             {/* Reading Content */}
-            <div className="flex-1 relative overflow-hidden">
+            <div className="flex-1 relative overflow-hidden" data-tour="reading-view">
               <div 
                 ref={readingContainerRef}
                 className="h-full overflow-y-auto"
@@ -423,6 +432,12 @@ const Index = () => {
       />
 
       {showFlashcards && <FlashcardMode words={savedWords} onClose={() => setShowFlashcards(false)} />}
+      <GuidedTour
+        isOpen={showTour}
+        onClose={() => setShowTour(false)}
+        onOpenSidebar={() => setShowSidebar(true)}
+        onSetActiveTab={setActiveTab}
+      />
     </div>
   );
 };
