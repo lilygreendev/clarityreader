@@ -9,21 +9,21 @@ import {
 } from "@/components/ui/select";
 
 const TRANSLATE_LANGUAGES = [
-  { value: 'es', label: 'Spanish' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'pt', label: 'Portuguese' },
-  { value: 'it', label: 'Italian' },
-  { value: 'zh', label: 'Chinese' },
-  { value: 'ja', label: 'Japanese' },
-  { value: 'ko', label: 'Korean' },
-  { value: 'ar', label: 'Arabic' },
-  { value: 'hi', label: 'Hindi' },
-  { value: 'ru', label: 'Russian' },
-  { value: 'nl', label: 'Dutch' },
-  { value: 'sv', label: 'Swedish' },
-  { value: 'pl', label: 'Polish' },
-  { value: 'tr', label: 'Turkish' },
+  { value: 'es', label: 'Spanish', flag: '🇪🇸' },
+  { value: 'fr', label: 'French', flag: '🇫🇷' },
+  { value: 'de', label: 'German', flag: '🇩🇪' },
+  { value: 'pt', label: 'Portuguese', flag: '🇧🇷' },
+  { value: 'it', label: 'Italian', flag: '🇮🇹' },
+  { value: 'zh', label: 'Chinese', flag: '🇨🇳' },
+  { value: 'ja', label: 'Japanese', flag: '🇯🇵' },
+  { value: 'ko', label: 'Korean', flag: '🇰🇷' },
+  { value: 'ar', label: 'Arabic', flag: '🇸🇦' },
+  { value: 'hi', label: 'Hindi', flag: '🇮🇳' },
+  { value: 'ru', label: 'Russian', flag: '🇷🇺' },
+  { value: 'nl', label: 'Dutch', flag: '🇳🇱' },
+  { value: 'sv', label: 'Swedish', flag: '🇸🇪' },
+  { value: 'pl', label: 'Polish', flag: '🇵🇱' },
+  { value: 'tr', label: 'Turkish', flag: '🇹🇷' },
 ];
 
 interface HeaderProps {
