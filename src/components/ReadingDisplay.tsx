@@ -37,6 +37,7 @@ export interface ReadingDisplayRef {
   isPaused: boolean;
   speed: number;
   changeSpeed: (speed: number) => void;
+  isLoading: boolean;
 }
 
 // Speech recognition types
@@ -300,7 +301,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, skipForward, skipBackward, speakFromPosition, ttsEngine, setTtsEngine, minimaxVoice, setMinimaxVoice } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, skipForward, skipBackward, speakFromPosition, ttsEngine, setTtsEngine, minimaxVoice, setMinimaxVoice, isLoading } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledChunkRef = useRef<number>(-1);
@@ -407,7 +408,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     isPaused,
     speed,
     changeSpeed,
-  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop, speed, changeSpeed]);
+    isLoading,
+  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop, speed, changeSpeed, isLoading]);
 
   const handleMouseUp = useCallback(() => {
     const sel = window.getSelection();
