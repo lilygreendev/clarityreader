@@ -276,7 +276,7 @@ const Index = () => {
             {/* Tab Content */}
             <div className="flex-1 p-4 overflow-y-auto">
               {activeTab === "input" ? (
-                <div className="space-y-6">
+                <div className="space-y-6" data-tour="text-input">
                   <TextInput
                     onSubmit={handleTextSubmit}
                     onClear={handleClear}
@@ -305,6 +305,7 @@ const Index = () => {
                   </div>
                 </div>
               ) : activeTab === "settings" ? (
+                <div data-tour="settings-tab">
                 <SettingsPanel 
                   settings={settings} 
                   onUpdateSetting={updateSetting} 
