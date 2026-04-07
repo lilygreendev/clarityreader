@@ -37,6 +37,7 @@ export interface ReadingDisplayRef {
   isPaused: boolean;
   speed: number;
   changeSpeed: (speed: number) => void;
+  isLoading: boolean;
 }
 
 // Speech recognition types
@@ -407,7 +408,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     isPaused,
     speed,
     changeSpeed,
-  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop, speed, changeSpeed]);
+    isLoading,
+  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop, speed, changeSpeed, isLoading]);
 
   const handleMouseUp = useCallback(() => {
     const sel = window.getSelection();

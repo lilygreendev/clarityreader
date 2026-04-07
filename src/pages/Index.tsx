@@ -38,7 +38,7 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState("");
-  const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1 });
+  const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false });
   const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
   const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
@@ -171,10 +171,10 @@ const Index = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       if (readingDisplayRef.current) {
-        const { isSpeaking, isPaused, speed } = readingDisplayRef.current;
+        const { isSpeaking, isPaused, speed, isLoading } = readingDisplayRef.current;
         setTtsState(prev => {
-          if (prev.isSpeaking !== isSpeaking || prev.isPaused !== isPaused || prev.speed !== speed) {
-            return { isSpeaking, isPaused, speed };
+          if (prev.isSpeaking !== isSpeaking || prev.isPaused !== isPaused || prev.speed !== speed || prev.isLoading !== isLoading) {
+            return { isSpeaking, isPaused, speed, isLoading };
           }
           return prev;
         });
@@ -357,6 +357,7 @@ const Index = () => {
                 <ReadingToolbar
                   isSpeaking={ttsState.isSpeaking}
                   isPaused={ttsState.isPaused}
+                  isLoading={ttsState.isLoading}
                   speed={ttsState.speed}
                   fontSize={settings.fontSize}
                   theme={settings.theme}

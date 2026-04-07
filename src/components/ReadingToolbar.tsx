@@ -9,6 +9,7 @@ import {
   FastForward,
   Rewind,
   Volume2,
+  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Slider } from '@/components/ui/slider';
@@ -21,6 +22,7 @@ import {
 interface ReadingToolbarProps {
   isSpeaking: boolean;
   isPaused: boolean;
+  isLoading?: boolean;
   speed: number;
   fontSize: number;
   theme: 'light' | 'dark' | 'high-contrast';
@@ -37,6 +39,7 @@ interface ReadingToolbarProps {
 export function ReadingToolbar({
   isSpeaking,
   isPaused,
+  isLoading = false,
   speed,
   fontSize,
   theme,
@@ -71,16 +74,19 @@ export function ReadingToolbar({
         
         <Button
           onClick={onToggleSpeech}
-          disabled={!hasContent}
+          disabled={!hasContent || isLoading}
           size="icon"
           className={cn(
             "rounded-full transition-all",
             isMobile ? "w-8 h-8" : "w-10 h-10",
+            isLoading && "animate-pulse",
             isPlaying && "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
           )}
-          title={isPlaying ? "Pause" : "Listen"}
+          title={isLoading ? "Loading audio..." : isPlaying ? "Pause" : "Listen"}
         >
-          {isPlaying ? (
+          {isLoading ? (
+            <Loader2 className={cn("animate-spin", isMobile ? "w-4 h-4" : "w-5 h-5")} />
+          ) : isPlaying ? (
             <Pause className={isMobile ? "w-4 h-4" : "w-5 h-5"} />
           ) : (
             <Play className={cn("ml-0.5", isMobile ? "w-4 h-4" : "w-5 h-5")} />
