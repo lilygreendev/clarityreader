@@ -3,6 +3,7 @@ import { ReadingSettings, FONT_OPTIONS, VOICE_OPTIONS, READING_MODE_PRESETS } fr
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
+import { TTSEngine, MINIMAX_VOICES } from '@/hooks/useSpeech';
 import { 
   Sun, 
   Moon, 
@@ -41,6 +42,10 @@ interface SettingsPanelProps {
   settings: ReadingSettings;
   onUpdateSetting: <K extends keyof ReadingSettings>(key: K, value: ReadingSettings[K]) => void;
   onReset: () => void;
+  ttsEngine?: TTSEngine;
+  onTtsEngineChange?: (engine: TTSEngine) => void;
+  minimaxVoice?: string;
+  onMinimaxVoiceChange?: (voice: string) => void;
 }
 
 const themes = [
@@ -84,7 +89,7 @@ function CollapsibleSection({ title, icon, children, defaultOpen = true }: Colla
   );
 }
 
-export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting }: SettingsPanelProps) {
+export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting, ttsEngine = 'minimax', onTtsEngineChange, minimaxVoice = 'female-chengshu', onMinimaxVoiceChange }: SettingsPanelProps) {
   const handlePresetChange = (presetId: string) => {
     const preset = READING_MODE_PRESETS.find(p => p.id === presetId);
     if (preset) {
@@ -263,21 +268,68 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
         icon={<Volume2 className="w-4 h-4 text-muted-foreground" />}
         defaultOpen={false}
       >
+        {/* TTS Engine Toggle */}
         <div className="space-y-1.5">
-          <label className="text-xs text-muted-foreground">Reading Voice</label>
-          <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
-            <SelectTrigger className="h-9 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {VOICE_OPTIONS.map((voice) => (
-                <SelectItem key={voice.id} value={voice.id} className="text-sm">
-                  {voice.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <label className="text-xs text-muted-foreground">TTS Engine</label>
+          <div className="flex gap-1.5">
+            <Button
+              variant={ttsEngine === 'minimax' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => onTtsEngineChange?.('minimax')}
+              className="flex-1 h-9 text-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 mr-1" />
+              MiniMax AI
+            </Button>
+            <Button
+              variant={ttsEngine === 'browser' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => onTtsEngineChange?.('browser')}
+              className="flex-1 h-9 text-xs"
+            >
+              <Volume2 className="w-3.5 h-3.5 mr-1" />
+              Browser
+            </Button>
+          </div>
         </div>
+
+        {/* MiniMax Voice Selection */}
+        {ttsEngine === 'minimax' && (
+          <div className="space-y-1.5">
+            <label className="text-xs text-muted-foreground">MiniMax Voice</label>
+            <Select value={minimaxVoice} onValueChange={(v) => onMinimaxVoiceChange?.(v)}>
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MINIMAX_VOICES.map((voice) => (
+                  <SelectItem key={voice.id} value={voice.id} className="text-sm">
+                    {voice.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {/* Browser Voice Selection */}
+        {ttsEngine === 'browser' && (
+          <div className="space-y-1.5">
+            <label className="text-xs text-muted-foreground">Browser Voice</label>
+            <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {VOICE_OPTIONS.map((voice) => (
+                  <SelectItem key={voice.id} value={voice.id} className="text-sm">
+                    {voice.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </CollapsibleSection>
 
       {/* Reading Aids Section */}
