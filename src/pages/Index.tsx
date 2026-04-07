@@ -356,7 +356,7 @@ const Index = () => {
         )}>
           <div className="h-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
             {/* Reading Header with Toolbar */}
-            <div className={cn(
+            <div data-tour="reading-toolbar" className={cn(
               "border-b border-border bg-muted/20",
               isMobile ? "px-3 py-2" : "px-6 py-4"
             )}>
@@ -385,7 +385,7 @@ const Index = () => {
             </div>
             
             {/* Reading Content */}
-            <div className="flex-1 relative overflow-hidden">
+            <div className="flex-1 relative overflow-hidden" data-tour="reading-view">
               <div 
                 ref={readingContainerRef}
                 className="h-full overflow-y-auto"
@@ -432,6 +432,12 @@ const Index = () => {
       />
 
       {showFlashcards && <FlashcardMode words={savedWords} onClose={() => setShowFlashcards(false)} />}
+      <GuidedTour
+        isOpen={showTour}
+        onClose={() => setShowTour(false)}
+        onOpenSidebar={() => setShowSidebar(true)}
+        onSetActiveTab={setActiveTab}
+      />
     </div>
   );
 };
