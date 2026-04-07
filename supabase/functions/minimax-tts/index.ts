@@ -10,6 +10,16 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  // API key validation
+  const clientKey = req.headers.get('apikey');
+  const expectedKey = Deno.env.get('SUPABASE_ANON_KEY');
+  if (!clientKey || clientKey !== expectedKey) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
   try {
     const apiKey = Deno.env.get('MINIMAX_API_KEY');
     const groupId = Deno.env.get('MINIMAX_GROUP_ID');

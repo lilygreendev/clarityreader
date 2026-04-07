@@ -92,6 +92,17 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // API key validation
+  const clientKey = req.headers.get('apikey');
+  const expectedKey = Deno.env.get('SUPABASE_ANON_KEY');
+  if (!clientKey || clientKey !== expectedKey) {
+    logRequest(clientIP, 401, userAgent, 0, 'unknown', Date.now() - startTime);
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
   try {
     // Abuse detection check
     const abuseCheck = detectAbuse(clientIP, userAgent);
