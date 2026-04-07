@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { TTSEngine } from "@/hooks/useSpeech";
 import { Header } from "@/components/Header";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { InitialSetupModal } from "@/components/InitialSetupModal";
@@ -38,6 +39,8 @@ const Index = () => {
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState("");
   const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1 });
+  const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
+  const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
   const { sessions, currentSession, createSession, loadSession, deleteSession } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
@@ -297,7 +300,15 @@ const Index = () => {
                   </div>
                 </div>
               ) : activeTab === "settings" ? (
-                <SettingsPanel settings={settings} onUpdateSetting={updateSetting} onReset={resetSettings} />
+                <SettingsPanel 
+                  settings={settings} 
+                  onUpdateSetting={updateSetting} 
+                  onReset={resetSettings}
+                  ttsEngine={ttsEngine}
+                  onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
+                  minimaxVoice={minimaxVoice}
+                  onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); localStorage.setItem('clearread-minimax-voice', v); }}
+                />
               ) : activeTab === "dictionary" ? (
                 <DictionaryPanel
                   savedWords={savedWords}
