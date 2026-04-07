@@ -5,7 +5,7 @@ import { SelectionPopup } from './SelectionPopup';
 import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square, SkipBack, SkipForward } from 'lucide-react';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
-import { useSpeech } from '@/hooks/useSpeech';
+import { useSpeech, TTSEngine } from '@/hooks/useSpeech';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,8 @@ interface ReadingDisplayProps {
   isHighlighted?: (text: string) => boolean;
   scrollContainerRef?: React.RefObject<HTMLDivElement>;
   onAddToDictionary?: (word: string, definition: string) => void;
+  ttsEngine?: TTSEngine;
+  minimaxVoice?: string;
 }
 
 export interface ReadingDisplayRef {
