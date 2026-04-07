@@ -6,18 +6,10 @@ const MINIMAX_CHAR_LIMIT = 5000;
 
 // MiniMax voice options
 export const MINIMAX_VOICES = [
-  { id: 'male-qn-qingse', name: 'Qingse (Male, Gentle)' },
-  { id: 'male-qn-jingying', name: 'Jingying (Male, Confident)' },
-  { id: 'male-qn-badao', name: 'Badao (Male, Bold)' },
-  { id: 'male-qn-daxuesheng', name: 'Student (Male, Young)' },
-  { id: 'female-shaonv', name: 'Shaonv (Female, Young)' },
-  { id: 'female-yujie', name: 'Yujie (Female, Mature)' },
-  { id: 'female-chengshu', name: 'Chengshu (Female, Calm)' },
-  { id: 'female-tianmei', name: 'Tianmei (Female, Sweet)' },
-  { id: 'presenter_male', name: 'Presenter (Male)' },
-  { id: 'presenter_female', name: 'Presenter (Female)' },
-  { id: 'audiobook_male_1', name: 'Audiobook (Male)' },
-  { id: 'audiobook_female_1', name: 'Audiobook (Female)' },
+  { id: 'male-qn-qingse', name: 'Resonant Storyteller (Male, Warm)' },
+  { id: 'female-chengshu', name: 'Warm & Soothing (Female, Grounded)' },
+  { id: 'female-yujie', name: 'Crisp & Polished (Female, Articulate)' },
+  { id: 'presenter_male', name: 'Smooth & Warm (Male, Polished)' },
 ];
 
 function chunkText(text: string, maxWords: number = MAX_CHUNK_WORDS): string[] {
@@ -219,24 +211,31 @@ export function useSpeech() {
 
     try {
       setIsLoading(true);
-      const { data, error } = await supabase.functions.invoke('minimax-tts', {
-        body: {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      
+      const response = await fetch(`${supabaseUrl}/functions/v1/minimax-tts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+        },
+        body: JSON.stringify({
           text: textChunks[chunkIndex],
           voice_id: minimaxVoice,
           speed: currentRateRef.current,
-        },
+        }),
       });
 
-      if (error) throw error;
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`MiniMax API error: ${errText}`);
+      }
 
-      // data is returned as ArrayBuffer from the edge function
-      let blob: Blob;
-      if (data instanceof Blob) {
-        blob = data;
-      } else if (data instanceof ArrayBuffer) {
-        blob = new Blob([data], { type: 'audio/mpeg' });
-      } else {
-        throw new Error('Unexpected response format');
+      const blob = await response.blob();
+      if (blob.size === 0) {
+        throw new Error('Empty audio response');
       }
 
       const url = URL.createObjectURL(blob);
