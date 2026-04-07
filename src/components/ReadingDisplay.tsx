@@ -5,7 +5,7 @@ import { SelectionPopup } from './SelectionPopup';
 import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square, SkipBack, SkipForward } from 'lucide-react';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
-import { useSpeech } from '@/hooks/useSpeech';
+import { useSpeech, TTSEngine } from '@/hooks/useSpeech';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,8 @@ interface ReadingDisplayProps {
   isHighlighted?: (text: string) => boolean;
   scrollContainerRef?: React.RefObject<HTMLDivElement>;
   onAddToDictionary?: (word: string, definition: string) => void;
+  ttsEngine?: TTSEngine;
+  minimaxVoice?: string;
 }
 
 export interface ReadingDisplayRef {
@@ -288,6 +290,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   isHighlighted,
   scrollContainerRef,
   onAddToDictionary,
+  ttsEngine: ttsEngineProp,
+  minimaxVoice: minimaxVoiceProp,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -296,10 +300,19 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, totalWords, skipForward, skipBackward, speakFromPosition } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, skipForward, skipBackward, speakFromPosition, ttsEngine, setTtsEngine, minimaxVoice, setMinimaxVoice } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledChunkRef = useRef<number>(-1);
+
+  // Sync TTS engine/voice from parent props
+  useEffect(() => {
+    if (ttsEngineProp && ttsEngineProp !== ttsEngine) setTtsEngine(ttsEngineProp);
+  }, [ttsEngineProp, ttsEngine, setTtsEngine]);
+
+  useEffect(() => {
+    if (minimaxVoiceProp && minimaxVoiceProp !== minimaxVoice) setMinimaxVoice(minimaxVoiceProp);
+  }, [minimaxVoiceProp, minimaxVoice, setMinimaxVoice]);
 
   // Calculate word offsets and total words for each chunk
   const { chunkWordOffsets, totalWordCount } = useMemo(() => {
