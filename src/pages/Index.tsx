@@ -398,6 +398,8 @@ const Index = () => {
                     isHighlighted={isHighlighted}
                     scrollContainerRef={readingContainerRef}
                     onAddToDictionary={handleAddWord}
+                    ttsEngine={ttsEngine}
+                    minimaxVoice={minimaxVoice}
                   />
                 </div>
               </div>
