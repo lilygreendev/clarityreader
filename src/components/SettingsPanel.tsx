@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 
-import { TTSEngine, MINIMAX_VOICES } from '@/hooks/useSpeech';
+import { TTSEngine, MINIMAX_VOICES, getVoiceAccent } from '@/hooks/useSpeech';
 import { 
   Sun, 
   Moon, 
@@ -333,9 +333,10 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
                     const isPremium = name.toLowerCase().includes('premium');
                     const isSiri = name.toLowerCase().includes('siri');
                     const qualityLabel = isPremium ? '★' : isEnhanced ? '✦' : isSiri ? '◆' : '';
+                    const accent = getVoiceAccent(voice);
                     return (
                       <SelectItem key={voice.voiceURI} value={voice.name} className="text-sm">
-                        {qualityLabel ? `${qualityLabel} ` : ''}{name}
+                        {qualityLabel ? `${qualityLabel} ` : ''}{name} <span className="text-muted-foreground ml-1">({accent})</span>
                       </SelectItem>
                     );
                   })}
