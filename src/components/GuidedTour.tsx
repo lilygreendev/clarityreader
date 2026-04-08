@@ -62,6 +62,14 @@ export function GuidedTour({ isOpen, onClose, onOpenSidebar, onSetActiveTab }: G
   const [highlightRect, setHighlightRect] = useState<DOMRect | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
 
+  // Reset to step 0 every time the tour opens
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep(0);
+      setHighlightRect(null);
+    }
+  }, [isOpen]);
+
   const step = TOUR_STEPS[currentStep];
 
   const prepareStep = useCallback((stepIndex: number) => {

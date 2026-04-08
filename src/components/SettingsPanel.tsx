@@ -92,6 +92,7 @@ function CollapsibleSection({ title, icon, children, defaultOpen = true }: Colla
 }
 
 export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting, ttsEngine = 'minimax', onTtsEngineChange, minimaxVoice = 'female-chengshu', onMinimaxVoiceChange, browserVoices = [] }: SettingsPanelProps) {
+  const [showPreviewTooltip, setShowPreviewTooltip] = useState(false);
   const handlePresetChange = (presetId: string) => {
     const preset = READING_MODE_PRESETS.find(p => p.id === presetId);
     if (preset) {
@@ -345,36 +346,44 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
                     </SelectContent>
                   </Select>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-9 px-2.5 shrink-0"
-                  title="Preview voice"
-                  onClick={() => {
-                    if ('speechSynthesis' in window) {
-                      window.speechSynthesis.cancel();
-                      const utterance = new SpeechSynthesisUtterance('Hello, this is how I sound when reading to you.');
-                      utterance.lang = 'en-US';
-                      const voiceId = settings.voiceId;
-                      if (voiceId && voiceId !== 'default') {
-                        const match = window.speechSynthesis.getVoices().find(v => v.name === voiceId);
-                        if (match) {
-                          utterance.voice = match;
-                          utterance.lang = match.lang || 'en-US';
+                <div className="relative">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-2.5 shrink-0 group/preview"
+                    onMouseEnter={() => setShowPreviewTooltip(true)}
+                    onMouseLeave={() => setShowPreviewTooltip(false)}
+                    onClick={() => {
+                      if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const utterance = new SpeechSynthesisUtterance('Hello, this is how I sound when reading to you.');
+                        utterance.lang = 'en-US';
+                        const voiceId = settings.voiceId;
+                        if (voiceId && voiceId !== 'default') {
+                          const match = window.speechSynthesis.getVoices().find(v => v.name === voiceId);
+                          if (match) {
+                            utterance.voice = match;
+                            utterance.lang = match.lang || 'en-US';
+                          }
+                        } else {
+                          const best = browserVoices[0];
+                          if (best) {
+                            utterance.voice = best;
+                            utterance.lang = best.lang || 'en-US';
+                          }
                         }
-                      } else {
-                        const best = browserVoices[0];
-                        if (best) {
-                          utterance.voice = best;
-                          utterance.lang = best.lang || 'en-US';
-                        }
+                        window.speechSynthesis.speak(utterance);
                       }
-                      window.speechSynthesis.speak(utterance);
-                    }
-                  }}
-                >
-                  <Volume2 className="w-4 h-4" />
-                </Button>
+                    }}
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </Button>
+                  {showPreviewTooltip && (
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 bg-popover border border-border rounded text-[10px] text-popover-foreground whitespace-nowrap shadow-md pointer-events-none">
+                      Preview voice
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
