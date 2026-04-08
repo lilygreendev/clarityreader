@@ -91,7 +91,7 @@ function CollapsibleSection({ title, icon, children, defaultOpen = true }: Colla
   );
 }
 
-export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting, ttsEngine = 'minimax', onTtsEngineChange, minimaxVoice = 'female-chengshu', onMinimaxVoiceChange }: SettingsPanelProps) {
+export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting, ttsEngine = 'minimax', onTtsEngineChange, minimaxVoice = 'female-chengshu', onMinimaxVoiceChange, browserVoices = [] }: SettingsPanelProps) {
   const handlePresetChange = (presetId: string) => {
     const preset = READING_MODE_PRESETS.find(p => p.id === presetId);
     if (preset) {
@@ -318,18 +318,30 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
         {ttsEngine === 'browser' && (
           <div className="space-y-1.5">
             <label className="text-xs text-muted-foreground">Browser Voice</label>
-            <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
-              <SelectTrigger className="h-9 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {VOICE_OPTIONS.map((voice) => (
-                  <SelectItem key={voice.id} value={voice.id} className="text-sm">
-                    {voice.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {browserVoices.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">Loading voices...</p>
+            ) : (
+              <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
+                <SelectTrigger className="h-9 text-sm">
+                  <SelectValue placeholder="Select a voice" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default" className="text-sm">Auto (Best Quality)</SelectItem>
+                  {browserVoices.map((voice) => {
+                    const name = voice.name;
+                    const isEnhanced = name.toLowerCase().includes('enhanced');
+                    const isPremium = name.toLowerCase().includes('premium');
+                    const isSiri = name.toLowerCase().includes('siri');
+                    const qualityLabel = isPremium ? '★' : isEnhanced ? '✦' : isSiri ? '◆' : '';
+                    return (
+                      <SelectItem key={voice.voiceURI} value={voice.name} className="text-sm">
+                        {qualityLabel ? `${qualityLabel} ` : ''}{name}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         )}
       </CollapsibleSection>
