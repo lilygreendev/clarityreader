@@ -92,6 +92,7 @@ function CollapsibleSection({ title, icon, children, defaultOpen = true }: Colla
 }
 
 export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSetting, ttsEngine = 'minimax', onTtsEngineChange, minimaxVoice = 'female-chengshu', onMinimaxVoiceChange, browserVoices = [] }: SettingsPanelProps) {
+  const [showPreviewTooltip, setShowPreviewTooltip] = useState(false);
   const handlePresetChange = (presetId: string) => {
     const preset = READING_MODE_PRESETS.find(p => p.id === presetId);
     if (preset) {
