@@ -38,6 +38,7 @@ export interface ReadingDisplayRef {
   speed: number;
   changeSpeed: (speed: number) => void;
   isLoading: boolean;
+  browserVoices: SpeechSynthesisVoice[];
 }
 
 // Speech recognition types
@@ -301,7 +302,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
-  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, skipForward, skipBackward, speakFromPosition, ttsEngine, setTtsEngine, minimaxVoice, setMinimaxVoice, isLoading } = useSpeech();
+  const { isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, toggle, pause, resume, stop, speed, changeSpeed, progress, skipForward, skipBackward, speakFromPosition, ttsEngine, setTtsEngine, minimaxVoice, setMinimaxVoice, isLoading, voices: browserVoices } = useSpeech();
   const containerRef = useRef<HTMLDivElement>(null);
   const chunkRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledChunkRef = useRef<number>(-1);
