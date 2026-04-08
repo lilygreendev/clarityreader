@@ -108,13 +108,39 @@ function getBestEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoi
   return sorted[0] || null;
 }
 
-function isRoboticVoice(voice: SpeechSynthesisVoice): boolean {
+// Novelty, robotic, and joke voices to hide
+const BLOCKED_VOICE_NAMES = [
+  'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos',
+  'good news', 'jester', 'organ', 'superstar', 'trinoids', 'whisper',
+  'zarvox', 'fred', 'junior', 'kathy', 'princess', 'ralph', 'agnes',
+  'bruce', 'vicki', 'victoria', 'grandma', 'grandpa', 'deranged',
+  'hysterical', 'pipe organ', 'wobble', 'eddy', 'flo', 'grandma',
+  'grandpa', 'reed', 'rocko', 'sandy', 'shelley',
+  'espeak', 'mbrola',
+];
+
+function isNoveltyOrRoboticVoice(voice: SpeechSynthesisVoice): boolean {
   const name = voice.name.toLowerCase();
   const uri = voice.voiceURI.toLowerCase();
   if (name.includes('espeak') || uri.includes('espeak')) return true;
   if (name.includes('mbrola') || uri.includes('mbrola')) return true;
   if (name.includes('default') && !name.includes('google')) return true;
-  return false;
+  return BLOCKED_VOICE_NAMES.some(blocked => name.includes(blocked));
+}
+
+export function getVoiceAccent(voice: SpeechSynthesisVoice): string {
+  const lang = voice.lang.toLowerCase();
+  const name = voice.name.toLowerCase();
+  if (lang === 'en-us' || name.includes('(united states)')) return 'US';
+  if (lang === 'en-gb' || name.includes('(united kingdom)')) return 'UK';
+  if (lang === 'en-au' || name.includes('(australia)')) return 'AU';
+  if (lang === 'en-in' || name.includes('(india)')) return 'IN';
+  if (lang === 'en-ie' || name.includes('(ireland)') || name.includes('moira')) return 'IE';
+  if (lang === 'en-za' || name.includes('(south africa)')) return 'ZA';
+  if (lang === 'en-sg') return 'SG';
+  if (lang === 'en-sc' || name.includes('fiona')) return 'SC';
+  if (lang.startsWith('en')) return lang.replace('en-', '').toUpperCase() || 'EN';
+  return lang.toUpperCase();
 }
 
 export type TTSEngine = 'minimax' | 'browser';
@@ -166,7 +192,7 @@ export function useSpeech() {
     const loadVoices = () => {
       const availableVoices = window.speechSynthesis.getVoices();
       if (availableVoices.length === 0) return;
-      const englishVoices = availableVoices.filter(v => v.lang.startsWith('en'));
+      const englishVoices = availableVoices.filter(v => v.lang.startsWith('en') && !isNoveltyOrRoboticVoice(v));
       // Sort: Premium > Enhanced > Siri > others, then by quality score
       const sortedVoices = [...englishVoices].sort((a, b) => {
         const tierA = getVoiceTier(a);
@@ -199,8 +225,10 @@ export function useSpeech() {
   const getVoiceForUtterance = useCallback((voiceId?: string): SpeechSynthesisVoice | null => {
     const availableVoices = window.speechSynthesis.getVoices();
     if (voiceId && voiceId !== 'default') {
-      const selectedVoice = availableVoices.find(v => v.name.includes(voiceId) || v.voiceURI.includes(voiceId));
-      if (selectedVoice && !isRoboticVoice(selectedVoice)) return selectedVoice;
+      // Match by exact name first, then by partial match
+      const selectedVoice = availableVoices.find(v => v.name === voiceId) 
+        || availableVoices.find(v => v.name.includes(voiceId) || v.voiceURI.includes(voiceId));
+      if (selectedVoice) return selectedVoice;
     }
     if (bestVoiceRef.current) return bestVoiceRef.current;
     return getBestEnglishVoice(availableVoices);
