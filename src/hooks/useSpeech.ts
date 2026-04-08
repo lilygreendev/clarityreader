@@ -114,8 +114,9 @@ const BLOCKED_VOICE_NAMES = [
   'good news', 'jester', 'organ', 'superstar', 'trinoids', 'whisper',
   'zarvox', 'fred', 'junior', 'kathy', 'princess', 'ralph', 'agnes',
   'bruce', 'vicki', 'victoria', 'grandma', 'grandpa', 'deranged',
-  'hysterical', 'pipe organ', 'wobble', 'eddy', 'flo', 'grandma',
-  'grandpa', 'reed', 'rocko', 'sandy', 'shelley',
+  'hysterical', 'pipe organ', 'wobble', 'eddy', 'flo',
+  'reed', 'rocko', 'sandy', 'shelley',
+  'samantha', 'karen', 'aaron', 'nicky', 'arthur', 'martha', 'rishi', 'tessa',
   'espeak', 'mbrola',
 ];
 

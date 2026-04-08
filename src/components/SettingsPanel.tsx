@@ -321,27 +321,61 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             {browserVoices.length === 0 ? (
               <p className="text-xs text-muted-foreground italic">Loading voices...</p>
             ) : (
-              <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
-                <SelectTrigger className="h-9 text-sm">
-                  <SelectValue placeholder="Select a voice" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="default" className="text-sm">Auto (Best Quality)</SelectItem>
-                  {browserVoices.map((voice) => {
-                    const name = voice.name;
-                    const isEnhanced = name.toLowerCase().includes('enhanced');
-                    const isPremium = name.toLowerCase().includes('premium');
-                    const isSiri = name.toLowerCase().includes('siri');
-                    const qualityLabel = isPremium ? '★' : isEnhanced ? '✦' : isSiri ? '◆' : '';
-                    const accent = getVoiceAccent(voice);
-                    return (
-                      <SelectItem key={voice.voiceURI} value={voice.name} className="text-sm">
-                        {qualityLabel ? `${qualityLabel} ` : ''}{name} <span className="text-muted-foreground ml-1">({accent})</span>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
+              <div className="flex gap-1.5">
+                <div className="flex-1">
+                  <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Select a voice" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default" className="text-sm">Auto (Best Quality)</SelectItem>
+                      {browserVoices.map((voice) => {
+                        const name = voice.name;
+                        const isEnhanced = name.toLowerCase().includes('enhanced');
+                        const isPremium = name.toLowerCase().includes('premium');
+                        const isSiri = name.toLowerCase().includes('siri');
+                        const qualityLabel = isPremium ? '★' : isEnhanced ? '✦' : isSiri ? '◆' : '';
+                        const accent = getVoiceAccent(voice);
+                        return (
+                          <SelectItem key={voice.voiceURI} value={voice.name} className="text-sm">
+                            {qualityLabel ? `${qualityLabel} ` : ''}{name} <span className="text-muted-foreground ml-1">({accent})</span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-2.5 shrink-0"
+                  title="Preview voice"
+                  onClick={() => {
+                    if ('speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
+                      const utterance = new SpeechSynthesisUtterance('Hello, this is how I sound when reading to you.');
+                      utterance.lang = 'en-US';
+                      const voiceId = settings.voiceId;
+                      if (voiceId && voiceId !== 'default') {
+                        const match = window.speechSynthesis.getVoices().find(v => v.name === voiceId);
+                        if (match) {
+                          utterance.voice = match;
+                          utterance.lang = match.lang || 'en-US';
+                        }
+                      } else {
+                        const best = browserVoices[0];
+                        if (best) {
+                          utterance.voice = best;
+                          utterance.lang = best.lang || 'en-US';
+                        }
+                      }
+                      window.speechSynthesis.speak(utterance);
+                    }
+                  }}
+                >
+                  <Volume2 className="w-4 h-4" />
+                </Button>
+              </div>
             )}
           </div>
         )}
