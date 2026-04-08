@@ -410,7 +410,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     speed,
     changeSpeed,
     isLoading,
-  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop, speed, changeSpeed, isLoading]);
+    browserVoices,
+  }), [chunks, focusedChunkIndex, toggle, pause, resume, isSpeaking, isPaused, plainText, settings.voiceId, skipForward, skipBackward, stop, speed, changeSpeed, isLoading, browserVoices]);
 
   const handleMouseUp = useCallback(() => {
     const sel = window.getSelection();

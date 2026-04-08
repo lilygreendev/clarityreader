@@ -1,8 +1,9 @@
 import { memo, useState } from 'react';
-import { ReadingSettings, FONT_OPTIONS, VOICE_OPTIONS, READING_MODE_PRESETS } from '@/types/reading';
+import { ReadingSettings, FONT_OPTIONS, READING_MODE_PRESETS } from '@/types/reading';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { TTSEngine, MINIMAX_VOICES } from '@/hooks/useSpeech';
 import { 
   Sun, 
@@ -46,6 +47,7 @@ interface SettingsPanelProps {
   onTtsEngineChange?: (engine: TTSEngine) => void;
   minimaxVoice?: string;
   onMinimaxVoiceChange?: (voice: string) => void;
+  browserVoices?: SpeechSynthesisVoice[];
 }
 
 const themes = [
