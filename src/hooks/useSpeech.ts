@@ -66,6 +66,14 @@ function chunkTextByChars(text: string, maxChars: number = MINIMAX_CHAR_LIMIT): 
   return chunks;
 }
 
+function getVoiceTier(voice: SpeechSynthesisVoice): number {
+  const name = voice.name.toLowerCase();
+  if (name.includes('premium')) return 4;
+  if (name.includes('enhanced')) return 3;
+  if (name.includes('siri')) return 2;
+  return 1;
+}
+
 function getVoiceQualityScore(voice: SpeechSynthesisVoice): number {
   const name = voice.name.toLowerCase();
   const uri = voice.voiceURI.toLowerCase();
