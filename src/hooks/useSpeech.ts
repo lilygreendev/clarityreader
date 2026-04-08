@@ -490,6 +490,8 @@ export function useSpeech() {
     
     if (ttsEngine === 'minimax' && audioRef.current) {
       audioRef.current.pause();
+      // Mute to clear the browser tab audio indicator
+      audioRef.current.muted = true;
     } else if ('speechSynthesis' in window) {
       window.speechSynthesis.pause();
     }
@@ -503,6 +505,7 @@ export function useSpeech() {
     if (!isPaused) return;
     
     if (ttsEngine === 'minimax' && audioRef.current) {
+      audioRef.current.muted = false;
       audioRef.current.play();
     } else if ('speechSynthesis' in window) {
       window.speechSynthesis.resume();
