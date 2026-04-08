@@ -3,7 +3,7 @@ import { ReadingSettings, FONT_OPTIONS, READING_MODE_PRESETS } from '@/types/rea
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
+
 import { TTSEngine, MINIMAX_VOICES } from '@/hooks/useSpeech';
 import { 
   Sun, 
