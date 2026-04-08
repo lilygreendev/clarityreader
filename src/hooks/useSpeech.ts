@@ -66,6 +66,14 @@ function chunkTextByChars(text: string, maxChars: number = MINIMAX_CHAR_LIMIT): 
   return chunks;
 }
 
+function getVoiceTier(voice: SpeechSynthesisVoice): number {
+  const name = voice.name.toLowerCase();
+  if (name.includes('premium')) return 4;
+  if (name.includes('enhanced')) return 3;
+  if (name.includes('siri')) return 2;
+  return 1;
+}
+
 function getVoiceQualityScore(voice: SpeechSynthesisVoice): number {
   const name = voice.name.toLowerCase();
   const uri = voice.voiceURI.toLowerCase();
@@ -159,7 +167,13 @@ export function useSpeech() {
       const availableVoices = window.speechSynthesis.getVoices();
       if (availableVoices.length === 0) return;
       const englishVoices = availableVoices.filter(v => v.lang.startsWith('en'));
-      const sortedVoices = [...englishVoices].sort((a, b) => getVoiceQualityScore(b) - getVoiceQualityScore(a));
+      // Sort: Premium > Enhanced > Siri > others, then by quality score
+      const sortedVoices = [...englishVoices].sort((a, b) => {
+        const tierA = getVoiceTier(a);
+        const tierB = getVoiceTier(b);
+        if (tierA !== tierB) return tierB - tierA;
+        return getVoiceQualityScore(b) - getVoiceQualityScore(a);
+      });
       setVoices(sortedVoices);
       const best = getBestEnglishVoice(availableVoices);
       if (best) {

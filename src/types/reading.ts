@@ -111,14 +111,6 @@ export const FONT_OPTIONS = [
   { value: "Georgia", label: "Georgia" },
 ];
 
-export const VOICE_OPTIONS = [
-  { id: "default", name: "Default Voice" },
-  { id: "Google UK English Female", name: "UK Female" },
-  { id: "Google UK English Male", name: "UK Male" },
-  { id: "Google US English", name: "US English" },
-  { id: "Microsoft Zira", name: "Zira (Clear)" },
-  { id: "Microsoft David", name: "David (Calm)" },
-];
 
 export interface SelectionPopupData {
   text: string;

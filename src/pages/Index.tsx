@@ -40,7 +40,7 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState("");
-  const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false });
+  const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false, browserVoices: [] as SpeechSynthesisVoice[] });
   const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
   const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
@@ -173,10 +173,10 @@ const Index = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       if (readingDisplayRef.current) {
-        const { isSpeaking, isPaused, speed, isLoading } = readingDisplayRef.current;
+        const { isSpeaking, isPaused, speed, isLoading, browserVoices } = readingDisplayRef.current;
         setTtsState(prev => {
-          if (prev.isSpeaking !== isSpeaking || prev.isPaused !== isPaused || prev.speed !== speed || prev.isLoading !== isLoading) {
-            return { isSpeaking, isPaused, speed, isLoading };
+          if (prev.isSpeaking !== isSpeaking || prev.isPaused !== isPaused || prev.speed !== speed || prev.isLoading !== isLoading || prev.browserVoices !== browserVoices) {
+            return { isSpeaking, isPaused, speed, isLoading, browserVoices };
           }
           return prev;
         });
@@ -314,6 +314,7 @@ const Index = () => {
                     onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
                     minimaxVoice={minimaxVoice}
                     onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); localStorage.setItem('clearread-minimax-voice', v); }}
+                    browserVoices={ttsState.browserVoices}
                   />
                 </div>
               ) : activeTab === "dictionary" ? (
