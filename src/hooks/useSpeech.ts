@@ -159,7 +159,13 @@ export function useSpeech() {
       const availableVoices = window.speechSynthesis.getVoices();
       if (availableVoices.length === 0) return;
       const englishVoices = availableVoices.filter(v => v.lang.startsWith('en'));
-      const sortedVoices = [...englishVoices].sort((a, b) => getVoiceQualityScore(b) - getVoiceQualityScore(a));
+      // Sort: Premium > Enhanced > Siri > others, then by quality score
+      const sortedVoices = [...englishVoices].sort((a, b) => {
+        const tierA = getVoiceTier(a);
+        const tierB = getVoiceTier(b);
+        if (tierA !== tierB) return tierB - tierA;
+        return getVoiceQualityScore(b) - getVoiceQualityScore(a);
+      });
       setVoices(sortedVoices);
       const best = getBestEnglishVoice(availableVoices);
       if (best) {
