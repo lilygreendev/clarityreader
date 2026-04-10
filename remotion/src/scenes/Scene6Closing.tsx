@@ -15,7 +15,6 @@ export const Scene6Closing = () => {
 
   const glowOp = interpolate(Math.sin(frame * 0.05), [-1, 1], [0.1, 0.3]);
 
-  // Music credit
   const creditOp = interpolate(frame, [120, 150], [0, 0.7], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
 
   return (
@@ -57,9 +56,12 @@ export const Scene6Closing = () => {
         opacity: creditOp,
         textAlign: "center",
       }}>
-        <span style={{ fontSize: 13, color: "#9B8E80", fontWeight: 300 }}>
-          Music: "Better Days" by Bensound.com — Licensed under Creative Commons
-        </span>
+        <div style={{ fontSize: 14, color: "#9B8E80", fontWeight: 400 }}>
+          Music: "Better Days" by Benjamin Tissot
+        </div>
+        <div style={{ fontSize: 12, color: "#9B8E80", fontWeight: 300, marginTop: 4 }}>
+          Bensound.com/royalty-free-music • License: TUDIRXYIKQZRRN3T
+        </div>
       </div>
     </AbsoluteFill>
   );

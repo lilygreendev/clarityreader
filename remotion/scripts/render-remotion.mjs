@@ -24,15 +24,16 @@ const composition = await selectComposition({
   puppeteerInstance: browser,
 });
 
+// Render muted first (sandbox ffmpeg lacks libfdk_aac)
 await renderMedia({
   composition,
   serveUrl: bundled,
   codec: "h264",
-  outputLocation: "/mnt/documents/clarity-reader-trailer.mp4",
+  outputLocation: "/tmp/trailer-no-audio.mp4",
   puppeteerInstance: browser,
   muted: true,
   concurrency: 1,
 });
 
 await browser.close({ silent: false });
-console.log("Done! Output: /mnt/documents/clarity-reader-trailer.mp4");
+console.log("Video rendered. Now muxing audio...");

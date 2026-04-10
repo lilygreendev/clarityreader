@@ -1,4 +1,4 @@
-import { AbsoluteFill, useCurrentFrame, interpolate } from "remotion";
+import { AbsoluteFill, useCurrentFrame, interpolate, Audio, staticFile } from "remotion";
 import { TransitionSeries, springTiming } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { wipe } from "@remotion/transitions/wipe";
@@ -20,8 +20,12 @@ export const MainVideo = () => {
   const gradAngle = interpolate(frame, [0, 1350], [135, 160]);
   const bg = `linear-gradient(${gradAngle}deg, #F5F0E8 0%, #EDE4D4 40%, #F0EBE1 100%)`;
 
+  // Fade out music at end
+  const musicVolume = interpolate(frame, [0, 30, 1100, 1190], [0, 0.35, 0.35, 0], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
+
   return (
     <AbsoluteFill style={{ background: bg, fontFamily }}>
+      <Audio src={staticFile("audio/bensound-betterdays.mp3")} volume={musicVolume} />
       <FloatingAccents frame={frame} />
 
       <TransitionSeries>
