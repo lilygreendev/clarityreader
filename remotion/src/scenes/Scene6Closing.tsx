@@ -13,12 +13,13 @@ export const Scene6Closing = () => {
   const subtitleOp = interpolate(frame, [60, 85], [0, 1], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
   const subtitleY = interpolate(frame, [60, 85], [20, 0], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
 
-  // Pulsing glow
   const glowOp = interpolate(Math.sin(frame * 0.05), [-1, 1], [0.1, 0.3]);
+
+  // Music credit
+  const creditOp = interpolate(frame, [120, 150], [0, 0.7], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
 
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
-      {/* Background glow */}
       <div
         style={{
           position: "absolute",
@@ -29,27 +30,35 @@ export const Scene6Closing = () => {
         }}
       />
 
-      {/* Main text */}
       <div style={{ textAlign: "center", transform: `scale(${titleScale})`, opacity: titleOp }}>
         <h1 style={{ fontSize: 80, fontWeight: 700, color: "#3D3024", margin: 0, letterSpacing: -2 }}>
           Read with clarity.
         </h1>
       </div>
 
-      {/* Accent line */}
       <div style={{ width: lineW, height: 4, borderRadius: 2, background: "linear-gradient(90deg, #D4762C, #4A90D9)", marginTop: 30, marginBottom: 30 }} />
 
-      {/* Subtitle */}
       <div style={{ opacity: subtitleOp, transform: `translateY(${subtitleY}px)` }}>
         <p style={{ fontSize: 26, fontWeight: 400, color: "#6B5D4F", margin: 0 }}>
           Your accessible reading companion
         </p>
       </div>
 
-      {/* URL fade in */}
-      <div style={{ opacity: interpolate(frame, [100, 130], [0, 0.6], { extrapolateRight: "clamp", extrapolateLeft: "clamp" }), marginTop: 40 }}>
-        <span style={{ fontSize: 18, color: "#9B8E80", fontWeight: 300 }}>
+      <div style={{ opacity: interpolate(frame, [90, 115], [0, 0.6], { extrapolateRight: "clamp", extrapolateLeft: "clamp" }), marginTop: 40 }}>
+        <span style={{ fontSize: 20, color: "#D4762C", fontWeight: 500 }}>
           clarityreader.lovable.app
+        </span>
+      </div>
+
+      {/* Music credit */}
+      <div style={{
+        position: "absolute",
+        bottom: 40,
+        opacity: creditOp,
+        textAlign: "center",
+      }}>
+        <span style={{ fontSize: 13, color: "#9B8E80", fontWeight: 300 }}>
+          Music: "Better Days" by Bensound.com — Licensed under Creative Commons
         </span>
       </div>
     </AbsoluteFill>
