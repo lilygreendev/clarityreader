@@ -63,7 +63,7 @@ export const MainVideo = () => {
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
-          timing={springTiming({ config: { damping: 200 }, durationInFrames: TRANSITION })}
+          timing={springTiming({ config: { damping: 200 }, durationInFrames: LAST_TRANSITION })}
         />
         <TransitionSeries.Sequence durationInFrames={200}>
           <Scene6Closing />
