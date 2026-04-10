@@ -13,6 +13,7 @@ import { loadFont } from "@remotion/google-fonts/Lexend";
 const { fontFamily } = loadFont("normal", { weights: ["300", "400", "500", "600", "700"], subsets: ["latin"] });
 
 const TRANSITION = 20;
+const LAST_TRANSITION = 40; // longer fade for smooth Scene5→Scene6
 
 export const MainVideo = () => {
   const frame = useCurrentFrame();
