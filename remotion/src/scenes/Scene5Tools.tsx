@@ -7,8 +7,8 @@ export const Scene5Tools = () => {
   const labelOp = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
   const labelY = interpolate(frame, [0, 20], [30, 0], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
 
-  // Which tool demo is active: translate (0-70), simplify (70-140), define (140-210)
-  const demoPhase = frame < 70 ? 0 : frame < 140 ? 1 : 2;
+  // Which tool demo is active: translate (0-80), simplify (80-155), define (155-230)
+  const demoPhase = frame < 80 ? 0 : frame < 155 ? 1 : 2;
 
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: 60 }}>
@@ -131,21 +131,21 @@ const SelectionPopup = ({ frame, fps, activeIdx }: { frame: number; fps: number;
 };
 
 const ResultCard = ({ frame, fps, phase }: { frame: number; fps: number; phase: number }) => {
-  // Each phase has its own entrance animation
-  const phaseStart = phase === 0 ? 45 : phase === 1 ? 80 : 150;
+  // Each phase result appears shortly after the phase starts
+  const phaseStart = phase === 0 ? 30 : phase === 1 ? 85 : 160;
   const s = spring({ frame: frame - phaseStart, fps, config: { damping: 14 } });
   const cardOp = interpolate(s, [0, 1], [0, 1]);
   const cardY = interpolate(s, [0, 1], [20, 0]);
 
   const results = [
     {
-      label: "Translation — Chinese",
+      label: "Translation — Spanish",
       icon: "🌐",
       content: (
         <div>
           <div style={{ fontSize: 14, color: "#9B8E80", marginBottom: 8 }}>neuroplasticity →</div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: "#3D3024" }}>神经可塑性</div>
-          <div style={{ fontSize: 13, color: "#6B5D4F", marginTop: 6 }}>shénjīng kěsùxìng</div>
+          <div style={{ fontSize: 28, fontWeight: 600, color: "#3D3024" }}>neuroplasticidad</div>
+          <div style={{ fontSize: 13, color: "#6B5D4F", marginTop: 6 }}>The brain's ability to reorganize itself</div>
         </div>
       ),
     },
