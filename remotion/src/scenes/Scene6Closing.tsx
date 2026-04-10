@@ -4,7 +4,7 @@ export const Scene6Closing = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const titleS = spring({ frame: frame - 10, fps, config: { damping: 15, stiffness: 80 } });
+  const titleS = spring({ frame: frame - 25, fps, config: { damping: 15, stiffness: 80 } });
   const titleScale = interpolate(titleS, [0, 1], [0.8, 1]);
   const titleOp = interpolate(titleS, [0, 1], [0, 1]);
 
