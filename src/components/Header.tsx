@@ -32,9 +32,9 @@ interface HeaderProps {
   onToggleSettings: () => void;
   translateLang: string;
   onTranslateLangChange: (lang: string) => void;
-  onStartTour: () => void;
+  onShowHelpMenu: () => void;
 }
-export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange, onStartTour }: HeaderProps) {
+export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange, onShowHelpMenu }: HeaderProps) {
   return (
     <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="px-2 sm:px-3">
@@ -70,7 +70,7 @@ export function Header({ showSettings, onToggleSettings, translateLang, onTransl
             </div>
 
             {/* Help / Tour Button */}
-            <Button variant="ghost" size="sm" onClick={onStartTour} className="h-9 w-9 p-0" title="Help & Tour">
+            <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-9 w-9 p-0" title="Help & Tour">
               <HelpCircle className="w-4 h-4" />
             </Button>
 

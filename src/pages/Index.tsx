@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { TTSEngine } from "@/hooks/useSpeech";
 import { Header } from "@/components/Header";
 import { GuidedTour } from "@/components/GuidedTour";
+import { HelpMenu } from "@/components/HelpMenu";
+import { VideoTutorials } from "@/components/VideoTutorials";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { InitialSetupModal } from "@/components/InitialSetupModal";
 import { SettingsPanel } from "@/components/SettingsPanel";
@@ -37,6 +39,8 @@ const Index = () => {
   const [showSidebar, setShowSidebar] = useState(!isMobile);
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [showTour, setShowTour] = useState(false);
+  const [showHelpMenu, setShowHelpMenu] = useState(false);
+  const [showVideoTutorials, setShowVideoTutorials] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState("");
@@ -193,7 +197,7 @@ const Index = () => {
         onToggleSettings={() => setShowSidebar(!showSidebar)}
         translateLang={settings.lastTranslateLang}
         onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
-        onStartTour={() => setShowTour(true)}
+        onShowHelpMenu={() => setShowHelpMenu(true)}
       />
 
       <main className="flex-1 flex overflow-hidden relative">
@@ -438,6 +442,16 @@ const Index = () => {
         onClose={() => setShowTour(false)}
         onOpenSidebar={() => setShowSidebar(true)}
         onSetActiveTab={setActiveTab}
+      />
+      <HelpMenu
+        isOpen={showHelpMenu}
+        onClose={() => setShowHelpMenu(false)}
+        onStartTour={() => setShowTour(true)}
+        onShowVideos={() => setShowVideoTutorials(true)}
+      />
+      <VideoTutorials
+        isOpen={showVideoTutorials}
+        onClose={() => setShowVideoTutorials(false)}
       />
     </div>
   );
