@@ -139,13 +139,13 @@ const ResultCard = ({ frame, fps, phase }: { frame: number; fps: number; phase: 
 
   const results = [
     {
-      label: "Translation — Chinese",
+      label: "Translation — Spanish",
       icon: "🌐",
       content: (
         <div>
           <div style={{ fontSize: 14, color: "#9B8E80", marginBottom: 8 }}>neuroplasticity →</div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: "#3D3024" }}>神经可塑性</div>
-          <div style={{ fontSize: 13, color: "#6B5D4F", marginTop: 6 }}>shénjīng kěsùxìng</div>
+          <div style={{ fontSize: 28, fontWeight: 600, color: "#3D3024" }}>neuroplasticidad</div>
+          <div style={{ fontSize: 13, color: "#6B5D4F", marginTop: 6 }}>The brain's ability to reorganize itself</div>
         </div>
       ),
     },
