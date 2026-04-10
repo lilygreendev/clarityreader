@@ -7,8 +7,8 @@ export const Scene5Tools = () => {
   const labelOp = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
   const labelY = interpolate(frame, [0, 20], [30, 0], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
 
-  // Which tool demo is active: translate (0-70), simplify (70-140), define (140-210)
-  const demoPhase = frame < 70 ? 0 : frame < 140 ? 1 : 2;
+  // Which tool demo is active: translate (0-80), simplify (80-155), define (155-230)
+  const demoPhase = frame < 80 ? 0 : frame < 155 ? 1 : 2;
 
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: 60 }}>
