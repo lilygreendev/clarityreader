@@ -17,17 +17,15 @@ const TRANSITION = 20;
 export const MainVideo = () => {
   const frame = useCurrentFrame();
 
-  // Subtle animated gradient background
-  const gradAngle = interpolate(frame, [0, 1200], [135, 160]);
+  const gradAngle = interpolate(frame, [0, 1350], [135, 160]);
   const bg = `linear-gradient(${gradAngle}deg, #F5F0E8 0%, #EDE4D4 40%, #F0EBE1 100%)`;
 
   return (
     <AbsoluteFill style={{ background: bg, fontFamily }}>
-      {/* Floating accent circles */}
       <FloatingAccents frame={frame} />
 
       <TransitionSeries>
-        <TransitionSeries.Sequence durationInFrames={200}>
+        <TransitionSeries.Sequence durationInFrames={170}>
           <Scene1Hero />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
@@ -41,7 +39,7 @@ export const MainVideo = () => {
           presentation={wipe({ direction: "from-left" })}
           timing={springTiming({ config: { damping: 200 }, durationInFrames: TRANSITION })}
         />
-        <TransitionSeries.Sequence durationInFrames={210}>
+        <TransitionSeries.Sequence durationInFrames={280}>
           <Scene3Modes />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
@@ -55,14 +53,14 @@ export const MainVideo = () => {
           presentation={wipe({ direction: "from-right" })}
           timing={springTiming({ config: { damping: 200 }, durationInFrames: TRANSITION })}
         />
-        <TransitionSeries.Sequence durationInFrames={210}>
+        <TransitionSeries.Sequence durationInFrames={230}>
           <Scene5Tools />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
           timing={springTiming({ config: { damping: 200 }, durationInFrames: TRANSITION })}
         />
-        <TransitionSeries.Sequence durationInFrames={250}>
+        <TransitionSeries.Sequence durationInFrames={200}>
           <Scene6Closing />
         </TransitionSeries.Sequence>
       </TransitionSeries>
