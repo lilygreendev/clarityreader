@@ -13,6 +13,9 @@ export const Scene3Modes = () => {
   const labelOp = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
   const labelY = interpolate(frame, [0, 20], [30, 0], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
 
+  // Show one mode at a time with a larger view
+  const activeMode = Math.min(Math.floor((frame - 30) / 80), 2);
+
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: 60 }}>
       <div style={{ opacity: labelOp, transform: `translateY(${labelY}px)`, marginBottom: 30 }}>
@@ -21,63 +24,64 @@ export const Scene3Modes = () => {
         </span>
       </div>
 
-      <div style={{ display: "flex", gap: 24 }}>
+      {/* Show each mode one at a time, large and centered */}
+      <div style={{ position: "relative", width: 1200, height: 700 }}>
         {MODES.map((mode, i) => {
-          const delay = 20 + i * 20;
-          const s = spring({ frame: frame - delay, fps, config: { damping: 15 } });
-          const y = interpolate(s, [0, 1], [80, 0]);
-          const op = interpolate(s, [0, 1], [0, 1]);
-
-          // Highlight: each mode gets a moment
-          const hlStart = 100 + i * 50;
-          const isHl = frame >= hlStart && frame < hlStart + 50;
-          const hlScale = isHl
-            ? interpolate(frame, [hlStart, hlStart + 10, hlStart + 40, hlStart + 50], [1, 1.03, 1.03, 1], { extrapolateRight: "clamp", extrapolateLeft: "clamp" })
+          const modeStart = 30 + i * 80;
+          const modeEnd = modeStart + 80;
+          const enterOp = interpolate(frame, [modeStart, modeStart + 15], [0, 1], { extrapolateRight: "clamp", extrapolateLeft: "clamp" });
+          const exitOp = i < 2
+            ? interpolate(frame, [modeEnd - 10, modeEnd], [1, 0], { extrapolateRight: "clamp", extrapolateLeft: "clamp" })
             : 1;
+          const op = Math.min(enterOp, exitOp);
+          const s = spring({ frame: frame - modeStart, fps, config: { damping: 15 } });
+          const scale = interpolate(s, [0, 1], [0.85, 1]);
+
+          if (frame < modeStart - 5 || (i < 2 && frame > modeEnd + 5)) return null;
 
           return (
             <div key={i} style={{
-              width: 460,
-              transform: `translateY(${y}px) scale(${hlScale})`,
-              opacity: op,
+              position: "absolute",
+              inset: 0,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
+              opacity: op,
+              transform: `scale(${scale})`,
             }}>
               {/* Mode label */}
               <div style={{
                 background: mode.color,
                 color: "white",
-                padding: "6px 18px",
-                borderRadius: 8,
-                fontSize: 15,
+                padding: "10px 28px",
+                borderRadius: 12,
+                fontSize: 22,
                 fontWeight: 700,
-                marginBottom: 12,
+                marginBottom: 20,
                 boxShadow: `0 4px 15px ${mode.color}44`,
               }}>
                 {mode.name}
               </div>
 
-              {/* Screenshot in frame */}
+              {/* Large screenshot */}
               <div style={{
-                width: 440,
-                height: 280,
-                borderRadius: 14,
+                width: 1100,
+                height: 560,
+                borderRadius: 18,
                 overflow: "hidden",
-                border: isHl ? `3px solid ${mode.color}` : "2px solid #E0D8CE",
-                boxShadow: isHl ? `0 15px 50px ${mode.color}22` : "0 8px 30px rgba(0,0,0,0.06)",
+                border: `3px solid ${mode.color}`,
+                boxShadow: `0 20px 60px ${mode.color}22`,
               }}>
                 <Img src={staticFile(`images/${mode.file}`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </div>
 
               {/* Description */}
               <div style={{
-                fontSize: 13,
+                fontSize: 18,
                 color: "#6B5D4F",
                 textAlign: "center",
-                marginTop: 12,
+                marginTop: 16,
                 lineHeight: 1.5,
-                opacity: interpolate(frame, [delay + 20, delay + 35], [0, 1], { extrapolateRight: "clamp", extrapolateLeft: "clamp" }),
               }}>
                 {mode.desc}
               </div>
