@@ -131,8 +131,8 @@ const SelectionPopup = ({ frame, fps, activeIdx }: { frame: number; fps: number;
 };
 
 const ResultCard = ({ frame, fps, phase }: { frame: number; fps: number; phase: number }) => {
-  // Each phase has its own entrance animation
-  const phaseStart = phase === 0 ? 45 : phase === 1 ? 80 : 150;
+  // Each phase result appears shortly after the phase starts
+  const phaseStart = phase === 0 ? 30 : phase === 1 ? 85 : 160;
   const s = spring({ frame: frame - phaseStart, fps, config: { damping: 14 } });
   const cardOp = interpolate(s, [0, 1], [0, 1]);
   const cardY = interpolate(s, [0, 1], [20, 0]);
