@@ -40,7 +40,7 @@ interface SelectionPopupProps {
   isHighlighted?: boolean;
   onToggleHighlight?: (text: string) => boolean;
   onAddToDictionary?: (word: string, definition: string) => void;
-  onSpeakFromSelection?: (selectedText: string) => void;
+  onSpeakFromSelection?: (selectedText: string, charOffset?: number) => void;
   isSpeakingDocument?: boolean;
   onStopSpeaking?: () => void;
 }
