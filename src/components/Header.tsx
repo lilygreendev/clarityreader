@@ -55,7 +55,7 @@ export function Header({ showSettings, onToggleSettings, translateLang, onTransl
             {/* Translate Language */}
             <div className="flex items-center gap-1.5" data-tour="translate-lang">
               <Languages className="w-4 h-4 text-muted-foreground hidden sm:block" />
-              <span className="text-xs text-muted-foreground hidden sm:inline">Translate →</span>
+              <span className="text-xs text-muted-foreground hidden sm:inline">Translate</span>
               <Select value={translateLang} onValueChange={onTranslateLangChange}>
                 <SelectTrigger className="h-9 w-[120px] text-xs">
                   <SelectValue placeholder="Language" />
