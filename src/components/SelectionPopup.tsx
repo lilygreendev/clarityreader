@@ -69,7 +69,7 @@ export function SelectionPopup({
     }
 
     if (onSpeakFromSelection) {
-      onSpeakFromSelection(data.text);
+      onSpeakFromSelection(data.text, data.charOffset);
     }
   };
 
