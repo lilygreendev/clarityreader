@@ -69,17 +69,35 @@ export const TextInput = memo(function TextInput({
           url: finalUrl
         }
       });
-      if (error) throw error;
-      if (data.text) {
+      if (error) {
+        // Try to extract the server's error message from the response
+        let serverMsg = '';
+        if (error instanceof Error && 'context' in error) {
+          try {
+            const ctx = (error as any).context;
+            if (ctx?.body) {
+              const reader = ctx.body.getReader?.();
+              if (reader) {
+                const { value } = await reader.read();
+                const text = new TextDecoder().decode(value);
+                const parsed = JSON.parse(text);
+                serverMsg = parsed.error || '';
+              }
+            }
+          } catch { /* ignore parse errors */ }
+        }
+        throw new Error(serverMsg || 'Failed to extract content from URL');
+      }
+      if (data?.text) {
         setText(data.text);
         setUrl('');
         toast.success('Content extracted successfully');
       } else {
         throw new Error('No content extracted');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('URL extraction error:', err);
-      toast.error('Failed to extract content from URL');
+      toast.error(err?.message || 'Failed to extract content from URL');
     } finally {
       setIsLoadingUrl(false);
     }
