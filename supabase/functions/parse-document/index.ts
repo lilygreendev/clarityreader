@@ -333,6 +333,52 @@ function base64ToUint8Array(base64: string): Uint8Array {
   return bytes;
 }
 
+async function attemptOcr(fileDataBase64: string): Promise<string | null> {
+  try {
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) return null;
+
+    const ocrResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an OCR text extraction tool. Extract ALL text content from the provided PDF document. Preserve the original line breaks and paragraph structure exactly as they appear. Use single newlines for line breaks within sections and double newlines between paragraphs or major sections. Do not add any commentary, headers, or formatting — output only the raw extracted text exactly as it appears in the document.'
+          },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Extract all text from this PDF document, preserving line breaks:' },
+              { type: 'image_url', image_url: { url: `data:application/pdf;base64,${fileDataBase64}` } }
+            ]
+          }
+        ],
+      }),
+    });
+
+    if (ocrResponse.ok) {
+      const ocrData = await ocrResponse.json();
+      const ocrText = ocrData.choices?.[0]?.message?.content?.trim();
+      if (ocrText && ocrText.length > 50) {
+        console.log(`OCR extracted ${ocrText.length} chars successfully`);
+        return ocrText;
+      }
+    } else {
+      const errText = await ocrResponse.text();
+      console.warn(`OCR API returned ${ocrResponse.status}: ${errText.substring(0, 200)}`);
+    }
+  } catch (ocrError) {
+    console.warn('OCR fallback failed:', ocrError);
+  }
+  return null;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
