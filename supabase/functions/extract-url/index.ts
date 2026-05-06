@@ -343,6 +343,11 @@ serve(async (req) => {
       .replace(/&ndash;/g, '–')
       .replace(/&hellip;/g, '...')
       .replace(/&#\d+;/g, '')
+      // Remove leftover bare citation numbers glued to words (e.g. "unruly25" → "unruly")
+      .replace(/([a-zA-Z.,;:!?'"\u2019\u201D])(\d{1,3})(?=\s|$|[.!?,;:])/g, '$1')
+      // Remove bracketed citation references like [1] [25] [edit]
+      .replace(/\[\d+\]/g, '')
+      .replace(/\[edit\]/gi, '')
       .replace(/\n\s*\n\s*\n+/g, '\n\n')
       .replace(/[ \t]+/g, ' ')
       .split('\n')
