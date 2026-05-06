@@ -202,13 +202,26 @@ async function extractDocxText(bytes: Uint8Array): Promise<string> {
     throw new Error('Unsupported compression');
   }
   
-  // Extract text from paragraphs
+  const decodeXml = (value: string) => value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+
+  // Extract text from paragraphs, preserving explicit Word line breaks.
   const paragraphs: string[] = [];
   const paraBlocks = xml.split('</w:p>');
   
   for (const block of paraBlocks) {
-    const texts = block.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) || [];
-    const paraText = texts.map(t => t.replace(/<[^>]+>/g, '')).join('');
+    const paraText = block
+      .replace(/<w:(br|cr)\b[^>]*\/>/g, '\n')
+      .replace(/<w:tab\b[^>]*\/>/g, '\t')
+      .replace(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g, (_, text) => decodeXml(text))
+      .replace(/<[^>]+>/g, '')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n[ \t]+/g, '\n')
+      .trim();
     if (paraText.trim()) {
       paragraphs.push(paraText);
     }
