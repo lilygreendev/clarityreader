@@ -1,54 +1,47 @@
 
+# Plan: OCR PDF Fallback + Auth & Cloud Sessions
 
-## Plan
+## Part 1: OCR Fallback for PDF Text Extraction
 
-This plan has two parts: (A) build a Remotion trailer video for Clarity Reader, and (B) replace the Help button's direct tour trigger with a popup offering "Start Tutorial" or "Video Tutorials."
+The current `parse-document` edge function has a basic PDF text extractor that fails on image-based/scanned PDFs. We'll add an AI-powered OCR fallback.
 
----
+**Approach:** When the basic PDF parser extracts < 50 characters, convert the PDF to base64 and send it to the Lovable AI Gateway (Gemini Flash) for vision-based text extraction. This handles scanned PDFs, image-only PDFs, and PDFs with custom font encodings.
 
-### Part A — Remotion "Full Overview" Trailer (~45s, 1920x1080, 30fps)
+**Changes:**
+- `supabase/functions/parse-document/index.ts` — Add OCR fallback using Gemini 2.5 Flash via Lovable AI Gateway when basic extraction fails
 
-**Creative direction:**
-- Warm, accessible aesthetic matching Clarity Reader's brand — cream backgrounds (`#F5F0E8`), warm orange primary (`#D4762C`), blue accent (`#4A90D9`), dark text (`#3D3024`)
-- Font: Lexend (matching the app) via `@remotion/google-fonts/Lexend`
-- Motion style: Cinematic Minimal — smooth springs, clean reveals, generous whitespace
-- 6 scenes with `TransitionSeries` wipe/fade transitions
+## Part 2: Magic-Link Auth + Cloud-Synced Sessions
 
-**Scenes (1350 total frames = 45s at 30fps):**
-1. **Hero/Logo** (180f) — "Clarity Reader" title with BookOpen icon, tagline fades in
-2. **Text Input** (180f) — Simulated text paste animation, file upload icon, URL import
-3. **Reading Modes** (210f) — Side-by-side comparison of Dyslexia/ADHD/Low Vision presets with labels
-4. **Text-to-Speech** (210f) — Waveform-style animation, voice selector UI mockup, playback controls
-5. **Smart Tools** (210f) — Selection popup (translate/simplify/define), dictionary, flashcards
-6. **Closing** (210f) — "Read with clarity." tagline, subtle call to action
+### Database Setup
+Create tables for:
+- `profiles` — basic user profile (user_id, display_name, created_at)
+- `reading_sessions` — cloud-synced sessions (user_id, name, text, bookmarks, annotations, highlights, progress, timestamps)
 
-**Files created:**
-- `remotion/` — full Remotion project (src/Root.tsx, src/MainVideo.tsx, src/scenes/Scene1-6.tsx, scripts/render-remotion.mjs)
-- Output: `/mnt/documents/clarity-reader-trailer.mp4`
+All with RLS policies so users only access their own data.
 
----
+### Auth Components
+- `src/components/AuthModal.tsx` — Modal with magic-link email input + Google sign-in button
+- `src/hooks/useAuth.ts` — Auth state management hook
+- Header gets a login/avatar button
+- Configure auth for magic-link (auto-confirm enabled for magic links)
 
-### Part B — Help Button Popup + Video Tutorials Dialog
+### Cloud Session Sync
+- `src/hooks/useSessions.ts` — Upgrade to sync with database when authenticated, fall back to localStorage when not
+- Sessions include annotations and highlights (already in the type)
+- On login: merge local sessions to cloud
+- On logout: keep localStorage as fallback
 
-**1. New `HelpMenu` component** (`src/components/HelpMenu.tsx`)
-- A Dialog triggered by the Help button in the Header
-- Two options: "Start Interactive Tutorial" (triggers the guided tour) and "Watch Video Tutorials" (opens the video tutorials dialog)
+### PWA OAuth Compatibility
+- Update `vite.config.ts` to add `/~oauth` to `navigateFallbackDenylist`
 
-**2. New `VideoTutorials` component** (`src/components/VideoTutorials.tsx`)
-- A Dialog showing a grid/list of tutorial videos
-- Each video card has a title, description, thumbnail placeholder, and duration
-- Initial entries: the Remotion trailer + placeholder slots for future uploads
-- Videos stored as a simple array constant (easy to add more later)
-- Clicking a card opens the video in a player (HTML5 `<video>` element in a modal)
+## Part 3: Settings Persistence (Already Done)
 
-**3. Header changes** (`src/components/Header.tsx`)
-- Replace `onClick={onStartTour}` with opening the HelpMenu dialog
-- Update props: `onStartTour` becomes `onStartTour` + new `onShowVideoTutorials` or handle internally
+Reading settings are **already persisted** in localStorage via `useReadingSettings.ts` (key: `clearread-settings`). Font, spacing, theme, and all other settings are saved and restored on load. No changes needed here.
 
-**4. Index.tsx changes**
-- Add state for help menu visibility
-- Pass through the new callbacks
+## Technical Details
 
-**Files modified:** `Header.tsx`, `Index.tsx`
-**Files created:** `HelpMenu.tsx`, `VideoTutorials.tsx`
-
+- Auth uses Lovable Cloud managed Google OAuth + magic-link email
+- Sessions table stores annotations/highlights as JSONB columns
+- RLS ensures users only see their own sessions
+- Offline-first: localStorage always works, cloud sync is additive
+- No breaking changes to existing localStorage users

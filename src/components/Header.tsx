@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, Settings, Languages, HelpCircle } from "lucide-react";
+import { BookOpen, Settings, Languages, HelpCircle, User, LogOut } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -7,6 +7,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import type { User as SupabaseUser } from '@supabase/supabase-js';
 
 const TRANSLATE_LANGUAGES = [
   { value: 'es', label: 'Spanish' },
@@ -33,8 +41,16 @@ interface HeaderProps {
   translateLang: string;
   onTranslateLangChange: (lang: string) => void;
   onShowHelpMenu: () => void;
+  user?: SupabaseUser | null;
+  profile?: { display_name: string | null; avatar_url: string | null } | null;
+  onSignIn?: () => void;
+  onSignOut?: () => void;
 }
-export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange, onShowHelpMenu }: HeaderProps) {
+export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
+  const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
+  const avatarUrl = profile?.avatar_url || undefined;
+  const initials = displayName.substring(0, 2).toUpperCase();
+
   return (
     <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="px-2 sm:px-3">
@@ -80,6 +96,33 @@ export function Header({ showSettings, onToggleSettings, translateLang, onTransl
               <Settings className="w-4 h-4 mr-2" />
               <span className="hidden sm:inline">{showSettings ? "Hide Settings" : "Show Settings"}</span>
             </Button>
+
+            {/* Auth */}
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={avatarUrl} alt={displayName} />
+                      <AvatarFallback className="text-xs bg-primary/10 text-primary">{initials}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <div className="px-2 py-1.5 text-sm font-medium truncate">{displayName}</div>
+                  <div className="px-2 pb-1.5 text-xs text-muted-foreground truncate">{user.email}</div>
+                  <DropdownMenuItem onClick={onSignOut} className="gap-2 text-destructive focus:text-destructive">
+                    <LogOut className="w-4 h-4" />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button variant="outline" size="sm" onClick={onSignIn} className="h-9 gap-1.5">
+                <User className="w-4 h-4" />
+                <span className="hidden sm:inline">Sign in</span>
+              </Button>
+            )}
           </div>
         </div>
       </div>

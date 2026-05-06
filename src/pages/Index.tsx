@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { TTSEngine } from "@/hooks/useSpeech";
+import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/Header";
+import { AuthModal } from "@/components/AuthModal";
 import { GuidedTour } from "@/components/GuidedTour";
 import { HelpMenu } from "@/components/HelpMenu";
 import { VideoTutorials } from "@/components/VideoTutorials";
@@ -33,7 +35,9 @@ const ONBOARDING_KEY = "clearread-onboarding-shown";
 const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
 const Index = () => {
+  const { user, profile, signInWithMagicLink, signOut, isAuthenticated } = useAuth();
   const isMobile = useIsMobile();
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [showSidebar, setShowSidebar] = useState(!isMobile);
@@ -198,6 +202,10 @@ const Index = () => {
         translateLang={settings.lastTranslateLang}
         onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
         onShowHelpMenu={() => setShowHelpMenu(true)}
+        user={user}
+        profile={profile}
+        onSignIn={() => setShowAuthModal(true)}
+        onSignOut={signOut}
       />
 
       <main className="flex-1 flex overflow-hidden relative">
@@ -452,6 +460,11 @@ const Index = () => {
       <VideoTutorials
         isOpen={showVideoTutorials}
         onClose={() => setShowVideoTutorials(false)}
+      />
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onMagicLink={signInWithMagicLink}
       />
     </div>
   );
