@@ -35,7 +35,9 @@ const ONBOARDING_KEY = "clearread-onboarding-shown";
 const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
 const Index = () => {
+  const { user, profile, signInWithMagicLink, signOut, isAuthenticated } = useAuth();
   const isMobile = useIsMobile();
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [showSidebar, setShowSidebar] = useState(!isMobile);
