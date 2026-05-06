@@ -343,8 +343,10 @@ serve(async (req) => {
       .replace(/&ndash;/g, '–')
       .replace(/&hellip;/g, '...')
       .replace(/&#\d+;/g, '')
-      // Remove leftover bare citation numbers glued to words (e.g. "unruly25" → "unruly")
-      .replace(/([a-zA-Z.,;:!?'"\u2019\u201D])(\d{1,3})(?=\s|$|[.!?,;:])/g, '$1')
+      // Remove leftover bare citation numbers glued to words after punctuation
+      // e.g. "unruly25 " → "unruly " but NOT "July 1783" or "aged47"
+      // Only strip 1-3 digit numbers that follow a lowercase letter (citations are after prose words, not dates/numbers)
+      .replace(/([a-z])(\d{1,3})(?=\s|$|[.!?,;:\)])/g, '$1')
       // Remove bracketed citation references like [1] [25] [edit]
       .replace(/\[\d+\]/g, '')
       .replace(/\[edit\]/gi, '')
