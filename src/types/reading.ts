@@ -116,6 +116,7 @@ export interface SelectionPopupData {
   text: string;
   x: number;
   y: number;
+  charOffset?: number; // character offset within the full plain text
 }
 
 export interface Bookmark {
