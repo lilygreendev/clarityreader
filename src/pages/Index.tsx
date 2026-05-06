@@ -202,6 +202,10 @@ const Index = () => {
         translateLang={settings.lastTranslateLang}
         onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
         onShowHelpMenu={() => setShowHelpMenu(true)}
+        user={user}
+        profile={profile}
+        onSignIn={() => setShowAuthModal(true)}
+        onSignOut={signOut}
       />
 
       <main className="flex-1 flex overflow-hidden relative">
