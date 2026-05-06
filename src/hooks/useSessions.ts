@@ -1,33 +1,126 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ReadingSession, Bookmark, Annotation, SessionHighlight } from '@/types/reading';
+import { supabase } from '@/integrations/supabase/client';
+import type { User } from '@supabase/supabase-js';
 
 const STORAGE_KEY = 'clearread-sessions';
 
+function getLocalSessions(): ReadingSession[] {
+  if (typeof window === 'undefined') return [];
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    try { return JSON.parse(stored); } catch { return []; }
+  }
+  return [];
+}
+
+function saveLocalSessions(sessions: ReadingSession[]) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+}
+
+// Convert DB row to ReadingSession
+function dbRowToSession(row: any): ReadingSession {
+  return {
+    id: row.id,
+    name: row.name,
+    text: row.text,
+    bookmarks: (row.bookmarks || []) as Bookmark[],
+    annotations: (row.annotations || []) as Annotation[],
+    highlights: (row.highlights || []) as SessionHighlight[],
+    progress: row.progress || 0,
+    createdAt: new Date(row.created_at).getTime(),
+    updatedAt: new Date(row.updated_at).getTime(),
+  };
+}
+
 export function useSessions() {
-  const [sessions, setSessions] = useState<ReadingSession[]>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        try {
-          return JSON.parse(stored);
-        } catch {
-          return [];
-        }
-      }
-    }
-    return [];
-  });
-
+  const [sessions, setSessions] = useState<ReadingSession[]>(getLocalSessions);
   const [currentSession, setCurrentSession] = useState<ReadingSession | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
+  // Track auth state
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Save to localStorage always (offline fallback)
+  useEffect(() => {
+    saveLocalSessions(sessions);
   }, [sessions]);
 
+  // Fetch sessions from cloud when user logs in
+  useEffect(() => {
+    if (!user) return;
+
+    const fetchCloudSessions = async () => {
+      setSyncing(true);
+      try {
+        const { data, error } = await supabase
+          .from('reading_sessions')
+          .select('*')
+          .order('updated_at', { ascending: false });
+
+        if (error) {
+          console.error('Failed to fetch cloud sessions:', error);
+          return;
+        }
+
+        const cloudSessions = (data || []).map(dbRowToSession);
+        
+        // Merge: cloud sessions take priority, but keep local-only sessions
+        const localSessions = getLocalSessions();
+        const cloudIds = new Set(cloudSessions.map(s => s.id));
+        const localOnly = localSessions.filter(s => !cloudIds.has(s.id));
+        
+        // Upload local-only sessions to cloud
+        for (const local of localOnly) {
+          try {
+            const { data: inserted, error: insertErr } = await supabase
+              .from('reading_sessions')
+              .insert({
+                user_id: user.id,
+                name: local.name,
+                text: local.text,
+                bookmarks: local.bookmarks as any,
+                annotations: local.annotations as any,
+                highlights: local.highlights as any,
+                progress: local.progress,
+              })
+              .select()
+              .single();
+
+            if (!insertErr && inserted) {
+              // Update the local session with the cloud ID
+              const cloudSession = dbRowToSession(inserted);
+              cloudSessions.push(cloudSession);
+            }
+          } catch (e) {
+            console.warn('Failed to upload local session:', e);
+          }
+        }
+
+        setSessions(cloudSessions);
+      } catch (e) {
+        console.error('Cloud sync error:', e);
+      } finally {
+        setSyncing(false);
+      }
+    };
+
+    fetchCloudSessions();
+  }, [user]);
+
   const createSession = useCallback((
-    name: string, 
-    text: string, 
-    annotations: Annotation[] = [], 
+    name: string,
+    text: string,
+    annotations: Annotation[] = [],
     highlights: SessionHighlight[] = []
   ): ReadingSession => {
     const session: ReadingSession = {
@@ -41,26 +134,77 @@ export function useSessions() {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
+
+    // Save to cloud if authenticated
+    if (user) {
+      supabase
+        .from('reading_sessions')
+        .insert({
+          user_id: user.id,
+          name,
+          text,
+          annotations: annotations as any,
+          highlights: highlights as any,
+          bookmarks: [] as any,
+          progress: 0,
+        })
+        .select()
+        .single()
+        .then(({ data, error }) => {
+          if (!error && data) {
+            // Replace the temp session with the cloud one
+            const cloudSession = dbRowToSession(data);
+            setSessions(prev => prev.map(s => s.id === session.id ? cloudSession : s));
+            if (currentSession?.id === session.id) {
+              setCurrentSession(cloudSession);
+            }
+          }
+        });
+    }
+
     setSessions(prev => [session, ...prev]);
     setCurrentSession(session);
     return session;
-  }, []);
+  }, [user, currentSession]);
 
   const updateSession = useCallback((id: string, updates: Partial<ReadingSession>) => {
-    setSessions(prev => prev.map(s => 
+    setSessions(prev => prev.map(s =>
       s.id === id ? { ...s, ...updates, updatedAt: Date.now() } : s
     ));
     if (currentSession?.id === id) {
       setCurrentSession(prev => prev ? { ...prev, ...updates, updatedAt: Date.now() } : null);
     }
-  }, [currentSession]);
+
+    // Sync to cloud
+    if (user) {
+      const dbUpdates: Record<string, any> = {};
+      if (updates.name !== undefined) dbUpdates.name = updates.name;
+      if (updates.text !== undefined) dbUpdates.text = updates.text;
+      if (updates.bookmarks !== undefined) dbUpdates.bookmarks = updates.bookmarks;
+      if (updates.annotations !== undefined) dbUpdates.annotations = updates.annotations;
+      if (updates.highlights !== undefined) dbUpdates.highlights = updates.highlights;
+      if (updates.progress !== undefined) dbUpdates.progress = updates.progress;
+
+      if (Object.keys(dbUpdates).length > 0) {
+        supabase.from('reading_sessions').update(dbUpdates).eq('id', id).then(({ error }) => {
+          if (error) console.warn('Failed to sync session update:', error);
+        });
+      }
+    }
+  }, [currentSession, user]);
 
   const deleteSession = useCallback((id: string) => {
     setSessions(prev => prev.filter(s => s.id !== id));
     if (currentSession?.id === id) {
       setCurrentSession(null);
     }
-  }, [currentSession]);
+
+    if (user) {
+      supabase.from('reading_sessions').delete().eq('id', id).then(({ error }) => {
+        if (error) console.warn('Failed to delete cloud session:', error);
+      });
+    }
+  }, [currentSession, user]);
 
   const loadSession = useCallback((id: string) => {
     const session = sessions.find(s => s.id === id);
@@ -72,21 +216,21 @@ export function useSessions() {
 
   const addBookmark = useCallback((chunkId: string, text: string) => {
     if (!currentSession) return;
-    
+
     const bookmark: Bookmark = {
       id: Math.random().toString(36).substring(2, 11),
       chunkId,
       text: text.slice(0, 100),
       createdAt: Date.now(),
     };
-    
+
     const newBookmarks = [...currentSession.bookmarks, bookmark];
     updateSession(currentSession.id, { bookmarks: newBookmarks });
   }, [currentSession, updateSession]);
 
   const removeBookmark = useCallback((bookmarkId: string) => {
     if (!currentSession) return;
-    
+
     const newBookmarks = currentSession.bookmarks.filter(b => b.id !== bookmarkId);
     updateSession(currentSession.id, { bookmarks: newBookmarks });
   }, [currentSession, updateSession]);
@@ -107,5 +251,7 @@ export function useSessions() {
     addBookmark,
     removeBookmark,
     updateProgress,
+    syncing,
+    isCloudEnabled: !!user,
   };
 }
