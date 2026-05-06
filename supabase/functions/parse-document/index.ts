@@ -417,63 +417,16 @@ serve(async (req) => {
     else if (fileName.toLowerCase().endsWith('.pdf')) {
       text = extractPdfText(bytes);
       
-      if (text.length < 50) {
-        // OCR fallback: use Lovable AI Gateway (Gemini Flash) for vision-based text extraction
-        console.log(`Basic PDF extraction yielded ${text.length} chars, attempting OCR via AI...`);
-        try {
-          const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-          if (LOVABLE_API_KEY) {
-            // Send the PDF as base64 to Gemini for vision OCR
-            const ocrResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                model: 'google/gemini-2.5-flash',
-                messages: [
-                  {
-                    role: 'system',
-                    content: 'You are an OCR text extraction tool. Extract ALL text content from the provided PDF document. Preserve paragraph structure using double newlines between paragraphs. Do not add any commentary, headers, or formatting — output only the raw extracted text exactly as it appears in the document.'
-                  },
-                  {
-                    role: 'user',
-                    content: [
-                      {
-                        type: 'text',
-                        text: 'Extract all text from this PDF document:'
-                      },
-                      {
-                        type: 'image_url',
-                        image_url: {
-                          url: `data:application/pdf;base64,${fileData}`
-                        }
-                      }
-                    ]
-                  }
-                ],
-              }),
-            });
-
-            if (ocrResponse.ok) {
-              const ocrData = await ocrResponse.json();
-              const ocrText = ocrData.choices?.[0]?.message?.content?.trim();
-              if (ocrText && ocrText.length > 50) {
-                text = ocrText;
-                console.log(`OCR extracted ${text.length} chars successfully`);
-              }
-            } else {
-              const errText = await ocrResponse.text();
-              console.warn(`OCR API returned ${ocrResponse.status}: ${errText.substring(0, 200)}`);
-            }
-          }
-        } catch (ocrError) {
-          console.warn('OCR fallback failed:', ocrError);
-        }
-        
-        // If still no text after OCR attempt
-        if (text.length < 50) {
+      // Check text quality: too short, or too few letters relative to length (garbled)
+      const letterCount = (text.match(/[a-zA-Z]/g) || []).length;
+      const needsOcr = text.length < 100 || (text.length > 0 && letterCount / text.length < 0.3);
+      
+      if (needsOcr) {
+        console.log(`PDF extraction quality poor (${text.length} chars, ${letterCount} letters), attempting OCR via AI...`);
+        const ocrText = await attemptOcr(fileData);
+        if (ocrText) {
+          text = ocrText;
+        } else if (text.length < 50) {
           text = "Could not extract text from this PDF. It may be image-based or use custom encoding. Please copy the text manually or try a different format.";
         }
       }
