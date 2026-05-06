@@ -96,6 +96,35 @@ interface ZipEntry {
 
 function parseZipEntries(bytes: Uint8Array): ZipEntry[] {
   const entries: ZipEntry[] = [];
+
+  // Prefer the central directory. Many DOCX files use a data descriptor, which
+  // leaves the compressed size as 0 in local headers and breaks local scanning.
+  for (let offset = 0; offset < bytes.length - 46; offset++) {
+    if (bytes[offset] === 0x50 && bytes[offset + 1] === 0x4B &&
+        bytes[offset + 2] === 0x01 && bytes[offset + 3] === 0x02) {
+      const compressionMethod = readUint16LE(bytes, offset + 10);
+      const compressedSize = readUint32LE(bytes, offset + 20);
+      const fileNameLength = readUint16LE(bytes, offset + 28);
+      const extraFieldLength = readUint16LE(bytes, offset + 30);
+      const fileCommentLength = readUint16LE(bytes, offset + 32);
+      const localHeaderOffset = readUint32LE(bytes, offset + 42);
+      const fileNameBytes = bytes.slice(offset + 46, offset + 46 + fileNameLength);
+      const fileName = new TextDecoder().decode(fileNameBytes);
+
+      if (bytes[localHeaderOffset] === 0x50 && bytes[localHeaderOffset + 1] === 0x4B &&
+          bytes[localHeaderOffset + 2] === 0x03 && bytes[localHeaderOffset + 3] === 0x04) {
+        const localFileNameLength = readUint16LE(bytes, localHeaderOffset + 26);
+        const localExtraFieldLength = readUint16LE(bytes, localHeaderOffset + 28);
+        const dataOffset = localHeaderOffset + 30 + localFileNameLength + localExtraFieldLength;
+        entries.push({ fileName, compressedSize, compressionMethod, dataOffset });
+      }
+
+      offset += 46 + fileNameLength + extraFieldLength + fileCommentLength - 1;
+    }
+  }
+
+  if (entries.length > 0) return entries;
+
   let offset = 0;
   
   while (offset < bytes.length - 30) {
@@ -173,13 +202,26 @@ async function extractDocxText(bytes: Uint8Array): Promise<string> {
     throw new Error('Unsupported compression');
   }
   
-  // Extract text from paragraphs
+  const decodeXml = (value: string) => value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+
+  // Extract text from paragraphs, preserving explicit Word line breaks.
   const paragraphs: string[] = [];
   const paraBlocks = xml.split('</w:p>');
   
   for (const block of paraBlocks) {
-    const texts = block.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) || [];
-    const paraText = texts.map(t => t.replace(/<[^>]+>/g, '')).join('');
+    const paraText = block
+      .replace(/<w:(br|cr)\b[^>]*\/>/g, '\n')
+      .replace(/<w:tab\b[^>]*\/>/g, '\t')
+      .replace(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g, (_, text) => decodeXml(text))
+      .replace(/<[^>]+>/g, '')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n[ \t]+/g, '\n')
+      .trim();
     if (paraText.trim()) {
       paragraphs.push(paraText);
     }

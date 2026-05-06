@@ -65,17 +65,16 @@ export function extractKeywords(text: string): string[] {
 export function chunkText(text: string): TextChunk[] {
   if (!text.trim()) return [];
   
-  // Collapse single newlines into spaces — only \n\n+ creates paragraph breaks.
-  // This prevents <br> or single-newline extraction from creating excessive gaps.
+  // Preserve intentional single newlines for poems, PDFs, and copied text while
+  // still using blank lines as paragraph/chunk boundaries.
   let cleanedText = text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
     .replace(/^\s*[)\]]\s*:\s*/gm, '')
     .replace(/^\s*,\s+/gm, '')
-    .replace(/^\s*[.!?]\s*/gm, '');
-
-  // Normalise line endings: replace single newlines (not preceded/followed by another \n) with a space
-  cleanedText = cleanedText
-    .replace(/\r\n/g, '\n')                 // normalise CRLF
-    .replace(/([^\n])\n([^\n])/g, '$1 $2')  // single \n → space
+    .replace(/^\s*[.!?]\s*/gm, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
     .trim();
   
   const chunks: TextChunk[] = [];
@@ -84,10 +83,10 @@ export function chunkText(text: string): TextChunk[] {
   const paragraphs = cleanedText.split(/\n\s*\n+/).filter(p => p.trim());
   
   for (const paragraph of paragraphs) {
-    // Clean up any remaining newlines and collapse whitespace
+    // Clean up horizontal whitespace, but keep single newlines visible in the reader.
     let trimmedParagraph = paragraph
-      .replace(/\n/g, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
       .trim();
     
     // Skip very short chunks
