@@ -92,7 +92,7 @@ const FAQ_ITEMS = [
   {
     icon: Languages,
     question: "How does instant translation work?",
-    answer: "Select any word or phrase in the reading view, and a popup appears with a one-click Translate option. Choose from 15+ languages including Spanish, French, Chinese, Arabic, and more. Translations are powered by AI for natural, context-aware results — not mechanical word-for-word output.",
+    answer: "Select any word or phrase in the reading view, and a popup will appear with a one-click Translate option. You can choose from 15+ languages including Spanish, French, Chinese, Arabic, and more. Translations are powered by AI for natural, context-aware results.",
   },
   {
     icon: ScanText,
