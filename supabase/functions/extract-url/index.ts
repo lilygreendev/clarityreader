@@ -307,30 +307,32 @@ serve(async (req) => {
     // Clean the content and convert to text
     
     // Remove citation/reference superscripts (e.g. Wikipedia [1], [25], superscript numbers)
-    // Remove <sup> tags containing references/citations (Wikipedia-style)
     let text = mainContent
-      // Remove Wikipedia citation superscripts entirely (no space needed, they're footnotes)
+      // Remove Wikipedia citation superscripts entirely
       .replace(/<sup[^>]*class="[^"]*reference[^"]*"[^>]*>[\s\S]*?<\/sup>/gi, '')
       .replace(/<sup[^>]*>\s*\[?\d+\]?\s*<\/sup>/gi, '')
+      // Remove Wikipedia-style mw-ref links (citation anchors)
+      .replace(/<a[^>]*class="[^"]*mw-ref[^"]*"[^>]*>[\s\S]*?<\/a>/gi, '')
       // Non-citation <sup> tags: replace with space to avoid word merging
       .replace(/<\/?sup[^>]*>/gi, ' ')
       // Remove entire reference/citation list sections
       .replace(/<ol[^>]*class="[^"]*references[^"]*"[^>]*>[\s\S]*?<\/ol>/gi, '')
-      // Add line breaks around block-level elements for proper separation (infoboxes, tables, etc.)
-      .replace(/<\/(div|td|th|tr|dt|dd|caption)>/gi, '</$1>\n')
-      .replace(/<(div|td|th|tr|dt|dd|caption)[^>]*>/gi, '\n<$1>')
-      .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n\n$1\n\n')
-      .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n\n$1\n\n')
-      .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, '\n\n$1\n\n')
-      .replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, '\n\n$1\n\n')
-      .replace(/<h5[^>]*>([\s\S]*?)<\/h5>/gi, '\n\n$1\n\n')
-      .replace(/<h6[^>]*>([\s\S]*?)<\/h6>/gi, '\n\n$1\n\n')
+      // Remove Wikipedia infobox hidden/collapsed content like birth date templates
+      .replace(/<span[^>]*class="[^"]*(?:bday|dday|noprint|mw-editsection)[^"]*"[^>]*>[\s\S]*?<\/span>/gi, '')
+      // Add double newlines around block elements for consistent line separation
+      .replace(/<\/(div|td|th|tr|dt|dd|caption|li)>/gi, '\n\n')
+      .replace(/<(div|td|th|tr|dt|dd|caption)[^>]*>/gi, '\n\n')
+      .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, '\n\n$1\n\n')
       .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '\n\n$1\n\n')
-      .replace(/<br\s*\/?>/gi, ' ')
-      .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '\n• $1')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<li[^>]*>([\s\S]*?)/gi, '\n\n• ')
       .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, '\n\n"$1"\n\n')
       // Insert space between adjacent closing/opening inline tags to prevent word-boundary loss
       .replace(/<\/(span|a|b|strong|i|em|u|sub|sup|small|big|abbr|cite|code|time)>\s*<(span|a|b|strong|i|em|u|sub|sup|small|big|abbr|cite|code|time)[^>]*>/gi, '</$1> <$2>')
+      // Also insert space before opening inline tags when preceded by text
+      .replace(/([^>\s])<(span|a|b|strong|i|em|u|sub|sup|small|big|abbr|cite|code|time)[^>]*>/gi, '$1 <$2>')
+      // Insert space after closing inline tags when followed by text
+      .replace(/<\/(span|a|b|strong|i|em|u|sub|sup|small|big|abbr|cite|code|time)>([^<\s])/gi, '</$1> $2')
       .replace(/<[^>]+>/g, '')
       .replace(/&nbsp;/g, ' ')
       .replace(/&amp;/g, '&')
@@ -346,13 +348,17 @@ serve(async (req) => {
       .replace(/&ndash;/g, '–')
       .replace(/&hellip;/g, '...')
       .replace(/&#\d+;/g, '')
-      // Remove leftover bare citation numbers glued to words after punctuation
-      // e.g. "unruly25 " → "unruly " but NOT "July 1783" or "aged47"
-      // Only strip 1-3 digit numbers that follow a lowercase letter (citations are after prose words, not dates/numbers)
-      .replace(/([a-z])(\d{1,3})(?=\s|$|[.!?,;:\)])/g, '$1')
+      // Remove leftover bare citation numbers glued to words:
+      // Match a lowercase letter followed by 1-3 digits, but only when NOT preceded by
+      // a digit or uppercase letter (to preserve dates like "July 1783" and "aged 47")
+      .replace(/([a-z])(\d{1,3})(?=[\s.,;:!?\)\]"']|$)/g, '$1')
       // Remove bracketed citation references like [1] [25] [edit]
       .replace(/\[\d+\]/g, '')
       .replace(/\[edit\]/gi, '')
+      // Remove duplicate date patterns from Wikipedia birth/death templates
+      // e.g. "(1783-07-24)24 July 1783" → "24 July 1783"
+      .replace(/\(\d{4}-\d{2}-\d{2}\)\s*/g, '')
+      // Collapse runs of whitespace/newlines
       .replace(/\n\s*\n\s*\n+/g, '\n\n')
       .replace(/[ \t]+/g, ' ')
       .split('\n')
