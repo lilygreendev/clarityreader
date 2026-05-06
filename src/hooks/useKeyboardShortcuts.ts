@@ -9,6 +9,7 @@ interface KeyboardShortcutsOptions {
   onSkipForward?: () => void;
   onSkipBackward?: () => void;
   onStopSpeech?: () => void;
+  onShowShortcuts?: () => void;
 }
 
 export function useKeyboardShortcuts({
@@ -20,6 +21,7 @@ export function useKeyboardShortcuts({
   onSkipForward,
   onSkipBackward,
   onStopSpeech,
+  onShowShortcuts,
 }: KeyboardShortcutsOptions) {
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -77,6 +79,13 @@ export function useKeyboardShortcuts({
         onToggleSidebar();
         return;
       }
+
+      // ? - show keyboard shortcuts
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        onShowShortcuts?.();
+        return;
+      }
     },
     [
       onToggleSpeech,
@@ -87,6 +96,7 @@ export function useKeyboardShortcuts({
       onSkipForward,
       onSkipBackward,
       onStopSpeech,
+      onShowShortcuts,
     ],
   );
 
