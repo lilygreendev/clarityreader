@@ -31,6 +31,12 @@ export function useKeyboardShortcuts({
         return;
       }
 
+      // Ignore all shortcuts when a dialog/modal is open — let Radix handle focus & Escape
+      const dialogOpen = document.querySelector('[role="dialog"]');
+      if (dialogOpen) {
+        return;
+      }
+
       // Space - toggle speech (when not in text field)
       if (e.code === "Space" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();

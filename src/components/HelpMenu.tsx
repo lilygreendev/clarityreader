@@ -15,49 +15,56 @@ interface HelpMenuProps {
 }
 
 export function HelpMenu({ isOpen, onClose, onStartTour, onShowVideos, onShowShortcuts }: HelpMenuProps) {
+  const items = [
+    {
+      icon: GraduationCap,
+      title: "Start Interactive Tutorial",
+      desc: "Walk through the app step by step",
+      action: onStartTour,
+      color: "primary" as const,
+    },
+    {
+      icon: Video,
+      title: "Watch Video Tutorials",
+      desc: "Short videos explaining each feature",
+      action: onShowVideos,
+      color: "accent" as const,
+    },
+    {
+      icon: Keyboard,
+      title: "Keyboard Shortcuts",
+      desc: "View all available keyboard shortcuts",
+      action: onShowShortcuts,
+      color: "primary" as const,
+    },
+  ];
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-center">How can we help?</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-3 pt-2">
-          <button
-            onClick={() => { onClose(); onStartTour(); }}
-            className="flex items-center gap-4 p-4 rounded-xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-colors text-left"
-          >
-            <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <GraduationCap className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm">Start Interactive Tutorial</p>
-              <p className="text-xs text-muted-foreground">Walk through the app step by step</p>
-            </div>
-          </button>
-          <button
-            onClick={() => { onClose(); onShowVideos(); }}
-            className="flex items-center gap-4 p-4 rounded-xl border-2 border-border bg-card hover:border-accent hover:bg-accent/5 transition-colors text-left"
-          >
-            <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
-              <Video className="w-5 h-5 text-accent" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm">Watch Video Tutorials</p>
-              <p className="text-xs text-muted-foreground">Short videos explaining each feature</p>
-            </div>
-          </button>
-          <button
-            onClick={() => { onClose(); onShowShortcuts(); }}
-            className="flex items-center gap-4 p-4 rounded-xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-colors text-left"
-          >
-            <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <Keyboard className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm">Keyboard Shortcuts</p>
-              <p className="text-xs text-muted-foreground">View all available keyboard shortcuts</p>
-            </div>
-          </button>
+        <div className="grid gap-3 pt-2" role="list">
+          {items.map((item, i) => (
+            <button
+              key={i}
+              role="listitem"
+              onClick={() => { onClose(); item.action(); }}
+              className={`flex items-center gap-4 p-4 rounded-xl border-2 border-border bg-card 
+                hover:border-${item.color} hover:bg-${item.color}/5 
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-${item.color} focus-visible:ring-offset-2 focus-visible:ring-offset-background
+                transition-colors text-left`}
+            >
+              <div className={`w-11 h-11 rounded-lg bg-${item.color}/10 flex items-center justify-center flex-shrink-0`}>
+                <item.icon className={`w-5 h-5 text-${item.color}`} />
+              </div>
+              <div>
+                <p className="font-semibold text-sm">{item.title}</p>
+                <p className="text-xs text-muted-foreground">{item.desc}</p>
+              </div>
+            </button>
+          ))}
         </div>
       </DialogContent>
     </Dialog>
