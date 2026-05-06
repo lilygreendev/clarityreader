@@ -742,7 +742,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           isHighlighted={isHighlighted ? isHighlighted(selection.text) : false}
           onToggleHighlight={onToggleHighlight}
           onAddToDictionary={onAddToDictionary}
-          onSpeakFromSelection={(selectedText) => speakFromPosition(plainText, selectedText, settings.voiceId, speed)}
+          onSpeakFromSelection={(selectedText, charOffset) => speakFromPosition(plainText, selectedText, settings.voiceId, speed, charOffset)}
           isSpeakingDocument={isSpeaking || isPaused}
           onStopSpeaking={stop}
         />
