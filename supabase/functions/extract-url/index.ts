@@ -313,9 +313,11 @@ serve(async (req) => {
       .replace(/<h5[^>]*>([\s\S]*?)<\/h5>/gi, '\n\n$1\n\n')
       .replace(/<h6[^>]*>([\s\S]*?)<\/h6>/gi, '\n\n$1\n\n')
       .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '\n\n$1\n\n')
-      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, ' ')
       .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '\n• $1')
       .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, '\n\n"$1"\n\n')
+      // Insert space between adjacent closing/opening inline tags to prevent word-boundary loss
+      .replace(/<\/(span|a|b|strong|i|em|u|sub|sup|small|big|abbr|cite|code|time)>\s*<(span|a|b|strong|i|em|u|sub|sup|small|big|abbr|cite|code|time)[^>]*>/gi, '</$1> <$2>')
       .replace(/<[^>]+>/g, '')
       .replace(/&nbsp;/g, ' ')
       .replace(/&amp;/g, '&')

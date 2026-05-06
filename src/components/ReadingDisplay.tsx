@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, us
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
-import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square, SkipBack, SkipForward } from 'lucide-react';
+import { AlertTriangle, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff } from 'lucide-react';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { useSpeech, TTSEngine } from '@/hooks/useSpeech';
@@ -669,78 +669,6 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
               </>
             )}
           </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Speed control */}
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="tabular-nums">{speed.toFixed(1)}x</span>
-            <input
-              type="range"
-              min="0.5"
-              max="2"
-              step="0.1"
-              value={speed}
-              onChange={(e) => changeSpeed(parseFloat(e.target.value))}
-              className="w-16 h-1.5 accent-primary cursor-pointer"
-              title="Playback speed"
-            />
-          </div>
-          {/* TTS Controls */}
-          {(isSpeaking || isPaused) ? (
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={skipBackward}
-                className="shrink-0 h-8 text-xs px-2"
-                title="Skip back 10s"
-              >
-                <SkipBack className="w-3.5 h-3.5" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => toggle(plainText, settings.voiceId)}
-                className="shrink-0 h-8 text-xs px-2"
-                title={isPaused ? "Resume" : "Pause"}
-              >
-                {isPaused ? (
-                  <Play className="w-3.5 h-3.5" />
-                ) : (
-                  <Pause className="w-3.5 h-3.5" />
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={skipForward}
-                className="shrink-0 h-8 text-xs px-2"
-                title="Skip forward 10s"
-              >
-                <SkipForward className="w-3.5 h-3.5" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={stop}
-                className="shrink-0 h-8 text-xs px-2"
-                title="Stop"
-              >
-                <Square className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => toggle(plainText, settings.voiceId)}
-              className="shrink-0 h-8 text-xs"
-              disabled={chunks.length === 0}
-            >
-              <Volume2 className="w-3.5 h-3.5 mr-1" />
-              Listen
-            </Button>
-          )}
         </div>
       </div>
 

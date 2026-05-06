@@ -65,11 +65,17 @@ export function extractKeywords(text: string): string[] {
 export function chunkText(text: string): TextChunk[] {
   if (!text.trim()) return [];
   
-  // Clean up malformed text patterns
+  // Collapse single newlines into spaces — only \n\n+ creates paragraph breaks.
+  // This prevents <br> or single-newline extraction from creating excessive gaps.
   let cleanedText = text
     .replace(/^\s*[)\]]\s*:\s*/gm, '')
     .replace(/^\s*,\s+/gm, '')
-    .replace(/^\s*[.!?]\s*/gm, '')
+    .replace(/^\s*[.!?]\s*/gm, '');
+
+  // Normalise line endings: replace single newlines (not preceded/followed by another \n) with a space
+  cleanedText = cleanedText
+    .replace(/\r\n/g, '\n')                 // normalise CRLF
+    .replace(/([^\n])\n([^\n])/g, '$1 $2')  // single \n → space
     .trim();
   
   const chunks: TextChunk[] = [];
@@ -78,7 +84,7 @@ export function chunkText(text: string): TextChunk[] {
   const paragraphs = cleanedText.split(/\n\s*\n+/).filter(p => p.trim());
   
   for (const paragraph of paragraphs) {
-    // Clean up the paragraph - keep single newlines as spaces
+    // Clean up any remaining newlines and collapse whitespace
     let trimmedParagraph = paragraph
       .replace(/\n/g, ' ')
       .replace(/\s+/g, ' ')
