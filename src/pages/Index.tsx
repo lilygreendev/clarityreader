@@ -461,6 +461,11 @@ const Index = () => {
         isOpen={showVideoTutorials}
         onClose={() => setShowVideoTutorials(false)}
       />
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onMagicLink={signInWithMagicLink}
+      />
     </div>
   );
 };
