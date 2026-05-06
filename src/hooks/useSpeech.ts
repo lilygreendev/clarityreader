@@ -674,9 +674,16 @@ export function useSpeech() {
     }, 50);
   }, [isSpeaking, speed, stop, ttsEngine, playMinimaxChunk, speakBrowserChunk]);
 
-  const speakFromPosition = useCallback((fullText: string, selectedText: string, voiceId?: string, rate: number = 1.0) => {
+  const speakFromPosition = useCallback((fullText: string, selectedText: string, voiceId?: string, rate: number = 1.0, charOffset?: number) => {
     const searchText = selectedText.trim();
-    const textIndex = fullText.indexOf(searchText);
+    
+    // Use the provided character offset if available, otherwise fall back to indexOf
+    let textIndex: number;
+    if (charOffset !== undefined && charOffset >= 0 && charOffset < fullText.length) {
+      textIndex = charOffset;
+    } else {
+      textIndex = fullText.indexOf(searchText);
+    }
     
     if (textIndex === -1) {
       speak(fullText, voiceId, rate);
