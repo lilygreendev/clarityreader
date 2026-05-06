@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { TTSEngine } from "@/hooks/useSpeech";
+import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/Header";
+import { AuthModal } from "@/components/AuthModal";
 import { GuidedTour } from "@/components/GuidedTour";
 import { HelpMenu } from "@/components/HelpMenu";
 import { VideoTutorials } from "@/components/VideoTutorials";
