@@ -112,7 +112,7 @@ const FAQ_ITEMS = [
   {
     icon: HelpCircle,
     question: "Is Clarity Reader free? Do I need an account?",
-    answer: "Clarity Reader is completely free to use with no account required. Just paste text, a URL, or upload a document and start reading immediately. Optionally sign in with a magic link or Google to sync your sessions, annotations, and highlights across devices.",
+    answer: "Clarity Reader is completely free to use with no account required. You can just paste text, a URL, or upload a document and start reading immediately. You can also optionally sign in with a magic link or Google to sync your sessions, annotations, and highlights across devices.",
   },
 ];
 
@@ -389,7 +389,7 @@ export default function Landing() {
           <StatNumber value="6+" label="Reading presets" />
           <StatNumber value="15+" label="Translation languages" />
           <StatNumber value="100%" label="Free to use" />
-          <StatNumber value="0" label="Account required" />
+          <StatNumber value="No" label="Account required" />
         </div>
       </section>
 
@@ -401,7 +401,7 @@ export default function Landing() {
               Everything you need to read comfortably
             </h2>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              AI does the heavy lifting — you just read.
+              {" "}
             </p>
           </AnimatedSection>
 
