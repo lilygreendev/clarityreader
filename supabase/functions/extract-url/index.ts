@@ -309,8 +309,11 @@ serve(async (req) => {
     // Remove citation/reference superscripts (e.g. Wikipedia [1], [25], superscript numbers)
     // Remove <sup> tags containing references/citations (Wikipedia-style)
     let text = mainContent
+      // Remove Wikipedia citation superscripts entirely (no space needed, they're footnotes)
       .replace(/<sup[^>]*class="[^"]*reference[^"]*"[^>]*>[\s\S]*?<\/sup>/gi, '')
       .replace(/<sup[^>]*>\s*\[?\d+\]?\s*<\/sup>/gi, '')
+      // Non-citation <sup> tags: replace with space to avoid word merging
+      .replace(/<\/?sup[^>]*>/gi, ' ')
       // Remove entire reference/citation list sections
       .replace(/<ol[^>]*class="[^"]*references[^"]*"[^>]*>[\s\S]*?<\/ol>/gi, '')
       // Add line breaks around block-level elements for proper separation (infoboxes, tables, etc.)
