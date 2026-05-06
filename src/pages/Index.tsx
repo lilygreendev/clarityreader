@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { AuthModal } from "@/components/AuthModal";
 import { GuidedTour } from "@/components/GuidedTour";
 import { HelpMenu } from "@/components/HelpMenu";
+import { KeyboardShortcutsModal } from "@/components/KeyboardShortcutsModal";
 import { VideoTutorials } from "@/components/VideoTutorials";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { InitialSetupModal } from "@/components/InitialSetupModal";
@@ -45,6 +46,7 @@ const Index = () => {
   const [showTour, setShowTour] = useState(false);
   const [showHelpMenu, setShowHelpMenu] = useState(false);
   const [showVideoTutorials, setShowVideoTutorials] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
   const [chunks, setChunks] = useState<TextChunk[]>([]);
   const [currentText, setCurrentText] = useState("");
@@ -456,6 +458,11 @@ const Index = () => {
         onClose={() => setShowHelpMenu(false)}
         onStartTour={() => setShowTour(true)}
         onShowVideos={() => setShowVideoTutorials(true)}
+        onShowShortcuts={() => setShowShortcuts(true)}
+      />
+      <KeyboardShortcutsModal
+        isOpen={showShortcuts}
+        onClose={() => setShowShortcuts(false)}
       />
       <VideoTutorials
         isOpen={showVideoTutorials}
