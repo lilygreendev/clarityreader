@@ -443,17 +443,31 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           const expandedText = range.toString().trim();
           const rect = range.getBoundingClientRect();
           
-          // Find which chunk was selected
+          // Find which chunk was selected and compute character offset
           const chunkElement = (startContainer.parentElement?.closest('.reading-chunk') as HTMLElement);
           const chunkIndex = chunkRefs.current.findIndex(ref => ref?.contains(chunkElement));
+          let charOffset: number | undefined;
           if (chunkIndex >= 0 && chunks[chunkIndex]) {
             setSelectedChunkId(chunks[chunkIndex].id);
+            // Compute character offset: sum lengths of all previous chunks + 1 space each
+            let offset = 0;
+            for (let i = 0; i < chunkIndex; i++) {
+              offset += chunks[i].content.length + 1; // +1 for the joining space
+            }
+            // Find the selected text position within the current chunk's content
+            const chunkContent = chunks[chunkIndex].content;
+            const selText = expandedText || selectedText;
+            const posInChunk = chunkContent.indexOf(selText);
+            if (posInChunk >= 0) {
+              charOffset = offset + posInChunk;
+            }
           }
           
           setSelection({
             text: expandedText || selectedText,
             x: rect.left + rect.width / 2,
             y: rect.bottom,
+            charOffset,
           });
         } else {
           const rect = range.getBoundingClientRect();
