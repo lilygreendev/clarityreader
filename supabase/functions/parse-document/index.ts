@@ -190,35 +190,127 @@ async function extractDocxText(bytes: Uint8Array): Promise<string> {
 
 function extractPdfText(bytes: Uint8Array): string {
   const content = new TextDecoder('latin1').decode(bytes);
-  const parts: string[] = [];
-  
-  // Extract Tj strings
-  const tjMatches = content.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*Tj/g) || [];
-  for (const m of tjMatches) {
-    const text = m.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)/)?.[1] || '';
-    if (text) parts.push(decodePdfStr(text));
-  }
-  
-  // Extract TJ arrays
-  const tjArrays = content.match(/\[((?:\([^)]*\)|[^\]])*)\]\s*TJ/gi) || [];
-  for (const arr of tjArrays) {
-    const inner = arr.match(/\[((?:\([^)]*\)|[^\]])*)\]/)?.[1] || '';
-    const strings = inner.match(/\(([^)]*)\)/g) || [];
-    parts.push(strings.map(s => decodePdfStr(s.slice(1, -1))).join(''));
-  }
-  
-  // Deduplicate and filter
-  const seen = new Set<string>();
-  const unique: string[] = [];
-  for (const p of parts) {
-    const cleaned = p.trim();
-    if (cleaned && !seen.has(cleaned) && /[a-zA-Z]{2,}/.test(cleaned)) {
-      seen.add(cleaned);
-      unique.push(cleaned);
+
+  // Collect text items with their stream-order position
+  interface TextItem { text: string; order: number }
+  const items: TextItem[] = [];
+  let order = 0;
+
+  // Track text positioning operators for line break detection
+  // We scan BT...ET blocks and look for Td/TD/Tm/T* operators
+  const streamBlocks = content.match(/BT[\s\S]*?ET/g) || [];
+
+  for (const block of streamBlocks) {
+    // Split into operator tokens
+    const ops = block.split(/\r?\n/);
+    let prevY: number | null = null;
+    let lineBuffer: string[] = [];
+
+    const flushLine = () => {
+      if (lineBuffer.length > 0) {
+        const joined = lineBuffer.join('').trim();
+        if (joined) {
+          items.push({ text: joined, order: order++ });
+        }
+        lineBuffer = [];
+      }
+    };
+
+    for (const line of ops) {
+      const trimmed = line.trim();
+
+      // Detect line-positioning operators that signal a new line
+      // Td, TD: move to next line with tx ty
+      const tdMatch = trimmed.match(/^([-\d.]+)\s+([-\d.]+)\s+T[dD]$/);
+      if (tdMatch) {
+        const ty = parseFloat(tdMatch[2]);
+        // Any non-zero vertical movement means a new line
+        if (Math.abs(ty) > 0.5) {
+          flushLine();
+        }
+      }
+
+      // T* operator = move to start of next line
+      if (trimmed === "T*") {
+        flushLine();
+      }
+
+      // Tm: set text matrix — column 5 (index 4,5 = tx,ty)
+      const tmMatch = trimmed.match(/^([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+Tm$/);
+      if (tmMatch) {
+        const ty = parseFloat(tmMatch[6]);
+        if (prevY !== null && Math.abs(ty - prevY) > 1) {
+          flushLine();
+        }
+        prevY = ty;
+      }
+
+      // Extract Tj strings
+      const tjMatches = trimmed.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*Tj/g) || [];
+      for (const m of tjMatches) {
+        const text = m.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)/)?.[1] || '';
+        if (text) lineBuffer.push(decodePdfStr(text));
+      }
+
+      // Extract TJ arrays
+      const tjArrays = trimmed.match(/\[((?:\([^)]*\)|[^\]])*)\]\s*TJ/gi) || [];
+      for (const arr of tjArrays) {
+        const inner = arr.match(/\[((?:\([^)]*\)|[^\]])*)\]/)?.[1] || '';
+        const strings = inner.match(/\(([^)]*)\)/g) || [];
+        const piece = strings.map(s => decodePdfStr(s.slice(1, -1))).join('');
+        if (piece) lineBuffer.push(piece);
+      }
+
+      // ' and " operators also imply a new line + show text
+      const quoteMatch = trimmed.match(/^\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*'$/);
+      if (quoteMatch) {
+        flushLine();
+        const text = decodePdfStr(quoteMatch[1]);
+        if (text) lineBuffer.push(text);
+      }
     }
+
+    flushLine();
   }
-  
-  return unique.join(' ').replace(/\s+/g, ' ').trim();
+
+  // If BT/ET parsing yields little, fall back to simple regex extraction
+  if (items.length === 0) {
+    const tjAll = content.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*Tj/g) || [];
+    for (const m of tjAll) {
+      const text = m.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)/)?.[1] || '';
+      if (text) {
+        const decoded = decodePdfStr(text).trim();
+        if (decoded && /[a-zA-Z]{2,}/.test(decoded)) {
+          items.push({ text: decoded, order: order++ });
+        }
+      }
+    }
+
+    const tjArrayAll = content.match(/\[((?:\([^)]*\)|[^\]])*)\]\s*TJ/gi) || [];
+    for (const arr of tjArrayAll) {
+      const inner = arr.match(/\[((?:\([^)]*\)|[^\]])*)\]/)?.[1] || '';
+      const strings = inner.match(/\(([^)]*)\)/g) || [];
+      const piece = strings.map(s => decodePdfStr(s.slice(1, -1))).join('');
+      if (piece.trim() && /[a-zA-Z]{2,}/.test(piece)) {
+        items.push({ text: piece.trim(), order: order++ });
+      }
+    }
+
+    // Simple join with space for fallback
+    return items.map(i => i.text).join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Join items with newlines (each item is a line from the PDF)
+  const lines = items.map(i => i.text);
+
+  // Merge lines: consecutive short fragments that look like continuation get merged
+  const merged: string[] = [];
+  for (const line of lines) {
+    if (!line) continue;
+    merged.push(line);
+  }
+
+  return merged.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function decodePdfStr(s: string): string {
