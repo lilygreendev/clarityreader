@@ -77,6 +77,7 @@ const Index = () => {
     onSkipForward: () => readingDisplayRef.current?.skipForward(),
     onSkipBackward: () => readingDisplayRef.current?.skipBackward(),
     onStopSpeech: () => readingDisplayRef.current?.stopSpeech(),
+    onShowShortcuts: () => setShowShortcuts(true),
   });
 
   useEffect(() => {
