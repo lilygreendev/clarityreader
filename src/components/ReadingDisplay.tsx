@@ -178,7 +178,7 @@ const ChunkItem = memo(function ChunkItem({
         </div>
       )}
       <div className="flex gap-2">
-        <p className="flex-1" dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayContent) }} />
+        <p className="flex-1 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayContent) }} />
         <div className="flex flex-col gap-1 shrink-0">
           <button
             onClick={onSimplify}
