@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, us
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
 import { SelectionPopup } from './SelectionPopup';
-import { AlertTriangle, Volume2, VolumeX, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff, Pause, Play, Square, SkipBack, SkipForward } from 'lucide-react';
+import { AlertTriangle, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff } from 'lucide-react';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { useSpeech, TTSEngine } from '@/hooks/useSpeech';
