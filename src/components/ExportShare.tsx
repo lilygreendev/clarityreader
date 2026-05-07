@@ -18,18 +18,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { ReadingSettings } from '@/types/reading';
 
-interface Annotation {
-  id: string;
-  text: string;
-  note: string;
-  chunkIndex: number;
-}
-
-interface Highlight {
-  id: string;
-  text: string;
-  chunkIndex: number;
-}
+import type { Annotation, SessionHighlight } from '@/types/reading';
 
 interface ExportShareProps {
   currentText: string;
@@ -37,7 +26,7 @@ interface ExportShareProps {
   hasContent: boolean;
   isMobile?: boolean;
   annotations?: Annotation[];
-  highlights?: Highlight[];
+  highlights?: SessionHighlight[];
 }
 
 type ExportFormat = 'txt' | 'pdf' | 'docx' | 'epub';
