@@ -230,6 +230,97 @@ async function extractDocxText(bytes: Uint8Array): Promise<string> {
   return paragraphs.join('\n\n');
 }
 
+async function extractEpubText(bytes: Uint8Array): Promise<string> {
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4B) {
+    throw new Error('Invalid EPUB format');
+  }
+
+  const entries = parseZipEntries(bytes);
+
+  // Helper: get file content as string
+  async function getEntryText(entry: ZipEntry): Promise<string> {
+    const data = bytes.slice(entry.dataOffset, entry.dataOffset + entry.compressedSize);
+    if (entry.compressionMethod === 0) {
+      return new TextDecoder().decode(data);
+    } else if (entry.compressionMethod === 8) {
+      const decompressed = await decompressDeflate(data);
+      return new TextDecoder().decode(decompressed);
+    }
+    return '';
+  }
+
+  // 1. Read container.xml to find the OPF file
+  const containerEntry = entries.find(e => e.fileName === 'META-INF/container.xml');
+  let opfPath = '';
+  if (containerEntry) {
+    const containerXml = await getEntryText(containerEntry);
+    const rootfileMatch = containerXml.match(/full-path="([^"]+)"/);
+    if (rootfileMatch) opfPath = rootfileMatch[1];
+  }
+
+  // 2. Read OPF to get ordered spine of content files
+  const opfEntry = entries.find(e => e.fileName === opfPath);
+  let contentFiles: string[] = [];
+  
+  if (opfEntry) {
+    const opfXml = await getEntryText(opfEntry);
+    const opfDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : '';
+    
+    // Parse manifest: id -> href
+    const manifest = new Map<string, string>();
+    const itemRegex = /<item\s[^>]*id="([^"]*)"[^>]*href="([^"]*)"[^>]*/g;
+    let match;
+    while ((match = itemRegex.exec(opfXml)) !== null) {
+      manifest.set(match[1], opfDir + match[2]);
+    }
+    
+    // Parse spine order
+    const spineRegex = /<itemref\s[^>]*idref="([^"]*)"/g;
+    while ((match = spineRegex.exec(opfXml)) !== null) {
+      const href = manifest.get(match[1]);
+      if (href) contentFiles.push(href);
+    }
+  }
+
+  // Fallback: find all xhtml/html files sorted by name
+  if (contentFiles.length === 0) {
+    contentFiles = entries
+      .filter(e => /\.(xhtml|html|htm)$/i.test(e.fileName) && !e.fileName.includes('toc'))
+      .sort((a, b) => a.fileName.localeCompare(b.fileName))
+      .map(e => e.fileName);
+  }
+
+  // 3. Extract text from each content file in spine order
+  const allText: string[] = [];
+  for (const cf of contentFiles) {
+    const entry = entries.find(e => e.fileName === cf);
+    if (!entry) continue;
+    
+    const html = await getEntryText(entry);
+    
+    // Strip HTML tags but preserve structure
+    const text = html
+      .replace(/<(br|hr)\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|blockquote|tr)>/gi, '\n\n')
+      .replace(/<(li)[^>]*>/gi, '• ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(parseInt(code)))
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    
+    if (text.length > 10) {
+      allText.push(text);
+    }
+  }
+
+  return allText.join('\n\n');
+}
+
 function extractPdfText(bytes: Uint8Array): string {
   const content = new TextDecoder('latin1').decode(bytes);
 
