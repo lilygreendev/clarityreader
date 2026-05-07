@@ -611,7 +611,7 @@ export default function Landing() {
                 <a
                   href={`javascript:void(window.open('https://clarityreader.app/app?url='+encodeURIComponent(location.href),'_blank'))`}
                   className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md text-sm font-medium border-2 border-dashed border-primary bg-primary/5 text-primary hover:bg-primary/10 transition-colors cursor-grab active:cursor-grabbing"
-                  onClick={(e) => { e.preventDefault(); alert("Drag this button to your bookmarks bar to use it!"); }}
+                  onClick={(e) => { e.preventDefault(); trackEvent("bookmarklet_click", { source: "landing" }); alert("Drag this button to your bookmarks bar to use it!"); }}
                 >
                   <BookOpen className="w-4 h-4" /> 📖 Read in Clarity
                 </a>
