@@ -1,47 +1,14 @@
 
-# Plan: OCR PDF Fallback + Auth & Cloud Sessions
+## Replace "Hide Settings" with a sidebar collapse chevron
 
-## Part 1: OCR Fallback for PDF Text Extraction
+### Problem
+The header bar is cluttered with: Logo, Translate dropdown, Help button, "Hide Settings" button, and Sign in. The "Hide Settings" button takes significant space with its text label and gear icon.
 
-The current `parse-document` edge function has a basic PDF text extractor that fails on image-based/scanned PDFs. We'll add an AI-powered OCR fallback.
+### Solution
+1. **Remove** the `showSettings` / `onToggleSettings` props and the Settings toggle button from `Header.tsx`.
+2. **Add a collapse chevron** on the edge of the sidebar in `Index.tsx` — a small button with `ChevronLeft` (when open) / `ChevronRight` (when closed) positioned at the border between the sidebar and the reading area. This replaces the current floating `PanelLeft` button that only appears when the sidebar is hidden.
+3. The chevron will always be visible (not just when sidebar is closed), sitting on the sidebar's right edge as a slim toggle strip or circular button.
 
-**Approach:** When the basic PDF parser extracts < 50 characters, convert the PDF to base64 and send it to the Lovable AI Gateway (Gemini Flash) for vision-based text extraction. This handles scanned PDFs, image-only PDFs, and PDFs with custom font encodings.
-
-**Changes:**
-- `supabase/functions/parse-document/index.ts` — Add OCR fallback using Gemini 2.5 Flash via Lovable AI Gateway when basic extraction fails
-
-## Part 2: Magic-Link Auth + Cloud-Synced Sessions
-
-### Database Setup
-Create tables for:
-- `profiles` — basic user profile (user_id, display_name, created_at)
-- `reading_sessions` — cloud-synced sessions (user_id, name, text, bookmarks, annotations, highlights, progress, timestamps)
-
-All with RLS policies so users only access their own data.
-
-### Auth Components
-- `src/components/AuthModal.tsx` — Modal with magic-link email input + Google sign-in button
-- `src/hooks/useAuth.ts` — Auth state management hook
-- Header gets a login/avatar button
-- Configure auth for magic-link (auto-confirm enabled for magic links)
-
-### Cloud Session Sync
-- `src/hooks/useSessions.ts` — Upgrade to sync with database when authenticated, fall back to localStorage when not
-- Sessions include annotations and highlights (already in the type)
-- On login: merge local sessions to cloud
-- On logout: keep localStorage as fallback
-
-### PWA OAuth Compatibility
-- Update `vite.config.ts` to add `/~oauth` to `navigateFallbackDenylist`
-
-## Part 3: Settings Persistence (Already Done)
-
-Reading settings are **already persisted** in localStorage via `useReadingSettings.ts` (key: `clearread-settings`). Font, spacing, theme, and all other settings are saved and restored on load. No changes needed here.
-
-## Technical Details
-
-- Auth uses Lovable Cloud managed Google OAuth + magic-link email
-- Sessions table stores annotations/highlights as JSONB columns
-- RLS ensures users only see their own sessions
-- Offline-first: localStorage always works, cloud sync is additive
-- No breaking changes to existing localStorage users
+### Files changed
+- `src/components/Header.tsx` — Remove the Settings toggle button and its props (`showSettings`, `onToggleSettings`)
+- `src/pages/Index.tsx` — Replace the existing "sidebar toggle when closed" floating button with an always-visible chevron at the sidebar edge. Remove the `showSettings`/`onToggleSettings` props from the `<Header>` call.

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, Settings, Languages, HelpCircle, User, LogOut } from "lucide-react";
+import { BookOpen, Languages, HelpCircle, User, LogOut } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -36,8 +36,6 @@ const TRANSLATE_LANGUAGES = [
 
 interface HeaderProps {
   onShowOnboarding: () => void;
-  showSettings: boolean;
-  onToggleSettings: () => void;
   translateLang: string;
   onTranslateLangChange: (lang: string) => void;
   onShowHelpMenu: () => void;
@@ -46,7 +44,7 @@ interface HeaderProps {
   onSignIn?: () => void;
   onSignOut?: () => void;
 }
-export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
+export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
   const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
   const avatarUrl = profile?.avatar_url || undefined;
   const initials = displayName.substring(0, 2).toUpperCase();
