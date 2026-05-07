@@ -31,7 +31,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { chunkText } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
-import { Settings, Book, FileText, TrendingUp, PanelLeft } from "lucide-react";
+import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const ONBOARDING_KEY = "clearread-onboarding-shown";
