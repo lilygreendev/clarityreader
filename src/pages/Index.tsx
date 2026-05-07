@@ -31,6 +31,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { chunkText } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -147,9 +148,11 @@ const Index = () => {
     const textParam = params.get("text");
 
     if (textParam) {
+      trackEvent("extension_read_selection", { source: "url_param" });
       handleTextSubmit(textParam);
       window.history.replaceState({}, "", window.location.pathname);
     } else if (urlParam) {
+      trackEvent("extension_read_page", { source: "url_param" });
       const event = new CustomEvent("clarity-extract-url", { detail: urlParam });
       window.dispatchEvent(event);
       window.history.replaceState({}, "", window.location.pathname);

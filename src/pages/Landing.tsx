@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 
 /* ─── Feature data ─── */
 const FEATURES = [
@@ -578,6 +579,7 @@ export default function Landing() {
                   size="sm"
                   className="gap-2"
                   onClick={() => {
+                    trackEvent("extension_download", { source: "landing" });
                     fetch("/clarity-reader-extension.zip")
                       .then(r => { if (!r.ok) throw new Error("Download failed"); return r.blob(); })
                       .then(b => {
@@ -609,7 +611,7 @@ export default function Landing() {
                 <a
                   href={`javascript:void(window.open('https://clarityreader.app/app?url='+encodeURIComponent(location.href),'_blank'))`}
                   className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md text-sm font-medium border-2 border-dashed border-primary bg-primary/5 text-primary hover:bg-primary/10 transition-colors cursor-grab active:cursor-grabbing"
-                  onClick={(e) => { e.preventDefault(); alert("Drag this button to your bookmarks bar to use it!"); }}
+                  onClick={(e) => { e.preventDefault(); trackEvent("bookmarklet_click", { source: "landing" }); alert("Drag this button to your bookmarks bar to use it!"); }}
                 >
                   <BookOpen className="w-4 h-4" /> 📖 Read in Clarity
                 </a>
@@ -626,7 +628,7 @@ export default function Landing() {
                 <p className="text-sm text-muted-foreground mb-4 flex-1">
                   Add Clarity Reader to your home screen for instant access and offline reading — no app store needed.
                 </p>
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate("/app")}>
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => { trackEvent("pwa_install_click", { source: "landing" }); navigate("/app"); }}>
                   <ArrowRight className="w-4 h-4" /> Open & Install
                 </Button>
               </div>
