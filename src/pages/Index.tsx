@@ -17,6 +17,7 @@ import { SessionManager } from "@/components/SessionManager";
 import { FlashcardMode } from "@/components/FlashcardMode";
 import { ReadingStatsPanel } from "@/components/ReadingStatsPanel";
 import { ReadingToolbar } from "@/components/ReadingToolbar";
+import { ExportShare } from "@/components/ExportShare";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
@@ -394,6 +395,12 @@ const Index = () => {
                   onThemeToggle={handleThemeToggle}
                   onSkipForward={() => readingDisplayRef.current?.skipForward()}
                   onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
+                  hasContent={chunks.length > 0}
+                  isMobile={isMobile}
+                />
+                <ExportShare
+                  currentText={currentText}
+                  settings={settings}
                   hasContent={chunks.length > 0}
                   isMobile={isMobile}
                 />

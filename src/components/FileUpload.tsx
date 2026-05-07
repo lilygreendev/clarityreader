@@ -23,11 +23,11 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
     }
 
     // Check file type
-    const allowedExtensions = ['.pdf', '.docx', '.txt'];
+    const allowedExtensions = ['.pdf', '.docx', '.txt', '.epub'];
     const isAllowedType = allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
     
     if (!isAllowedType) {
-      toast.error('Please upload a PDF, Word (.docx), or text file.');
+      toast.error('Please upload a PDF, Word (.docx), EPUB, or text file.');
       return;
     }
 
@@ -120,7 +120,7 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".pdf,.docx,.txt"
+        accept=".pdf,.docx,.txt,.epub"
         onChange={handleFileSelect}
         className="hidden"
         id="file-upload"
@@ -148,7 +148,7 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
         ) : (
           <>
             <Upload className="w-3 h-3 mr-1.5" />
-            Upload or Drop PDF/DOCX
+            Upload or Drop PDF/DOCX/EPUB
           </>
         )}
       </Button>
