@@ -351,18 +351,29 @@ const Index = () => {
           </div>
         </aside>
 
-        {/* Sidebar Toggle when closed */}
-        {!showSidebar && (
+        {/* Sidebar collapse/expand chevron */}
+        {!isMobile && (
+          <button
+            onClick={() => setShowSidebar(!showSidebar)}
+            className="flex-shrink-0 w-5 flex items-center justify-center hover:bg-muted/60 transition-colors border-r border-border cursor-pointer group"
+            title={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
+            aria-label={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
+          >
+            {showSidebar ? (
+              <ChevronLeft className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+            )}
+          </button>
+        )}
+        {isMobile && !showSidebar && (
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setShowSidebar(true)}
-            className={cn(
-              "absolute z-30 rounded-full bg-card border shadow-md",
-              isMobile ? "left-2 top-2 w-10 h-10" : "left-2 top-20 w-10 h-10"
-            )}
+            className="absolute z-30 left-2 top-2 w-10 h-10 rounded-full bg-card border shadow-md"
           >
-            <PanelLeft className="w-5 h-5" />
+            <ChevronRight className="w-5 h-5" />
           </Button>
         )}
 
