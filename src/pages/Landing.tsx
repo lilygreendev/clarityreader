@@ -579,6 +579,7 @@ export default function Landing() {
                   size="sm"
                   className="gap-2"
                   onClick={() => {
+                    trackEvent("extension_download", { source: "landing" });
                     fetch("/clarity-reader-extension.zip")
                       .then(r => { if (!r.ok) throw new Error("Download failed"); return r.blob(); })
                       .then(b => {
