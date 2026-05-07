@@ -130,7 +130,7 @@ export function ExportShare({
 
       const { data, error } = await supabase
         .from('shared_readings')
-        .insert(shareData)
+        .insert(shareData as any)
         .select('id')
         .single();
 
@@ -570,7 +570,7 @@ function buildZip(files: { path: string; content: string }[]): Blob {
   eocdView.setUint16(20, 0, true);
   parts.push(eocd);
 
-  return new Blob(parts, { type: 'application/octet-stream' });
+  return new Blob(parts.map(p => p.buffer as ArrayBuffer), { type: 'application/octet-stream' });
 }
 
 function crc32(data: Uint8Array): number {
