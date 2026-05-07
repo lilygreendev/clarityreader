@@ -628,7 +628,7 @@ export default function Landing() {
                 <p className="text-sm text-muted-foreground mb-4 flex-1">
                   Add Clarity Reader to your home screen for instant access and offline reading — no app store needed.
                 </p>
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate("/app")}>
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => { trackEvent("pwa_install_click", { source: "landing" }); navigate("/app"); }}>
                   <ArrowRight className="w-4 h-4" /> Open & Install
                 </Button>
               </div>
