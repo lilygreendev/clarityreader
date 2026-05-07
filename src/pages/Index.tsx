@@ -18,6 +18,7 @@ import { FlashcardMode } from "@/components/FlashcardMode";
 import { ReadingStatsPanel } from "@/components/ReadingStatsPanel";
 import { ReadingToolbar } from "@/components/ReadingToolbar";
 import { ExportShare } from "@/components/ExportShare";
+import { CloudImport } from "@/components/CloudImport";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
@@ -299,6 +300,7 @@ const Index = () => {
                     hasContent={chunks.length > 0}
                     initialText={currentSession?.text}
                   />
+                  <CloudImport onTextExtracted={(text, name) => handleTextSubmit(text)} />
 
                   {/* Sessions Section */}
                   <div className="space-y-3">
@@ -403,6 +405,8 @@ const Index = () => {
                   settings={settings}
                   hasContent={chunks.length > 0}
                   isMobile={isMobile}
+                  annotations={annotations}
+                  highlights={highlights}
                 />
               </div>
             </div>
