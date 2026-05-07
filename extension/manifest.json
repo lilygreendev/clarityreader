@@ -3,7 +3,7 @@
   "name": "Clarity Reader",
   "version": "1.0.0",
   "description": "Read any webpage in Clarity Reader with dyslexia-friendly fonts, adjustable spacing, and text simplification.",
-  "permissions": ["activeTab"],
+  "permissions": ["activeTab", "scripting"],
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
