@@ -398,6 +398,12 @@ const Index = () => {
                   hasContent={chunks.length > 0}
                   isMobile={isMobile}
                 />
+                <ExportShare
+                  currentText={currentText}
+                  settings={settings}
+                  hasContent={chunks.length > 0}
+                  isMobile={isMobile}
+                />
               </div>
             </div>
             
