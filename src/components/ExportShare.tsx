@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, Share2, Link2, Check, Loader2, FileText, FileDown } from 'lucide-react';
+import { Download, Share2, Link2, Check, Loader2, FileText, FileDown, Eye, Type, Palette, Highlighter, MessageSquare } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
