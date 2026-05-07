@@ -31,7 +31,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { chunkText } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
-import { Settings, Book, FileText, TrendingUp, PanelLeft } from "lucide-react";
+import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const ONBOARDING_KEY = "clearread-onboarding-shown";
@@ -202,8 +202,6 @@ const Index = () => {
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       <Header
         onShowOnboarding={() => setShowOnboarding(true)}
-        showSettings={showSidebar}
-        onToggleSettings={() => setShowSidebar(!showSidebar)}
         translateLang={settings.lastTranslateLang}
         onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
         onShowHelpMenu={() => setShowHelpMenu(true)}
@@ -353,18 +351,29 @@ const Index = () => {
           </div>
         </aside>
 
-        {/* Sidebar Toggle when closed */}
-        {!showSidebar && (
+        {/* Sidebar collapse/expand chevron */}
+        {!isMobile && (
+          <button
+            onClick={() => setShowSidebar(!showSidebar)}
+            className="flex-shrink-0 w-5 flex items-center justify-center hover:bg-muted/60 transition-colors border-r border-border cursor-pointer group"
+            title={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
+            aria-label={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
+          >
+            {showSidebar ? (
+              <ChevronLeft className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+            )}
+          </button>
+        )}
+        {isMobile && !showSidebar && (
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setShowSidebar(true)}
-            className={cn(
-              "absolute z-30 rounded-full bg-card border shadow-md",
-              isMobile ? "left-2 top-2 w-10 h-10" : "left-2 top-20 w-10 h-10"
-            )}
+            className="absolute z-30 left-2 top-2 w-10 h-10 rounded-full bg-card border shadow-md"
           >
-            <PanelLeft className="w-5 h-5" />
+            <ChevronRight className="w-5 h-5" />
           </Button>
         )}
 

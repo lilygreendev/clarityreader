@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, Settings, Languages, HelpCircle, User, LogOut } from "lucide-react";
+import { BookOpen, Languages, HelpCircle, User, LogOut } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -36,8 +36,6 @@ const TRANSLATE_LANGUAGES = [
 
 interface HeaderProps {
   onShowOnboarding: () => void;
-  showSettings: boolean;
-  onToggleSettings: () => void;
   translateLang: string;
   onTranslateLangChange: (lang: string) => void;
   onShowHelpMenu: () => void;
@@ -46,7 +44,7 @@ interface HeaderProps {
   onSignIn?: () => void;
   onSignOut?: () => void;
 }
-export function Header({ showSettings, onToggleSettings, translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
+export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
   const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
   const avatarUrl = profile?.avatar_url || undefined;
   const initials = displayName.substring(0, 2).toUpperCase();
@@ -90,13 +88,6 @@ export function Header({ showSettings, onToggleSettings, translateLang, onTransl
             <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-9 w-9 p-0" title="Help & Tour">
               <HelpCircle className="w-4 h-4" />
             </Button>
-
-            {/* Settings Toggle */}
-            <Button variant="ghost" size="sm" onClick={onToggleSettings} className="h-9 px-3">
-              <Settings className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline">{showSettings ? "Hide Settings" : "Show Settings"}</span>
-            </Button>
-
             {/* Auth */}
             {user ? (
               <DropdownMenu>
