@@ -92,7 +92,7 @@ export function ExportShare({
       } else if (format === 'pdf') {
         // Generate a simple PDF using a minimal approach
         const pdfContent = generateSimplePdf(text);
-        downloadBlob(new Blob([pdfContent], { type: 'application/pdf' }), 'clarity-reader-export.pdf');
+        downloadBlob(new Blob([pdfContent.buffer as ArrayBuffer], { type: 'application/pdf' }), 'clarity-reader-export.pdf');
       } else if (format === 'docx') {
         const docxContent = generateSimpleDocx(text);
         downloadBlob(docxContent, 'clarity-reader-export.docx');
@@ -110,10 +110,10 @@ export function ExportShare({
     if (!currentText) return;
     setIsSharing(true);
     try {
-      const shareData: Record<string, any> = {
+      const shareData = {
         text: currentText.substring(0, 50000),
         title: currentText.substring(0, 60).split('\n')[0] || 'Shared Reading',
-        settings: {} as any,
+        settings: {} as Record<string, unknown>,
       };
 
       if (includeSettings) {
