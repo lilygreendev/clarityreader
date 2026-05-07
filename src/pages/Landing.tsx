@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   BookOpen, Sparkles, Eye, Ear, Brain, Accessibility, FileText, Languages,
   ArrowRight, Star, ChevronDown, Keyboard, ScanText, HelpCircle, Play,
-  MousePointerClick,
+  MousePointerClick, Download, Bookmark, Smartphone, Chrome,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -551,6 +551,90 @@ export default function Landing() {
       </section>
 
       {/* FAQ */}
+      {/* Get Clarity Everywhere */}
+      <section className="border-y border-border bg-muted/20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
+          <AnimatedSection className="text-center mb-12">
+            <h2 className="text-3xl sm:text-4xl font-bold font-display mb-4">
+              Get Clarity Everywhere
+            </h2>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+              Read any page in Clarity with one click — install the browser extension, drag the bookmarklet, or add to your home screen.
+            </p>
+          </AnimatedSection>
+          <div className="grid sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            {/* Extension */}
+            <AnimatedSection delay={0}>
+              <div className="bg-card border border-border rounded-xl p-6 text-center h-full flex flex-col">
+                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                  <Chrome className="w-6 h-6 text-primary" />
+                </div>
+                <h3 className="font-semibold text-lg mb-2">Browser Extension</h3>
+                <p className="text-sm text-muted-foreground mb-4 flex-1">
+                  One-click "Read in Clarity" button for Chrome, Edge, and Brave. Send any page or selected text.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => {
+                    fetch("/clarity-reader-extension.zip")
+                      .then(r => { if (!r.ok) throw new Error("Download failed"); return r.blob(); })
+                      .then(b => {
+                        const a = document.createElement("a");
+                        a.href = URL.createObjectURL(b);
+                        a.download = "clarity-reader-extension.zip";
+                        a.click();
+                        URL.revokeObjectURL(a.href);
+                      })
+                      .catch(() => alert("Download failed — please try again."));
+                  }}
+                >
+                  <Download className="w-4 h-4" /> Download Extension
+                </Button>
+              </div>
+            </AnimatedSection>
+
+            {/* Bookmarklet */}
+            <AnimatedSection delay={100}>
+              <div className="bg-card border border-border rounded-xl p-6 text-center h-full flex flex-col">
+                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                  <Bookmark className="w-6 h-6 text-primary" />
+                </div>
+                <h3 className="font-semibold text-lg mb-2">Bookmarklet</h3>
+                <p className="text-sm text-muted-foreground mb-4 flex-1">
+                  Works in any browser — drag this link to your bookmarks bar, then click it on any page.
+                </p>
+                {/* eslint-disable-next-line no-script-url */}
+                <a
+                  href={`javascript:void(window.open('https://clarityreader.app/app?url='+encodeURIComponent(location.href),'_blank'))`}
+                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md text-sm font-medium border-2 border-dashed border-primary bg-primary/5 text-primary hover:bg-primary/10 transition-colors cursor-grab active:cursor-grabbing"
+                  onClick={(e) => { e.preventDefault(); alert("Drag this button to your bookmarks bar to use it!"); }}
+                >
+                  <BookOpen className="w-4 h-4" /> 📖 Read in Clarity
+                </a>
+              </div>
+            </AnimatedSection>
+
+            {/* PWA */}
+            <AnimatedSection delay={200}>
+              <div className="bg-card border border-border rounded-xl p-6 text-center h-full flex flex-col">
+                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                  <Smartphone className="w-6 h-6 text-primary" />
+                </div>
+                <h3 className="font-semibold text-lg mb-2">Mobile App</h3>
+                <p className="text-sm text-muted-foreground mb-4 flex-1">
+                  Add Clarity Reader to your home screen for instant access and offline reading — no app store needed.
+                </p>
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate("/app")}>
+                  <ArrowRight className="w-4 h-4" /> Open & Install
+                </Button>
+              </div>
+            </AnimatedSection>
+          </div>
+        </div>
+      </section>
+
       <section id="faq">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
           <AnimatedSection className="text-center mb-12">
