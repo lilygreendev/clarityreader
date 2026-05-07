@@ -621,6 +621,17 @@ serve(async (req) => {
         text = "Could not extract text from this document. Please save as .txt or copy the text manually.";
       }
     }
+    else if (fileName.toLowerCase().endsWith('.epub')) {
+      try {
+        text = await extractEpubText(bytes);
+        if (text.length < 10) {
+          text = "Could not extract text from this EPUB. The file may use an unsupported format.";
+        }
+      } catch (e) {
+        console.error('EPUB error:', e);
+        text = "Could not extract text from this EPUB. Please try converting to PDF or TXT.";
+      }
+    }
 
     console.log(`Extracted ${text.length} chars from ${fileName}`);
     logRequest(clientIP, fileName, fileSize, Date.now() - startTime, true);
