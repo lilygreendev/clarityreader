@@ -14,12 +14,12 @@ export function trackEvent(eventName: string, properties: Record<string, unknown
   try {
     supabase
       .from("analytics_events")
-      .insert({
+      .insert([{
         event_name: eventName,
-        properties,
+        properties: properties as Record<string, unknown>,
         session_id: getSessionId(),
         user_agent: navigator.userAgent,
-      })
+      }])
       .then(({ error }) => {
         if (error) console.warn("[analytics]", error.message);
       });
