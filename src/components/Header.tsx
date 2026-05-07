@@ -88,13 +88,6 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
             <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-9 w-9 p-0" title="Help & Tour">
               <HelpCircle className="w-4 h-4" />
             </Button>
-
-            {/* Settings Toggle */}
-            <Button variant="ghost" size="sm" onClick={onToggleSettings} className="h-9 px-3">
-              <Settings className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline">{showSettings ? "Hide Settings" : "Show Settings"}</span>
-            </Button>
-
             {/* Auth */}
             {user ? (
               <DropdownMenu>

@@ -202,8 +202,6 @@ const Index = () => {
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       <Header
         onShowOnboarding={() => setShowOnboarding(true)}
-        showSettings={showSidebar}
-        onToggleSettings={() => setShowSidebar(!showSidebar)}
         translateLang={settings.lastTranslateLang}
         onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
         onShowHelpMenu={() => setShowHelpMenu(true)}
