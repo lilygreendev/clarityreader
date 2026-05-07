@@ -17,6 +17,7 @@ import { SessionManager } from "@/components/SessionManager";
 import { FlashcardMode } from "@/components/FlashcardMode";
 import { ReadingStatsPanel } from "@/components/ReadingStatsPanel";
 import { ReadingToolbar } from "@/components/ReadingToolbar";
+import { ExportShare } from "@/components/ExportShare";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
