@@ -80,6 +80,33 @@ export type Database = {
         }
         Relationships: []
       }
+      shared_readings: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          settings: Json
+          text: string
+          title: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          settings?: Json
+          text: string
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          settings?: Json
+          text?: string
+          title?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
