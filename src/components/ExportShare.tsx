@@ -62,7 +62,7 @@ export function ExportShare({
       if (includeAnnotations && annotations.length > 0) {
         output += '\n\n--- Annotations ---\n';
         annotations.forEach((a) => {
-          output += `• "${a.text}" — ${a.note}\n`;
+          output += `• "${a.highlightedText}" — ${a.note}\n`;
         });
       }
 
