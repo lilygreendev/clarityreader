@@ -4,7 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { BookOpen, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { chunkText } from '@/utils/textProcessor';
-import { ReadingDisplay } from '@/components/ReadingDisplay';
 import { cn } from '@/lib/utils';
 import type { ReadingSettings } from '@/types/reading';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -21,6 +20,11 @@ const DEFAULT_SETTINGS: ReadingSettings = {
   theme: 'light',
   columnWidth: 70,
   lastTranslateLang: 'es',
+  isSimplified: false,
+  highlightKeywords: false,
+  voiceId: '',
+  highlightColor: '#FFD700',
+  showComplexIndicators: false,
 };
 
 export default function SharedReading() {
@@ -83,6 +87,14 @@ export default function SharedReading() {
     );
   }
 
+  const fontStyle = {
+    fontSize: `${settings.fontSize}px`,
+    lineHeight: settings.lineHeight,
+    letterSpacing: `${settings.letterSpacing}px`,
+    wordSpacing: `${settings.wordSpacing}px`,
+    fontFamily: settings.fontFamily === 'OpenDyslexic' ? 'OpenDyslexic, sans-serif' : `${settings.fontFamily}, sans-serif`,
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -107,24 +119,18 @@ export default function SharedReading() {
       <main className="flex-1 overflow-y-auto">
         <div
           className={cn("mx-auto", isMobile ? "px-4 py-6" : "px-8 py-10")}
-          style={{ maxWidth: `${settings.columnWidth}%`, minWidth: '320px' }}
+          style={{ maxWidth: `${Math.min(settings.columnWidth, 80)}%`, minWidth: '320px' }}
         >
           {title && (
             <h1 className="text-2xl font-bold mb-6 text-foreground">{title}</h1>
           )}
-          <ReadingDisplay
-            chunks={chunks}
-            settings={settings}
-            annotations={[]}
-            savedWords={[]}
-            highlightTexts={[]}
-            onAddAnnotation={() => {}}
-            onRemoveAnnotation={() => {}}
-            onAddWord={() => {}}
-            onToggleHighlight={() => {}}
-            isHighlighted={() => false}
-            translateLang={settings.lastTranslateLang}
-          />
+          <div style={fontStyle} className="text-foreground whitespace-pre-wrap">
+            {chunks.map((chunk) => (
+              <p key={chunk.id} className="mb-4">
+                {chunk.content}
+              </p>
+            ))}
+          </div>
         </div>
       </main>
 
