@@ -232,6 +232,83 @@ export function ExportShare({
               </label>
             </div>
 
+            {/* Preview panel */}
+            <div className="border rounded-lg bg-muted/20 overflow-hidden">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted/40 border-b">
+                <Eye className="w-3 h-3 text-muted-foreground" />
+                <span className="text-[11px] font-medium text-muted-foreground">Link preview</span>
+              </div>
+              <div className="px-3 py-2 space-y-1.5 max-h-[140px] overflow-y-auto">
+                {/* Text preview */}
+                <div className="flex items-start gap-2">
+                  <FileText className="w-3 h-3 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium truncate">
+                      {currentText.substring(0, 60).split('\n')[0] || 'Untitled'}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {currentText.split(/\s+/).length.toLocaleString()} words
+                    </p>
+                  </div>
+                </div>
+
+                {/* Settings preview */}
+                {includeSettings && (
+                  <div className="flex items-center gap-2">
+                    <Palette className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                    <p className="text-[10px] text-muted-foreground">
+                      {settings.fontFamily} · {settings.fontSize}px · {settings.theme} theme · {settings.lineHeight} line height
+                    </p>
+                  </div>
+                )}
+
+                {/* Highlights preview */}
+                {includeHighlights && highlights.length > 0 && (
+                  <div className="flex items-start gap-2">
+                    <Highlighter className="w-3 h-3 text-amber-500 mt-0.5 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] text-muted-foreground">
+                        {highlights.length} highlight{highlights.length !== 1 ? 's' : ''}
+                      </p>
+                      {highlights.slice(0, 2).map((h, i) => (
+                        <p key={i} className="text-[10px] text-muted-foreground/70 truncate italic">
+                          "{h.text.substring(0, 40)}{h.text.length > 40 ? '…' : ''}"
+                        </p>
+                      ))}
+                      {highlights.length > 2 && (
+                        <p className="text-[10px] text-muted-foreground/50">+{highlights.length - 2} more</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Annotations preview */}
+                {includeAnnotations && annotations.length > 0 && (
+                  <div className="flex items-start gap-2">
+                    <MessageSquare className="w-3 h-3 text-blue-500 mt-0.5 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] text-muted-foreground">
+                        {annotations.length} annotation{annotations.length !== 1 ? 's' : ''}
+                      </p>
+                      {annotations.slice(0, 2).map((a, i) => (
+                        <p key={i} className="text-[10px] text-muted-foreground/70 truncate italic">
+                          "{a.highlightedText?.substring(0, 30)}{(a.highlightedText?.length ?? 0) > 30 ? '…' : ''}"
+                        </p>
+                      ))}
+                      {annotations.length > 2 && (
+                        <p className="text-[10px] text-muted-foreground/50">+{annotations.length - 2} more</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Nothing selected warning */}
+                {!includeSettings && (!includeHighlights || highlights.length === 0) && (!includeAnnotations || annotations.length === 0) && (
+                  <p className="text-[10px] text-muted-foreground italic">Only the reading text will be shared.</p>
+                )}
+              </div>
+            </div>
+
             {shareUrl ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 p-2 bg-muted rounded-lg">
