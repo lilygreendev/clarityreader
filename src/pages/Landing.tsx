@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen, Sparkles, Eye, Ear, Brain, Accessibility, FileText, Languages,
   ArrowRight, Star, ChevronDown, Keyboard, ScanText, HelpCircle, Play,
-  MousePointerClick,
+  MousePointerClick, Download, Bookmark, Smartphone, Chrome,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
