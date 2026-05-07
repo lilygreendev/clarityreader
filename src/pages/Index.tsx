@@ -93,21 +93,6 @@ const Index = () => {
     }
   }, []);
 
-  // Handle URL params from extension/bookmarklet (?url= or ?text=)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlParam = params.get("url");
-    const textParam = params.get("text");
-
-    if (textParam) {
-      handleTextSubmit(textParam);
-      window.history.replaceState({}, "", window.location.pathname);
-    } else if (urlParam) {
-      const event = new CustomEvent("clarity-extract-url", { detail: urlParam });
-      window.dispatchEvent(event);
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-  }, [handleTextSubmit]);
 
 
   // Track reading session
