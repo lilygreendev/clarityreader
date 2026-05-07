@@ -148,9 +148,11 @@ const Index = () => {
     const textParam = params.get("text");
 
     if (textParam) {
+      trackEvent("extension_read_selection", { source: "url_param" });
       handleTextSubmit(textParam);
       window.history.replaceState({}, "", window.location.pathname);
     } else if (urlParam) {
+      trackEvent("extension_read_page", { source: "url_param" });
       const event = new CustomEvent("clarity-extract-url", { detail: urlParam });
       window.dispatchEvent(event);
       window.history.replaceState({}, "", window.location.pathname);
