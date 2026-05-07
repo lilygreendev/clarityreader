@@ -110,7 +110,7 @@ export type Database = {
       shared_readings: {
         Row: {
           created_at: string
-          created_by: string | null
+          created_by: string
           id: string
           settings: Json
           text: string
@@ -118,7 +118,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          created_by?: string | null
+          created_by?: string
           id?: string
           settings?: Json
           text: string
@@ -126,7 +126,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          created_by?: string | null
+          created_by?: string
           id?: string
           settings?: Json
           text?: string
