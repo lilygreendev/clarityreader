@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 let sessionId: string | null = null;
 
@@ -16,7 +17,7 @@ export function trackEvent(eventName: string, properties: Record<string, unknown
       .from("analytics_events")
       .insert([{
         event_name: eventName,
-        properties: properties as Record<string, unknown>,
+        properties: properties as unknown as Json,
         session_id: getSessionId(),
         user_agent: navigator.userAgent,
       }])
