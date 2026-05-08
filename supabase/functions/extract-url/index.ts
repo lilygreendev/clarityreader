@@ -232,7 +232,21 @@ serve(async (req) => {
     for (const headers of fetchStrategies) {
       try {
         response = await fetch(url, { headers, redirect: 'follow' });
-        if (response.ok) break;
+        if (response.ok) {
+          // Post-fetch SSRF check: validate the final resolved URL after redirects
+          const finalUrl = response.url || url;
+          try {
+            const finalUrlObj = new URL(finalUrl);
+            if (isBlockedHost(finalUrlObj.hostname)) {
+              console.error(`[SSRF] Redirect to blocked host: ${finalUrlObj.hostname}`);
+              return new Response(
+                JSON.stringify({ error: 'Access to internal/private networks is not allowed' }),
+                { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            }
+          } catch { /* keep going if URL parse fails */ }
+          break;
+        }
         lastError = `Status ${response.status}`;
       } catch (e) {
         lastError = e instanceof Error ? e.message : 'Fetch failed';
@@ -241,9 +255,16 @@ serve(async (req) => {
 
     if (!response || !response.ok) {
       if (response?.status === 403) {
-        throw new Error(`This website (${urlObj.hostname}) blocks automated access. Try copying and pasting the text directly.`);
+        return new Response(
+          JSON.stringify({ error: `This website (${urlObj.hostname}) blocks automated access. Try copying and pasting the text directly.` }),
+          { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
-      throw new Error(`Failed to fetch URL: ${lastError}`);
+      console.error(`Failed to fetch URL: ${lastError}`);
+      return new Response(
+        JSON.stringify({ error: 'Failed to extract content from the provided URL.' }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const html = await response.text();
@@ -395,9 +416,8 @@ serve(async (req) => {
   } catch (error) {
     console.error('URL extraction error:', error);
     logRequest(clientIP, 500, userAgent, 'error', Date.now() - startTime);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to extract content';
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: 'Failed to extract content. Please try again.' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
