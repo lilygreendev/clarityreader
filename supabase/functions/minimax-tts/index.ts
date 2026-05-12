@@ -18,10 +18,26 @@ const abuseTracker = new Map<string, { timestamps: number[]; flagged: boolean }>
 const ABUSE_WINDOW_MS = 10 * 1000;
 const ABUSE_THRESHOLD = 8;
 
+const PRIVATE_IP_PATTERNS = [
+  /^127\./, /^10\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[0-1])\./,
+  /^169\.254\./, /^0\./, /^::1$/, /^fc/i, /^fd/i, /^fe80:/i, /^unknown$/i, /^$/,
+];
+function isPrivateIP(ip: string): boolean {
+  return PRIVATE_IP_PATTERNS.some((p) => p.test(ip));
+}
 function getClientIP(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-         req.headers.get('x-real-ip') ||
-         'unknown';
+  const cf = req.headers.get('cf-connecting-ip')?.trim();
+  if (cf && !isPrivateIP(cf)) return cf;
+  const real = req.headers.get('x-real-ip')?.trim();
+  if (real && !isPrivateIP(real)) return real;
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) {
+    const parts = xff.split(',').map((p) => p.trim()).filter(Boolean);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      if (!isPrivateIP(parts[i])) return parts[i];
+    }
+  }
+  return 'unknown';
 }
 
 function checkRateLimit(ip: string): { allowed: boolean; remaining: number } {
