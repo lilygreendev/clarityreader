@@ -560,7 +560,7 @@ export default function Landing() {
               Get Clarity Everywhere
             </h2>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              Read any page in Clarity with one click — install the browser extension, drag the bookmarklet, or add to your home screen.
+              Read any page in Clarity with one click. You can install the browser extension, drag the bookmarklet, or add to your home screen.
             </p>
           </AnimatedSection>
           <div className="grid sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
@@ -644,7 +644,7 @@ export default function Landing() {
               Frequently Asked Questions
             </h2>
             <p className="text-muted-foreground text-lg">
-              Everything you need to know about Clarity Reader.
+              ​Contact us if you have any more questions.
             </p>
           </AnimatedSection>
           <div className="space-y-3">
@@ -662,7 +662,7 @@ export default function Landing() {
             Ready to read without barriers?
           </h2>
           <p className="text-muted-foreground text-lg mb-8">
-            No account required. Just paste, upload, or type — and start reading.
+            No account required. Just paste, upload, or type and start your reading.
           </p>
           <Button size="lg" onClick={() => navigate("/app")} className="text-base px-10 h-12 gap-2 shadow-lg shadow-primary/20">
             Open Clarity Reader <ArrowRight className="w-5 h-5" />
@@ -678,7 +678,7 @@ export default function Landing() {
             <span className="text-sm font-medium">Clarity Reader</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Free, open accessibility tool. Built for everyone who reads differently.
+            Free, open accessibility tool.
           </p>
         </div>
       </footer>
