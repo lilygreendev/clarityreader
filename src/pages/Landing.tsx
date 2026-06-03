@@ -204,12 +204,29 @@ export default function Landing() {
   const navigate = useNavigate();
   const [showEmbed, setShowEmbed] = useState(false);
   const [activeFeature, setActiveFeature] = useState(0);
+  const [isDark, setIsDark] = useState(false);
 
   // Rotate features every 4s
   useEffect(() => {
     const id = setInterval(() => setActiveFeature(i => (i + 1) % FEATURES.length), 4000);
     return () => clearInterval(id);
   }, []);
+
+  // Dark mode init + toggle
+  useEffect(() => {
+    const stored = localStorage.getItem("landing-theme");
+    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    const dark = stored ? stored === "dark" : prefersDark;
+    setIsDark(dark);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove("theme-dark");
+    if (isDark) root.classList.add("theme-dark");
+    return () => { root.classList.remove("theme-dark"); };
+  }, [isDark]);
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
