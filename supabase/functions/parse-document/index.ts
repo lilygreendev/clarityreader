@@ -627,6 +627,14 @@ serve(async (req) => {
       });
     }
 
+    if (fileData.length > MAX_FILE_DATA_BYTES) {
+      logRequest(clientIP, fileName, fileData.length, Date.now() - startTime, false);
+      return new Response(JSON.stringify({ error: 'File too large' }), {
+        status: 413,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     console.log(`Processing: ${fileName}, data length: ${fileData.length}`);
     const bytes = base64ToUint8Array(fileData);
     let text = '';
