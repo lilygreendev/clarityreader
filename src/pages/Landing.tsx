@@ -597,8 +597,8 @@ export default function Landing() {
             {/* Extension */}
             <AnimatedSection delay={0}>
               <div className="bg-card border border-border rounded-xl p-6 text-center h-full flex flex-col">
-                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <Chrome className="w-6 h-6 text-primary" />
+                <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Chrome className="w-12 h-12 text-primary" />
                 </div>
                 <h3 className="font-semibold text-lg mb-2">Browser Extension</h3>
                 <p className="text-sm text-muted-foreground mb-4 flex-1">
