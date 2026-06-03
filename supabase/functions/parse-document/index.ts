@@ -569,10 +569,34 @@ serve(async (req) => {
       });
     }
 
+    // Enforce a server-side payload size limit before reading body into memory.
+    // 15 MB accounts for base64 overhead on a ~10 MB raw file.
+    const MAX_BODY_BYTES = 15 * 1024 * 1024;
+    const MAX_FILE_DATA_BYTES = 14 * 1024 * 1024; // base64 of ~10 MB raw
+    const contentLengthHeader = req.headers.get('content-length');
+    if (contentLengthHeader) {
+      const declared = parseInt(contentLengthHeader, 10);
+      if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+        logRequest(clientIP, fileName, declared, Date.now() - startTime, false);
+        return new Response(JSON.stringify({ error: 'File too large' }), {
+          status: 413,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
     // Try to parse request body
     const bodyText = await req.text();
     fileSize = bodyText.length;
-    
+
+    if (bodyText.length > MAX_BODY_BYTES) {
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
+      return new Response(JSON.stringify({ error: 'File too large' }), {
+        status: 413,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (!bodyText || bodyText.length === 0) {
       logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
       return new Response(JSON.stringify({ error: 'Empty request body' }), {
@@ -599,6 +623,14 @@ serve(async (req) => {
       logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
       return new Response(JSON.stringify({ error: 'No file provided' }), {
         status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (fileData.length > MAX_FILE_DATA_BYTES) {
+      logRequest(clientIP, fileName, fileData.length, Date.now() - startTime, false);
+      return new Response(JSON.stringify({ error: 'File too large' }), {
+        status: 413,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
