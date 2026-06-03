@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   BookOpen, Sparkles, Eye, Ear, Brain, Accessibility, FileText, Languages,
   ArrowRight, Star, ChevronDown, Keyboard, ScanText, HelpCircle, Play,
-  MousePointerClick, Download, Bookmark, Smartphone, Chrome,
+  MousePointerClick, Download, Bookmark, Smartphone, Chrome, Moon, Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
