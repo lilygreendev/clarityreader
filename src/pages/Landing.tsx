@@ -246,6 +246,18 @@ export default function Landing() {
             <Button variant="ghost" size="sm" onClick={() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" })} className="hidden sm:inline-flex">
               FAQ
             </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              onClick={() => {
+                const next = !isDark;
+                setIsDark(next);
+                localStorage.setItem("landing-theme", next ? "dark" : "light");
+              }}
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => navigate("/app")}>
               Sign In
             </Button>
@@ -253,6 +265,7 @@ export default function Landing() {
               Open App <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
+
         </nav>
       </header>
 
