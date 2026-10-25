@@ -1,4 +1,4 @@
-import { TextChunk } from '@/types/reading';
+import { Annotation, TextChunk } from '@/types/reading';
 import DOMPurify from 'dompurify';
 
 // Sanitize HTML content to prevent XSS attacks
@@ -121,7 +121,26 @@ export function chunkText(text: string): TextChunk[] {
     }
   }
   
-  return chunks;
+  // Comments refer to chunk IDs, so the same document must recreate the same IDs.
+  return chunks.map((chunk, index) => {
+    let hash = 2166136261;
+    for (let i = 0; i < chunk.content.length; i++) {
+      hash = Math.imul(hash ^ chunk.content.charCodeAt(i), 16777619);
+    }
+    return { ...chunk, id: `chunk-${index}-${(hash >>> 0).toString(36)}` };
+  });
+}
+
+// Older sessions used random chunk IDs. Recover those comments from their saved excerpt.
+export function restoreSessionAnnotations(annotations: Annotation[], chunks: TextChunk[]): Annotation[] {
+  const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
+  return annotations.map(annotation => {
+    if (chunks.some(chunk => chunk.id === annotation.chunkId)) return annotation;
+    const excerpt = normalize(annotation.highlightedText);
+    if (!excerpt) return annotation;
+    const chunk = chunks.find(candidate => normalize(candidate.content).includes(excerpt));
+    return chunk ? { ...annotation, chunkId: chunk.id } : annotation;
+  });
 }
 
 export function simplifyText(text: string): string {
