@@ -183,23 +183,41 @@ serve(async (req) => {
     // Use Google Translate API (free tier via unofficial endpoint)
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
     
-    const response = await fetch(url);
-    
-    if (!response.ok) {
-      console.error('Translation API error:', response.status);
-      throw new Error('Translation service unavailable');
-    }
-
-    const data = await response.json();
-    
-    // Extract translated text from Google's response format
     let translatedText = '';
-    if (data && data[0]) {
-      for (const segment of data[0]) {
-        if (segment[0]) {
-          translatedText += segment[0];
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Google translate status ${response.status}`);
+      const data = await response.json();
+      if (data && data[0]) {
+        for (const segment of data[0]) {
+          if (segment[0]) translatedText += segment[0];
         }
       }
+    } catch (e) {
+      console.warn('Primary translation failed, using AI fallback:', e);
+    }
+
+    // Fallback: AI translation when the free endpoint is rate-limited or down
+    if (!translatedText) {
+      const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+      if (!LOVABLE_API_KEY) throw new Error('Translation service unavailable');
+      const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            { role: 'system', content: `Translate the user's text from language code "${sourceLang}" to language code "${targetLang}". Return ONLY the translation, preserving line breaks. No notes.` },
+            { role: 'user', content: text },
+          ],
+        }),
+      });
+      if (!aiRes.ok) {
+        console.error('AI translation error:', aiRes.status, await aiRes.text());
+        throw new Error('Translation service unavailable');
+      }
+      const aiData = await aiRes.json();
+      translatedText = (aiData.choices?.[0]?.message?.content || '').trim();
     }
 
     if (!translatedText) {
