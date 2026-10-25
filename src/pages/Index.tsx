@@ -31,7 +31,7 @@ import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useReadingStats } from "@/hooks/useReadingStats";
 import { useHighlights } from "@/hooks/useHighlights";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { chunkText } from "@/utils/textProcessor";
+import { chunkText, restoreSessionAnnotations } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
@@ -183,9 +183,10 @@ const Index = () => {
       const session = loadSession(id);
       if (session) {
         setCurrentText(session.text);
-        setChunks(chunkText(session.text));
+        const restoredChunks = chunkText(session.text);
+        setChunks(restoredChunks);
         // Restore annotations and highlights from session
-        setAnnotationsFromSession(session.annotations || []);
+        setAnnotationsFromSession(restoreSessionAnnotations(session.annotations || [], restoredChunks));
         setHighlightsFromSession(session.highlights || []);
       }
     },
