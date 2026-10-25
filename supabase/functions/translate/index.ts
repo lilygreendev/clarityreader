@@ -1,3 +1,4 @@
+import { generateResponse } from "npm:@lovable.dev/ai-gateway";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -183,23 +184,33 @@ serve(async (req) => {
     // Use Google Translate API (free tier via unofficial endpoint)
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
     
-    const response = await fetch(url);
-    
-    if (!response.ok) {
-      console.error('Translation API error:', response.status);
-      throw new Error('Translation service unavailable');
-    }
-
-    const data = await response.json();
-    
-    // Extract translated text from Google's response format
     let translatedText = '';
-    if (data && data[0]) {
-      for (const segment of data[0]) {
-        if (segment[0]) {
-          translatedText += segment[0];
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Google translate status ${response.status}`);
+      const data = await response.json();
+      if (data && data[0]) {
+        for (const segment of data[0]) {
+          if (segment[0]) translatedText += segment[0];
         }
       }
+    } catch (e) {
+      console.warn('Primary translation failed, using AI fallback:', e);
+    }
+
+    // Fallback: AI translation when the free endpoint is rate-limited or down
+    if (!translatedText) {
+      const res = await generateResponse({
+        model: 'openai/gpt-6-astra',
+        instructions: `Translate the user's text from language code "${sourceLang}" to language code "${targetLang}". Return ONLY the translation, preserving line breaks. No notes.`,
+        input: text,
+      });
+      translatedText = ((res as any).output || [])
+        .flatMap((o: any) => o.content || [])
+        .filter((c: any) => c.type === 'output_text')
+        .map((c: any) => c.text)
+        .join('')
+        .trim();
     }
 
     if (!translatedText) {
@@ -212,7 +223,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
-    console.error('Error in translate function:', error);
+    console.error('Error in translate function:', error, (error as any)?.code, (error as any)?.httpStatus);
     logRequest(clientIP, 500, userAgent, 0, 'error', Date.now() - startTime);
     return new Response(JSON.stringify({ error: 'Translation failed. Please try again.' }), {
       status: 500,
