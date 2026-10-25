@@ -139,7 +139,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_shared_reading: {
+        Args: { _id: string }
+        Returns: {
+          created_at: string
+          id: string
+          settings: Json
+          text: string
+          title: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

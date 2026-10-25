@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { getAuthedUserId } from "../_shared/auth.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -116,6 +117,14 @@ serve(async (req) => {
   if (!clientKey || clientKey !== expectedKey) {
     logRequest(clientIP, 'unknown', 401, userAgent, 0, Date.now() - startTime);
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  // Require a signed-in user for paid AI calls
+  if (!(await getAuthedUserId(req))) {
+    return new Response(JSON.stringify({ error: 'Please sign in to use AI features.' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

@@ -41,11 +41,9 @@ export default function SharedReading() {
     if (!id) return;
 
     (async () => {
-      const { data, error: fetchError } = await supabase
-        .from('shared_readings')
-        .select('*')
-        .eq('id', id)
-        .single();
+      const { data: rows, error: fetchError } = await supabase
+        .rpc('get_shared_reading', { _id: id });
+      const data = Array.isArray(rows) ? rows[0] : null;
 
       if (fetchError || !data) {
         setError('This shared reading was not found or has been removed.');

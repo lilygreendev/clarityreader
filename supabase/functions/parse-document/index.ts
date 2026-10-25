@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { getAuthedUserId } from "../_shared/auth.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -651,9 +652,12 @@ serve(async (req) => {
       
       if (needsOcr) {
         console.log(`PDF extraction quality poor (${text.length} chars, ${letterCount} letters), attempting OCR via AI...`);
-        const ocrText = await attemptOcr(fileData);
+        const userId = await getAuthedUserId(req);
+        const ocrText = userId ? await attemptOcr(fileData) : null;
         if (ocrText) {
           text = ocrText;
+        } else if (!userId && text.length < 50) {
+          text = "This looks like a scanned PDF. Please sign in to use AI text recognition, or copy the text manually.";
         } else if (text.length < 50) {
           text = "Could not extract text from this PDF. It may be image-based or use custom encoding. Please copy the text manually or try a different format.";
         }
