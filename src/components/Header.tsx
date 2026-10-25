@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Languages, HelpCircle, User, LogOut, Shield, Trash2, FileText } from "lucide-react";
+import { BookOpen, Languages, HelpCircle, User, LogOut, Shield, Trash2, FileText, Settings } from "lucide-react";
 import { SecuritySettings } from "@/components/SecuritySettings";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 import {
@@ -108,6 +108,9 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
                 <DropdownMenuContent align="end" className="w-48">
                   <div className="px-2 py-1.5 text-sm font-medium truncate">{displayName}</div>
                   <div className="px-2 pb-1.5 text-xs text-muted-foreground truncate">{user.email}</div>
+                  <DropdownMenuItem asChild className="gap-2">
+                    <Link to="/settings"><Settings className="w-4 h-4" />Account settings</Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSecurityOpen(true)} className="gap-2">
                     <Shield className="w-4 h-4" />
                     Security
