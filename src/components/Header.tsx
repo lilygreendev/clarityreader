@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Languages, HelpCircle, User, LogOut } from "lucide-react";
+import { BookOpen, Languages, HelpCircle, User, LogOut, Shield } from "lucide-react";
+import { SecuritySettings } from "@/components/SecuritySettings";
 import {
   Select,
   SelectContent,
@@ -45,6 +47,7 @@ interface HeaderProps {
   onSignOut?: () => void;
 }
 export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
+  const [securityOpen, setSecurityOpen] = useState(false);
   const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
   const avatarUrl = profile?.avatar_url || undefined;
   const initials = displayName.substring(0, 2).toUpperCase();
@@ -102,6 +105,10 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
                 <DropdownMenuContent align="end" className="w-48">
                   <div className="px-2 py-1.5 text-sm font-medium truncate">{displayName}</div>
                   <div className="px-2 pb-1.5 text-xs text-muted-foreground truncate">{user.email}</div>
+                  <DropdownMenuItem onClick={() => setSecurityOpen(true)} className="gap-2">
+                    <Shield className="w-4 h-4" />
+                    Security
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={onSignOut} className="gap-2 text-destructive focus:text-destructive">
                     <LogOut className="w-4 h-4" />
                     Sign out
@@ -117,6 +124,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
           </div>
         </div>
       </div>
+      <SecuritySettings isOpen={securityOpen} onClose={() => setSecurityOpen(false)} />
     </header>
   );
 }

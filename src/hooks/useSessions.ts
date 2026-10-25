@@ -194,7 +194,7 @@ export function useSessions() {
       if (updates.progress !== undefined) dbUpdates.progress = updates.progress;
 
       if (Object.keys(dbUpdates).length > 0) {
-        supabase.from('reading_sessions').update(dbUpdates).eq('id', id).then(({ error }) => {
+        supabase.from('reading_sessions').update(dbUpdates as never).eq('id', id).then(({ error }) => {
           if (error) console.warn('Failed to sync session update:', error);
         });
       }
