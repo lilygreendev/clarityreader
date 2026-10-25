@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { TTSEngine } from "@/hooks/useSpeech";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/Header";
@@ -232,6 +234,10 @@ const Index = () => {
       />
 
       <main className="flex-1 flex overflow-hidden relative">
+        <Helmet>
+          <link rel="canonical" href={`https://clarityreader.app${useLocationCanonical()}`} />
+        </Helmet>
+        <h1 className="sr-only">Clarity Reader — accessible reading tool for dyslexia, ADHD, low vision, and ESL readers</h1>
         {/* Mobile overlay backdrop */}
         {isMobile && showSidebar && (
           <div 
