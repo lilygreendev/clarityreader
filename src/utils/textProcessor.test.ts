@@ -1,3 +1,4 @@
+/// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
 import { chunkText, restoreSessionAnnotations } from './textProcessor';
 import type { Annotation } from '../types/reading';
