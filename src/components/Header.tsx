@@ -50,6 +50,7 @@ interface HeaderProps {
 }
 export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
   const avatarUrl = profile?.avatar_url || undefined;
   const initials = displayName.substring(0, 2).toUpperCase();
@@ -111,9 +112,19 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
                     <Shield className="w-4 h-4" />
                     Security
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={onSignOut} className="gap-2 text-destructive focus:text-destructive">
+                  <DropdownMenuItem asChild className="gap-2">
+                    <Link to="/privacy">
+                      <FileText className="w-4 h-4" />
+                      Privacy
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onSignOut} className="gap-2">
                     <LogOut className="w-4 h-4" />
                     Sign out
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="gap-2 text-destructive focus:text-destructive">
+                    <Trash2 className="w-4 h-4" />
+                    Delete account &amp; data
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -127,6 +138,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
         </div>
       </div>
       <SecuritySettings isOpen={securityOpen} onClose={() => setSecurityOpen(false)} />
+      <DeleteAccountDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </header>
   );
 }
