@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
+import { extractMath, restoreMath } from '@/utils/math';
 import { SelectionPopup } from './SelectionPopup';
 import { AlertTriangle, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff } from 'lucide-react';
 import { Button } from './ui/button';
@@ -127,8 +128,13 @@ const ChunkItem = memo(function ChunkItem({
       toast.success('Note saved');
     }
   };
+  const mathParts = useMemo(
+    () => extractMath(translatedContent || simplifiedContent || chunk.content),
+    [chunk.content, simplifiedContent, translatedContent]
+  );
+
   const displayContent = useMemo(() => {
-    let content = translatedContent || simplifiedContent || chunk.content;
+    let content = mathParts.text;
     
     // Apply user highlights
     if (userHighlights && userHighlights.length > 0) {
@@ -178,7 +184,7 @@ const ChunkItem = memo(function ChunkItem({
         </div>
       )}
       <div className="flex gap-2">
-        <p className="flex-1 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayContent) }} />
+        <p className="flex-1 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: restoreMath(sanitizeHtml(displayContent), mathParts.math) }} />
         <div className="flex flex-col gap-1 shrink-0">
           <button
             onClick={onSimplify}
