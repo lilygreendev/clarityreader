@@ -15,6 +15,13 @@
       "when": 1792954354446,
       "tag": "0001_enable_pg_cron",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792972514991,
+      "tag": "0002_secure_backup_schedule_settings",
+      "breakpoints": true
     }
   ]
 }
