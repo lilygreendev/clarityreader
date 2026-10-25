@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: "Clarity Reader - Accessible Reading Tool",
         short_name: "Clarity Reader",
-        description: "Make any text easier to read with dyslexia-friendly fonts, adjustable spacing, and simplification tools.",
+        description: "Clarity Reader makes text easier to read: dyslexia-friendly fonts, adjustable spacing, AI simplification, translation, and text-to-speech. Free, no account.",
         theme_color: "#F59E0B",
         background_color: "#FAF7F2",
         display: "standalone",
