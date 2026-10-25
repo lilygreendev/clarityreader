@@ -1,4 +1,5 @@
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
+import { translateText } from '@/lib/freeLookup';
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
@@ -612,11 +613,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
     setTranslatingChunk(chunk.id);
     try {
-      const { data, error } = await supabase.functions.invoke('translate', {
-        body: { text: chunk.content, targetLang: settings.lastTranslateLang }
-      });
-
-      if (error) throw error;
+      const data = { result: await translateText(chunk.content, settings.lastTranslateLang) };
       
       setTranslatedChunks(prev => ({
         ...prev,

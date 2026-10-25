@@ -1,4 +1,5 @@
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
+import { translateText, lookupDefinition } from '@/lib/freeLookup';
 import { useState } from 'react';
 import { sanitizeHtml } from '@/utils/textProcessor';
 import { Button } from '@/components/ui/button';
@@ -89,12 +90,7 @@ export function SelectionPopup({
     setIsLoading(true);
     setActiveAction('translate');
     try {
-      const { data: responseData, error } = await supabase.functions.invoke('translate', {
-        body: { text: data.text, targetLang: lastTranslateLang }
-      });
-      
-      if (error) throw error;
-      setResult(responseData.result);
+      setResult(await translateText(data.text, lastTranslateLang));
     } catch (error: any) {
       console.error('Translation error:', error);
       toast.error('Translation failed. Please try again.');
@@ -103,12 +99,23 @@ export function SelectionPopup({
     }
   };
 
+  // Free dictionary first; AI only for phrases/unknown words when signed in.
+  const getDefinition = async (feature: string): Promise<string | null> => {
+    const free = await lookupDefinition(data.text).catch(() => null);
+    if (free) return free;
+    const { data: s } = await supabase.auth.getSession();
+    if (!s.session) {
+      toast.error('No dictionary entry found. Sign in to use AI for phrases.');
+      return null;
+    }
+    return invokeAiText(data.text, 'define', feature);
+  };
+
   const handleDefine = async () => {
-    if (!(await requireAuth('AI definitions'))) return;
     setIsLoading(true);
     setActiveAction('define');
     try {
-      const r = await invokeAiText(data.text, 'define', 'AI definitions');
+      const r = await getDefinition('AI definitions');
       if (r !== null) setResult(r);
     } catch (error: any) {
       console.error('Definition error:', error);
@@ -152,12 +159,10 @@ export function SelectionPopup({
       return;
     }
     
-    // Otherwise, look up the word first
-    if (!(await requireAuth('AI dictionary lookup'))) return;
     setIsLoading(true);
     setActiveAction('dictionary');
     try {
-      const r = await invokeAiText(data.text, 'define', 'AI dictionary lookup');
+      const r = await getDefinition('AI dictionary lookup');
       if (r === null) return;
       const wordMatch = r.match(/\*\*Word\*\*:\s*(.+?)(?:\n|$)/);
       const correctWord = wordMatch ? wordMatch[1].trim() : data.text.trim();

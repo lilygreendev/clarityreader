@@ -1,4 +1,5 @@
-import { requireAuth, invokeAiText } from '@/lib/requireAuth';
+import { invokeAiText } from '@/lib/requireAuth';
+import { lookupDefinition } from '@/lib/freeLookup';
 import { useState, memo } from 'react';
 import { SavedWord } from '@/types/reading';
 import { Button } from '@/components/ui/button';
@@ -88,10 +89,17 @@ export const DictionaryPanel = memo(function DictionaryPanel({
   const handleLookup = async () => {
     if (!newWord.trim()) return;
     
-    if (!(await requireAuth('AI dictionary lookup'))) return;
     setIsLookingUp(true);
     try {
-      const result = await invokeAiText(newWord.trim(), 'define', 'AI dictionary lookup');
+      let result = await lookupDefinition(newWord).catch(() => null);
+      if (!result) {
+        const { data: s } = await supabase.auth.getSession();
+        if (!s.session) {
+          toast.error('No dictionary entry found. Sign in to use AI for phrases.');
+          return;
+        }
+        result = await invokeAiText(newWord.trim(), 'define', 'AI dictionary lookup');
+      }
       if (result === null) return;
       const wordMatch = result.match(/\*\*Word(?:\/Phrase)?\*\*:\s*(.+?)(?:\n|$)/);
       const correctWord = wordMatch ? wordMatch[1].trim() : newWord.trim();
