@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/requireAuth';
 import { useState } from 'react';
 import { sanitizeHtml } from '@/utils/textProcessor';
 import { Button } from '@/components/ui/button';
@@ -103,6 +104,7 @@ export function SelectionPopup({
   };
 
   const handleDefine = async () => {
+    if (!(await requireAuth('AI definitions'))) return;
     setIsLoading(true);
     setActiveAction('define');
     try {
@@ -121,6 +123,7 @@ export function SelectionPopup({
   };
 
   const handleSimplify = async () => {
+    if (!(await requireAuth('AI simplification'))) return;
     setIsLoading(true);
     setActiveAction('simplify');
     try {
@@ -158,6 +161,7 @@ export function SelectionPopup({
     }
     
     // Otherwise, look up the word first
+    if (!(await requireAuth('AI dictionary lookup'))) return;
     setIsLoading(true);
     setActiveAction('dictionary');
     try {

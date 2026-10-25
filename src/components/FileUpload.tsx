@@ -1,3 +1,4 @@
+import { promptSignIn } from '@/lib/requireAuth';
 import { useState, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Upload, Loader2 } from 'lucide-react';
@@ -49,6 +50,12 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
       });
 
       if (error) throw error;
+
+      if (data?.requiresAuth) {
+        toast.info('Scanned PDFs need AI text recognition. Create a free account to use it.');
+        promptSignIn('AI text recognition for scanned PDFs');
+        return;
+      }
       
       if (data?.text) {
         onTextExtracted(data.text, data.fileName || file.name);

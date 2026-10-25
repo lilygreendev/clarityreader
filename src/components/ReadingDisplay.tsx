@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/requireAuth';
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
@@ -583,6 +584,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       return;
     }
 
+    if (!(await requireAuth('AI simplification'))) return;
     setSimplifyingChunk(chunk.id);
     try {
       const { data, error } = await supabase.functions.invoke('ai-text', {

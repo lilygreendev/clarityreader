@@ -657,7 +657,9 @@ serve(async (req) => {
         if (ocrText) {
           text = ocrText;
         } else if (!userId && text.length < 50) {
-          text = "This looks like a scanned PDF. Please sign in to use AI text recognition, or copy the text manually.";
+          return new Response(JSON.stringify({ requiresAuth: true, error: 'Sign in to use AI text recognition.' }), {
+            status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
         } else if (text.length < 50) {
           text = "Could not extract text from this PDF. It may be image-based or use custom encoding. Please copy the text manually or try a different format.";
         }
