@@ -205,7 +205,12 @@ serve(async (req) => {
         instructions: `Translate the user's text from language code "${sourceLang}" to language code "${targetLang}". Return ONLY the translation, preserving line breaks. No notes.`,
         input: text,
       });
-      translatedText = (res.output_text || '').trim();
+      translatedText = ((res as any).output || [])
+        .flatMap((o: any) => o.content || [])
+        .filter((c: any) => c.type === 'output_text')
+        .map((c: any) => c.text)
+        .join('')
+        .trim();
     }
 
     if (!translatedText) {
@@ -218,7 +223,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
-    console.error('Error in translate function:', error);
+    console.error('Error in translate function:', error, (error as any)?.code, (error as any)?.httpStatus);
     logRequest(clientIP, 500, userAgent, 0, 'error', Date.now() - startTime);
     return new Response(JSON.stringify({ error: 'Translation failed. Please try again.' }), {
       status: 500,
