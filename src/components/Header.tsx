@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Languages, HelpCircle, User, LogOut, Shield } from "lucide-react";
+import { BookOpen, Languages, HelpCircle, User, LogOut, Shield, Trash2, FileText } from "lucide-react";
 import { SecuritySettings } from "@/components/SecuritySettings";
+import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 import {
   Select,
   SelectContent,
