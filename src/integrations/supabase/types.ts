@@ -41,6 +41,36 @@ export type Database = {
         }
         Relationships: []
       }
+      analytics_events_backup: {
+        Row: {
+          backed_up_at: string
+          created_at: string
+          event_name: string
+          id: string
+          properties: Json | null
+          session_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          backed_up_at?: string
+          created_at: string
+          event_name: string
+          id: string
+          properties?: Json | null
+          session_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          backed_up_at?: string
+          created_at?: string
+          event_name?: string
+          id?: string
+          properties?: Json | null
+          session_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -95,6 +125,48 @@ export type Database = {
         }
         Update: {
           annotations?: Json
+          bookmarks?: Json
+          created_at?: string
+          highlights?: Json
+          id?: string
+          name?: string
+          progress?: number
+          text?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reading_sessions_backup: {
+        Row: {
+          annotations: Json
+          backed_up_at: string
+          bookmarks: Json
+          created_at: string
+          highlights: Json
+          id: string
+          name: string
+          progress: number
+          text: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          annotations?: Json
+          backed_up_at?: string
+          bookmarks?: Json
+          created_at: string
+          highlights?: Json
+          id: string
+          name: string
+          progress?: number
+          text: string
+          updated_at: string
+          user_id: string
+        }
+        Update: {
+          annotations?: Json
+          backed_up_at?: string
           bookmarks?: Json
           created_at?: string
           highlights?: Json
