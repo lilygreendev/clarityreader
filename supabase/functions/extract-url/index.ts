@@ -135,6 +135,58 @@ function isBlockedHost(hostname: string): boolean {
   return BLOCKED_HOSTS.some(pattern => pattern.test(hostname));
 }
 
+function isPrivateIp(ip: string): boolean {
+  const v = ip.toLowerCase().replace(/^\[|\]$/g, '');
+  if (v.includes(':')) {
+    if (v === '::' || v === '::1') return true;
+    const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateIp(mapped[1]);
+    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(v) || v.startsWith('64:ff9b:');
+  }
+  const p = v.split('.').map(Number);
+  if (p.length !== 4 || p.some(n => isNaN(n))) return true;
+  const [a, b] = p;
+  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) ||
+    a >= 224;
+}
+
+class BlockedDestinationError extends Error {}
+
+// Resolve hostname and ensure every address is public
+async function assertPublicHost(hostname: string): Promise<void> {
+  const h = hostname.replace(/^\[|\]$/g, '');
+  if (isBlockedHost(hostname)) throw new BlockedDestinationError('blocked');
+  if (/^[\d.]+$/.test(h) || h.includes(':')) {
+    if (isPrivateIp(h)) throw new BlockedDestinationError('blocked');
+    return;
+  }
+  const ips: string[] = [];
+  for (const type of ['A', 'AAAA'] as const) {
+    try { ips.push(...(await Deno.resolveDns(h, type))); } catch { /* ignore */ }
+  }
+  if (ips.length === 0 || ips.some(isPrivateIp)) throw new BlockedDestinationError('blocked');
+}
+
+// Fetch following redirects manually, validating every hop
+async function safeFetch(startUrl: string, headers: Record<string, string>): Promise<Response> {
+  let current = startUrl;
+  for (let hop = 0; hop < 5; hop++) {
+    const u = new URL(current);
+    if (!['http:', 'https:'].includes(u.protocol)) throw new BlockedDestinationError('scheme');
+    await assertPublicHost(u.hostname);
+    const res = await fetch(current, { headers, redirect: 'manual' });
+    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      current = new URL(res.headers.get('location')!, current).toString();
+      await res.body?.cancel();
+      continue;
+    }
+    return res;
+  }
+  throw new Error('Too many redirects');
+}
+
 serve(async (req) => {
   const startTime = Date.now();
   const clientIP = getClientIP(req);
@@ -250,24 +302,18 @@ serve(async (req) => {
 
     for (const headers of fetchStrategies) {
       try {
-        response = await fetch(url, { headers, redirect: 'follow' });
+        response = await safeFetch(url, headers);
         if (response.ok) {
-          // Post-fetch SSRF check: validate the final resolved URL after redirects
-          const finalUrl = response.url || url;
-          try {
-            const finalUrlObj = new URL(finalUrl);
-            if (isBlockedHost(finalUrlObj.hostname)) {
-              console.error(`[SSRF] Redirect to blocked host: ${finalUrlObj.hostname}`);
-              return new Response(
-                JSON.stringify({ error: 'Access to internal/private networks is not allowed' }),
-                { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              );
-            }
-          } catch { /* keep going if URL parse fails */ }
           break;
         }
         lastError = `Status ${response.status}`;
       } catch (e) {
+        if (e instanceof BlockedDestinationError) {
+          return new Response(
+            JSON.stringify({ error: 'Access to internal/private networks is not allowed' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
         lastError = e instanceof Error ? e.message : 'Fetch failed';
       }
     }
