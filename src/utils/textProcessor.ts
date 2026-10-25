@@ -95,7 +95,9 @@ export function chunkText(text: string): TextChunk[] {
     const isComplex = detectComplexity(trimmedParagraph);
     
     // Only split complex AND very long paragraphs
-    if (isComplex && trimmedParagraph.length > 400) {
+    // Never split paragraphs containing LaTeX — periods inside math would break it.
+    const containsMath = /\$|\\\(|\\\[/.test(trimmedParagraph);
+    if (isComplex && trimmedParagraph.length > 400 && !containsMath) {
       const sentences = trimmedParagraph.match(/[^.!?]+[.!?]+/g) || [trimmedParagraph];
       
       for (const sentence of sentences) {
