@@ -1,4 +1,4 @@
-import { requireAuth } from '@/lib/requireAuth';
+import { requireAuth, invokeAiText } from '@/lib/requireAuth';
 import { useState } from 'react';
 import { sanitizeHtml } from '@/utils/textProcessor';
 import { Button } from '@/components/ui/button';
@@ -108,12 +108,8 @@ export function SelectionPopup({
     setIsLoading(true);
     setActiveAction('define');
     try {
-      const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'define' }
-      });
-      
-      if (error) throw error;
-      setResult(responseData.result);
+      const r = await invokeAiText(data.text, 'define', 'AI definitions');
+      if (r !== null) setResult(r);
     } catch (error: any) {
       console.error('Definition error:', error);
       toast.error('Could not get definition. Please try again.');
@@ -127,12 +123,8 @@ export function SelectionPopup({
     setIsLoading(true);
     setActiveAction('simplify');
     try {
-      const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'simplify' }
-      });
-      
-      if (error) throw error;
-      setResult(responseData.result);
+      const r = await invokeAiText(data.text, 'simplify', 'AI simplification');
+      if (r !== null) setResult(r);
     } catch (error: any) {
       console.error('Simplify error:', error);
       toast.error('Could not simplify text. Please try again.');
@@ -165,15 +157,11 @@ export function SelectionPopup({
     setIsLoading(true);
     setActiveAction('dictionary');
     try {
-      const { data: responseData, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: data.text, action: 'define' }
-      });
-      
-      if (error) throw error;
-      
-      const wordMatch = responseData.result.match(/\*\*Word\*\*:\s*(.+?)(?:\n|$)/);
+      const r = await invokeAiText(data.text, 'define', 'AI dictionary lookup');
+      if (r === null) return;
+      const wordMatch = r.match(/\*\*Word\*\*:\s*(.+?)(?:\n|$)/);
       const correctWord = wordMatch ? wordMatch[1].trim() : data.text.trim();
-      onAddToDictionary(correctWord, responseData.result);
+      onAddToDictionary(correctWord, r);
       toast.success('Added to dictionary!');
     } catch (error: any) {
       console.error('Dictionary error:', error);

@@ -1,4 +1,4 @@
-import { requireAuth } from '@/lib/requireAuth';
+import { requireAuth, invokeAiText } from '@/lib/requireAuth';
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
@@ -587,15 +587,11 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     if (!(await requireAuth('AI simplification'))) return;
     setSimplifyingChunk(chunk.id);
     try {
-      const { data, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: chunk.content, action: 'simplify' }
-      });
-
-      if (error) throw error;
-      
+      const result = await invokeAiText(chunk.content, 'simplify', 'AI simplification');
+      if (result === null) return;
       setSimplifiedChunks(prev => ({
         ...prev,
-        [chunk.id]: data.result
+        [chunk.id]: result
       }));
     } catch (err) {
       toast.error('Failed to simplify text');
