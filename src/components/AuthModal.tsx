@@ -12,6 +12,7 @@ import {
 import { Mail, Loader2, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { lovable } from '@/integrations/lovable/index';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -24,12 +25,21 @@ export function AuthModal({ isOpen, onClose, onMagicLink, reason }: AuthModalPro
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
+  const [usePassword, setUsePassword] = useState(false);
+  const [password, setPassword] = useState('');
 
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
 
     setIsLoading(true);
+    if (usePassword) {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      setIsLoading(false);
+      if (error) toast.error('Could not sign in. Check your email and password.');
+      else { setPassword(''); onClose(); }
+      return;
+    }
     const { error } = await onMagicLink(email.trim());
     setIsLoading(false);
 
@@ -70,6 +80,8 @@ export function AuthModal({ isOpen, onClose, onMagicLink, reason }: AuthModalPro
   const handleClose = () => {
     setEmail('');
     setMagicLinkSent(false);
+    setPassword('');
+    setUsePassword(false);
     onClose();
   };
 
@@ -142,19 +154,21 @@ export function AuthModal({ isOpen, onClose, onMagicLink, reason }: AuthModalPro
                   className="h-10"
                 />
               </div>
+              {usePassword && <div className="space-y-1.5"><Label htmlFor="sign-in-password">Password</Label><Input id="sign-in-password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></div>}
               <Button type="submit" className="w-full h-10 gap-2" disabled={isLoading || !email.trim()}>
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Mail className="w-4 h-4" />
                 )}
-                Continue with email
+                {usePassword ? 'Sign in with password' : 'Continue with email'}
               </Button>
+              <Button type="button" variant="ghost" className="w-full" disabled={isLoading} onClick={() => { setUsePassword(previous => !previous); setPassword(''); }}>{usePassword ? 'Use an email sign-in link' : 'Use a password'}</Button>
             </form>
           )}
 
           <p className="text-xs text-center text-muted-foreground">
-            No password needed. New here? We'll create your account and email you a secure sign-in link.
+            {usePassword ? 'Use the password you set in account settings. You can also sign in with an email link.' : "No password needed. New here? We'll create your account and email you a secure sign-in link."}
           </p>
         </div>
       </DialogContent>
