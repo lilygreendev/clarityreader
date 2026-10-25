@@ -1,4 +1,4 @@
-import { requireAuth } from '@/lib/requireAuth';
+import { requireAuth, invokeAiText } from '@/lib/requireAuth';
 import { useState, memo } from 'react';
 import { SavedWord } from '@/types/reading';
 import { Button } from '@/components/ui/button';
@@ -91,18 +91,12 @@ export const DictionaryPanel = memo(function DictionaryPanel({
     if (!(await requireAuth('AI dictionary lookup'))) return;
     setIsLookingUp(true);
     try {
-      const { data, error } = await supabase.functions.invoke('ai-text', {
-        body: { text: newWord.trim(), action: 'define' }
-      });
-
-      if (error) throw error;
-      
-      // Extract the correctly spelled word from the AI response
-      // Format: **Word/Phrase**: [correctly spelled word]
-      const wordMatch = data.result.match(/\*\*Word\/Phrase\*\*:\s*(.+?)(?:\n|$)/);
+      const result = await invokeAiText(newWord.trim(), 'define', 'AI dictionary lookup');
+      if (result === null) return;
+      const wordMatch = result.match(/\*\*Word(?:\/Phrase)?\*\*:\s*(.+?)(?:\n|$)/);
       const correctWord = wordMatch ? wordMatch[1].trim() : newWord.trim();
       
-      onAddWord(correctWord, data.result);
+      onAddWord(correctWord, result);
       setNewWord('');
       toast.success('Word added to dictionary');
     } catch (err) {
