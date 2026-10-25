@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792954331777,
+      "tag": "0000_create_backup_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792954354446,
+      "tag": "0001_enable_pg_cron",
+      "breakpoints": true
+    }
+  ]
+}
