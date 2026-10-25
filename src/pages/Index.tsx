@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { TTSEngine } from "@/hooks/useSpeech";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/Header";
@@ -39,6 +41,8 @@ const ONBOARDING_KEY = "clearread-onboarding-shown";
 const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
 const Index = () => {
+  const location = useLocation();
+  const canonicalPath = location.pathname === "/app" ? "/app" : "/";
   const { user, profile, signInWithMagicLink, signOut, isAuthenticated } = useAuth();
   const isMobile = useIsMobile();
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -232,6 +236,10 @@ const Index = () => {
       />
 
       <main className="flex-1 flex overflow-hidden relative">
+        <Helmet>
+          <link rel="canonical" href={`https://clarityreader.app${canonicalPath}`} />
+        </Helmet>
+        <h1 className="sr-only">Clarity Reader — accessible reading tool for dyslexia, ADHD, low vision, and ESL readers</h1>
         {/* Mobile overlay backdrop */}
         {isMobile && showSidebar && (
           <div 

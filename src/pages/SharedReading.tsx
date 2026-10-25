@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { supabase } from '@/integrations/supabase/client';
 import { BookOpen, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -115,13 +116,14 @@ export default function SharedReading() {
 
       {/* Reading Content */}
       <main className="flex-1 overflow-y-auto">
+        <Helmet>
+          <link rel="canonical" href={`https://clarityreader.app/shared/${id}`} />
+        </Helmet>
         <div
           className={cn("mx-auto", isMobile ? "px-4 py-6" : "px-8 py-10")}
           style={{ maxWidth: `${Math.min(settings.columnWidth, 80)}%`, minWidth: '320px' }}
         >
-          {title && (
-            <h1 className="text-2xl font-bold mb-6 text-foreground">{title}</h1>
-          )}
+          <h1 className="text-2xl font-bold mb-6 text-foreground">{title || 'Shared reading'}</h1>
           <div style={fontStyle} className="text-foreground whitespace-pre-wrap">
             {chunks.map((chunk) => (
               <p key={chunk.id} className="mb-4">

@@ -59,7 +59,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
               <BookOpen className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-bold font-display leading-none">Clarity Reader </h1>
+              <p className="text-lg font-bold font-display leading-none">Clarity Reader </p>
               <p className="text-xs text-muted-foreground">Accessible Reading Tool</p>
             </div>
           </div>
@@ -85,14 +85,14 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
             </div>
 
             {/* Help / Tour Button */}
-            <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-9 w-9 p-0" title="Help & Tour">
+            <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-9 w-9 p-0" title="Help & Tour" aria-label="Help and tour">
               <HelpCircle className="w-4 h-4" />
             </Button>
             {/* Auth */}
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-full">
+                  <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-full" aria-label={`Account menu for ${displayName}`}>
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={avatarUrl} alt={displayName} />
                       <AvatarFallback className="text-xs bg-primary/10 text-primary">{initials}</AvatarFallback>
