@@ -1,3 +1,4 @@
+import { REQUIRE_AUTH_EVENT } from "@/lib/requireAuth";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -46,6 +47,15 @@ const Index = () => {
   const { user, profile, signInWithMagicLink, signOut, isAuthenticated } = useAuth();
   const isMobile = useIsMobile();
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authReason, setAuthReason] = useState<string | null>(null);
+  useEffect(() => {
+    const onRequire = (e: Event) => {
+      setAuthReason((e as CustomEvent<{ feature: string }>).detail?.feature ?? null);
+      setShowAuthModal(true);
+    };
+    window.addEventListener(REQUIRE_AUTH_EVENT, onRequire);
+    return () => window.removeEventListener(REQUIRE_AUTH_EVENT, onRequire);
+  }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [showSidebar, setShowSidebar] = useState(!isMobile);
@@ -231,7 +241,7 @@ const Index = () => {
         onShowHelpMenu={() => setShowHelpMenu(true)}
         user={user}
         profile={profile}
-        onSignIn={() => setShowAuthModal(true)}
+        onSignIn={() => { setAuthReason(null); setShowAuthModal(true); }}
         onSignOut={signOut}
       />
 
@@ -513,7 +523,8 @@ const Index = () => {
       />
       <AuthModal
         isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
+        onClose={() => { setShowAuthModal(false); setAuthReason(null); }}
+        reason={authReason}
         onMagicLink={signInWithMagicLink}
       />
     </div>

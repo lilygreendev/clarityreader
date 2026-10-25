@@ -17,9 +17,10 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   onMagicLink: (email: string) => Promise<{ error: any }>;
+  reason?: string | null;
 }
 
-export function AuthModal({ isOpen, onClose, onMagicLink }: AuthModalProps) {
+export function AuthModal({ isOpen, onClose, onMagicLink, reason }: AuthModalProps) {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
@@ -76,9 +77,13 @@ export function AuthModal({ isOpen, onClose, onMagicLink }: AuthModalProps) {
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
-          <DialogTitle className="text-xl">Sign in to Clarity Reader</DialogTitle>
+          <DialogTitle className="text-xl">
+            {reason ? 'Create a free account to continue' : 'Sign in or create an account'}
+          </DialogTitle>
           <DialogDescription>
-            Save your sessions, annotations, and highlights across devices.
+            {reason
+              ? <>An account is needed for <strong>{reason}</strong>. It's free and also syncs your sessions, highlights, and notes.</>
+              : 'Unlock AI simplification, definitions, and scanned-PDF text recognition, and sync your sessions across devices.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -143,13 +148,13 @@ export function AuthModal({ isOpen, onClose, onMagicLink }: AuthModalProps) {
                 ) : (
                   <Mail className="w-4 h-4" />
                 )}
-                Send magic link
+                Continue with email
               </Button>
             </form>
           )}
 
           <p className="text-xs text-center text-muted-foreground">
-            No password needed. We'll email you a secure login link.
+            No password needed. New here? We'll create your account and email you a secure sign-in link.
           </p>
         </div>
       </DialogContent>

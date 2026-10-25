@@ -1,3 +1,4 @@
+import { requireAuth } from '@/lib/requireAuth';
 import { useState, memo } from 'react';
 import { SavedWord } from '@/types/reading';
 import { Button } from '@/components/ui/button';
@@ -87,6 +88,7 @@ export const DictionaryPanel = memo(function DictionaryPanel({
   const handleLookup = async () => {
     if (!newWord.trim()) return;
     
+    if (!(await requireAuth('AI dictionary lookup'))) return;
     setIsLookingUp(true);
     try {
       const { data, error } = await supabase.functions.invoke('ai-text', {
