@@ -308,6 +308,12 @@ serve(async (req) => {
         }
         lastError = `Status ${response.status}`;
       } catch (e) {
+        if (e instanceof BlockedDestinationError) {
+          return new Response(
+            JSON.stringify({ error: 'Access to internal/private networks is not allowed' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
         lastError = e instanceof Error ? e.message : 'Fetch failed';
       }
     }
