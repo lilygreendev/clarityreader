@@ -1,3 +1,4 @@
+import { generateResponse } from "npm:@lovable.dev/ai-gateway";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -199,25 +200,12 @@ serve(async (req) => {
 
     // Fallback: AI translation when the free endpoint is rate-limited or down
     if (!translatedText) {
-      const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-      if (!LOVABLE_API_KEY) throw new Error('Translation service unavailable');
-      const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
-          messages: [
-            { role: 'system', content: `Translate the user's text from language code "${sourceLang}" to language code "${targetLang}". Return ONLY the translation, preserving line breaks. No notes.` },
-            { role: 'user', content: text },
-          ],
-        }),
+      const res = await generateResponse({
+        model: 'openai/gpt-6-astra',
+        instructions: `Translate the user's text from language code "${sourceLang}" to language code "${targetLang}". Return ONLY the translation, preserving line breaks. No notes.`,
+        input: text,
       });
-      if (!aiRes.ok) {
-        console.error('AI translation error:', aiRes.status, await aiRes.text());
-        throw new Error('Translation service unavailable');
-      }
-      const aiData = await aiRes.json();
-      translatedText = (aiData.choices?.[0]?.message?.content || '').trim();
+      translatedText = (res.output_text || '').trim();
     }
 
     if (!translatedText) {
