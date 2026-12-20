@@ -21,6 +21,7 @@ interface SessionManagerProps {
   currentText: string;
   currentAnnotations: Annotation[];
   currentHighlights: SessionHighlight[];
+  defaultExpanded?: boolean;
 }
 
 export function SessionManager({ 
@@ -31,9 +32,10 @@ export function SessionManager({
   onDelete, onRename,
   currentText,
   currentAnnotations,
-  currentHighlights
+  currentHighlights,
+  defaultExpanded = false,
 }: SessionManagerProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   const handleSave = () => {
     if (!currentText.trim()) {
@@ -59,6 +61,7 @@ export function SessionManager({
       <div className="flex items-center justify-between">
         <button 
           onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
           className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           <FolderOpen className="w-3.5 h-3.5" />
@@ -70,19 +73,19 @@ export function SessionManager({
           size="sm"
           onClick={handleSave}
           disabled={!currentText.trim()}
-          className="h-6 px-2 text-xs"
+          className="min-h-11 px-3 text-sm"
         >
-          <Save className="w-3 h-3 mr-1" />
+          <Save className="w-4 h-4 mr-1" />
           Save
         </Button>
       </div>
 
       {isExpanded && sessions.length > 0 && (
-        <div className="space-y-1 max-h-32 overflow-y-auto">
+        <div className="space-y-1 max-h-[50vh] overflow-y-auto">
           {sessions.map(session => (
             <div 
               key={session.id}
-              className={`flex items-center justify-between p-2 rounded-md text-xs ${
+              className={`flex items-center justify-between p-2 rounded-md text-sm ${
                 currentSession?.id === session.id 
                   ? 'bg-primary/10 border border-primary/20' 
                   : 'bg-muted/50 hover:bg-muted'
@@ -90,7 +93,7 @@ export function SessionManager({
             >
               <button
                 onClick={() => onLoad(session.id)}
-                className="flex-1 text-left truncate pr-2"
+                className="flex-1 min-h-11 text-left truncate pr-2"
               >
                 <span className="font-medium block truncate">{session.name}</span>
                 <span className="text-muted-foreground flex items-center gap-1">
@@ -107,9 +110,9 @@ export function SessionManager({
                 variant="ghost"
                 size="sm"
                 onClick={() => onDelete(session.id)}
-                className="h-5 w-5 p-0 text-destructive hover:text-destructive shrink-0"
+                className="h-11 w-11 p-0 text-destructive hover:text-destructive shrink-0"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2 className="w-4 h-4" />
               </Button>
             </div>
           ))}

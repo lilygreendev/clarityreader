@@ -3,16 +3,9 @@ import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Languages, HelpCircle, User, LogOut, Shield, Trash2, FileText, Settings } from "lucide-react";
+import { BookOpen, HelpCircle, User, LogOut, Shield, Trash2, FileText, Settings, SlidersHorizontal } from "lucide-react";
 import { SecuritySettings } from "@/components/SecuritySettings";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,35 +15,16 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
-const TRANSLATE_LANGUAGES = [
-  { value: 'es', label: 'Spanish' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'pt', label: 'Portuguese' },
-  { value: 'it', label: 'Italian' },
-  { value: 'zh', label: 'Chinese' },
-  { value: 'ja', label: 'Japanese' },
-  { value: 'ko', label: 'Korean' },
-  { value: 'ar', label: 'Arabic' },
-  { value: 'hi', label: 'Hindi' },
-  { value: 'ru', label: 'Russian' },
-  { value: 'nl', label: 'Dutch' },
-  { value: 'sv', label: 'Swedish' },
-  { value: 'pl', label: 'Polish' },
-  { value: 'tr', label: 'Turkish' },
-];
-
 interface HeaderProps {
-  onShowOnboarding: () => void;
-  translateLang: string;
-  onTranslateLangChange: (lang: string) => void;
+  toolsOpen: boolean;
+  onToggleTools: () => void;
   onShowHelpMenu: () => void;
   user?: SupabaseUser | null;
   profile?: { display_name: string | null; avatar_url: string | null } | null;
   onSignIn?: () => void;
   onSignOut?: () => void;
 }
-export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
+export function Header({ toolsOpen, onToggleTools, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [linksOpen, setLinksOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -75,23 +49,20 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
 
           {/* Right controls */}
           <div className="flex items-center gap-2">
-            {/* Translate Language */}
-            <div className="flex items-center gap-1.5" data-tour="translate-lang">
-              <Languages className="w-4 h-4 text-muted-foreground hidden sm:block" />
-              <span className="text-xs text-muted-foreground hidden sm:inline">Translate</span>
-              <Select value={translateLang} onValueChange={onTranslateLangChange}>
-                <SelectTrigger aria-label="Translation language" className="h-11 w-[92px] sm:w-[120px] text-xs">
-                  <SelectValue placeholder="Language" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TRANSLATE_LANGUAGES.map((lang) => (
-                    <SelectItem key={lang.value} value={lang.value} className="text-sm">
-                      {lang.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Settings, Words and Stats live in one tools panel */}
+            <Button
+              id="tools-toggle"
+              variant="outline"
+              size="sm"
+              onClick={onToggleTools}
+              aria-expanded={toolsOpen}
+              aria-controls="reader-tools"
+              aria-label={toolsOpen ? "Close tools" : "Open tools: settings, words and stats"}
+              className="h-11 min-w-11 px-2 sm:px-3 gap-1.5"
+            >
+              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Tools</span>
+            </Button>
 
             {/* Help / Tour Button */}
             <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-11 w-11 shrink-0 p-0" title="Help & Tour" aria-label="Help and tour">

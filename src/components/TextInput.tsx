@@ -1,18 +1,33 @@
-import { useState, useEffect, memo } from 'react';
+import { useState, memo, forwardRef, FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { FileText, Trash2, Link, Loader2, Upload } from 'lucide-react';
+import { AlertCircle, ArrowRight, BookOpen, FileUp, Link as LinkIcon, Loader2, Sparkles } from 'lucide-react';
 import { FileUpload } from './FileUpload';
+import { CloudImport } from './CloudImport';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { DocSource } from '@/lib/readerEntry';
+import { cn } from '@/lib/utils';
+
 interface TextInputProps {
-  onSubmit: (text: string) => void;
-  onClear: () => void;
-  hasContent: boolean;
+  /** The unsaved draft. It is only ever changed by the person typing or by Clear. */
   value: string;
   onChange: (text: string) => void;
+  /** Opens the draft in the reader. */
+  onStart: () => void;
+  /** Opens other text (sample, file, link) in the reader without touching the draft. */
+  onOpen: (text: string, source: DocSource, name?: string) => void;
+  onClear: () => void;
+  /** Set when a reading is already open behind this screen. */
+  onBackToReading?: () => void;
+  savedCount: number;
+  lastSavedLabel?: string;
+  onContinue: () => void;
+  onShowSaved: () => void;
+  /** A real catalog is not available yet, so this stays unset and nothing is drawn. */
+  onFindBook?: () => void;
 }
+
 const SAMPLE_TEXT = `Reading should be accessible to everyone, regardless of their learning differences or native language.
 
 Traditional text formats often create barriers for dyslexic readers, elderly individuals, and those learning a new language.
@@ -20,127 +35,197 @@ Traditional text formats often create barriers for dyslexic readers, elderly ind
 Dense paragraphs and complex sentence structures can significantly impede comprehension. Many readers find themselves re-reading passages multiple times.
 
 Accessible reading technology aims to transform text presentation. By highlighting key terms and offering instant definitions, we make content more approachable.`;
-export const TextInput = memo(function TextInput({
-  onSubmit,
-  onClear,
-  hasContent,
-  value: text,
-  onChange: setText
-}: TextInputProps) {
+
+const actionClass = 'min-h-11 px-4 text-base gap-2';
+
+export const TextInput = memo(forwardRef<HTMLTextAreaElement, TextInputProps>(function TextInput({
+  value, onChange, onStart, onOpen, onClear, onBackToReading, savedCount, lastSavedLabel, onContinue, onShowSaved, onFindBook,
+}, ref) {
+  const [panel, setPanel] = useState<'file' | 'link' | null>(null);
   const [url, setUrl] = useState('');
   const [isLoadingUrl, setIsLoadingUrl] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onSubmit(text);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [text, onSubmit]);
-  const handleSampleText = () => {
-    setText(SAMPLE_TEXT);
-  };
-  const handleClear = () => {
-    setText('');
-    setUrl('');
-    onClear();
-  };
-  const handleFileExtracted = (extractedText: string) => {
-    setText(extractedText);
-  };
-  const handleUrlExtract = async () => {
-    if (!url.trim()) return;
+  const [error, setError] = useState<string | null>(null);
 
-    // Basic URL validation
+  const handleUrlExtract = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!url.trim() || isLoadingUrl) return;
     let finalUrl = url.trim();
-    if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
-      finalUrl = 'https://' + finalUrl;
-    }
+    if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) finalUrl = 'https://' + finalUrl;
     setIsLoadingUrl(true);
+    setError(null);
     try {
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke('extract-url', {
-        body: {
-          url: finalUrl
-        }
-      });
-      if (error) {
-        // Try to extract the server's error message from the response
+      const { data, error: fnError } = await supabase.functions.invoke('extract-url', { body: { url: finalUrl } });
+      if (fnError) {
         let serverMsg = '';
-        if (error instanceof Error && 'context' in error) {
-          try {
-            const ctx = (error as any).context;
-            if (ctx?.body) {
-              const reader = ctx.body.getReader?.();
-              if (reader) {
-                const { value } = await reader.read();
-                const text = new TextDecoder().decode(value);
-                const parsed = JSON.parse(text);
-                serverMsg = parsed.error || '';
-              }
-            }
-          } catch { /* ignore parse errors */ }
-        }
-        throw new Error(serverMsg || 'Failed to extract content from URL');
+        try {
+          const body = await (fnError as any).context?.json?.();
+          serverMsg = body?.error || '';
+        } catch { /* keep the general message */ }
+        throw new Error(serverMsg || 'That page could not be opened.');
       }
-      if (data?.text) {
-        setText(data.text);
-        setUrl('');
-        toast.success('Content extracted successfully');
-      } else {
-        throw new Error('No content extracted');
-      }
+      if (!data?.text) throw new Error('No readable text was found on that page.');
+      setUrl('');
+      onOpen(data.text, 'link', finalUrl);
     } catch (err: any) {
-      console.error('URL extraction error:', err);
-      toast.error(err?.message || 'Failed to extract content from URL');
+      setError(`${err?.message || 'That page could not be opened.'} Your text is unchanged. Check the address or paste the text instead.`);
     } finally {
       setIsLoadingUrl(false);
     }
   };
-  return <div className="space-y-3">
-      {/* Section Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-1 h-4 bg-primary rounded-full" />
-          <h3 className="font-semibold text-sm">Add Content</h3>
-        </div>
-        {hasContent && <Button variant="ghost" size="sm" onClick={handleClear} className="h-7 px-2 text-xs text-destructive hover:text-destructive">
-            <Trash2 className="w-3 h-3 mr-1" />
-            Clear
-          </Button>}
-      </div>
 
-      {/* Prominent File Upload */}
-      <div className="p-4 border-solid border-primary/30 rounded-xl bg-primary/5 hover:bg-primary/10 hover:border-primary/50 transition-all border">
-        <FileUpload onTextExtracted={handleFileExtracted} />
-      </div>
+  return (
+    <FileUpload onTextExtracted={(text, name) => onOpen(text, 'file', name)} onError={setError}>
+      {({ open, isLoading, isDragging }) => (
+        <div
+          data-tour="text-input"
+          className={cn(
+            'mx-auto w-full max-w-3xl px-4 sm:px-6 pt-6 sm:pt-10 pb-10 space-y-5 rounded-xl',
+            isDragging && 'outline-dashed outline-2 outline-offset-[-6px] outline-foreground',
+          )}
+        >
+          <h2 id="start-heading" tabIndex={-1} className="text-2xl sm:text-3xl font-bold font-display">
+            What would you like to read?
+          </h2>
 
-      {/* URL Input Card */}
-      <div className="p-3 bg-muted/30 rounded-lg border border-border space-y-2">
-        <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-          <Link className="w-3 h-3" />
-          Import from URL
-        </label>
-        <div className="flex gap-2">
-          <Input value={url} onChange={e => setUrl(e.target.value)} placeholder="Paste article URL..." className="h-9 text-sm" onKeyDown={e => e.key === 'Enter' && handleUrlExtract()} />
-          <Button size="sm" onClick={handleUrlExtract} disabled={isLoadingUrl || !url.trim()} className="h-9 px-4">
-            {isLoadingUrl ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Import'}
-          </Button>
-        </div>
-      </div>
+          {onBackToReading && (
+            <Button variant="outline" onClick={onBackToReading} className={actionClass}>
+              <BookOpen className="w-4 h-4" aria-hidden="true" />
+              Back to reading
+            </Button>
+          )}
 
-      {/* Text Area Card */}
-      <div className="p-3 bg-muted/30 rounded-lg border border-border space-y-2">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-            <FileText className="w-3 h-3" />
-            Paste or type text
-          </label>
-          <Button variant="ghost" size="sm" onClick={handleSampleText} className="h-6 px-2 text-[10px]">
-            Try Sample
-          </Button>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <label htmlFor="reading-text" className="text-base font-semibold">Paste or type text</label>
+              <div className="flex items-center gap-2">
+                {value && (
+                  <Button variant="ghost" onClick={() => { onClear(); setError(null); }} className="min-h-11 px-3 text-sm">
+                    Clear
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => onOpen(SAMPLE_TEXT, 'sample')} className="min-h-11 px-3 text-sm gap-2">
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  Try a sample
+                </Button>
+              </div>
+            </div>
+            <Textarea
+              id="reading-text"
+              ref={ref}
+              rows={8}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              aria-describedby="reading-text-hint"
+              className="resize-y text-base leading-relaxed min-h-[9rem] bg-card border-muted-foreground"
+            />
+            <p id="reading-text-hint" className="text-sm text-muted-foreground">
+              {isDragging
+                ? 'Drop the file to open it.'
+                : 'Your text is kept in this tab while you work, and nothing is sent anywhere until you choose a tool.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={onStart} disabled={!value.trim()} className={cn(actionClass, 'px-6 font-semibold')}>
+              Start reading
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="outline"
+              aria-expanded={panel === 'file'}
+              aria-controls="open-file-panel"
+              disabled={isLoading}
+              onClick={() => { setPanel('file'); open(); }}
+              className={actionClass}
+            >
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FileUp className="w-4 h-4" aria-hidden="true" />}
+              Open file
+            </Button>
+            <Button
+              variant="outline"
+              aria-expanded={panel === 'link'}
+              aria-controls="open-link-panel"
+              onClick={() => setPanel(panel === 'link' ? null : 'link')}
+              className={actionClass}
+            >
+              <LinkIcon className="w-4 h-4" aria-hidden="true" />
+              Open link
+            </Button>
+            {onFindBook && (
+              <Button variant="outline" onClick={onFindBook} className={actionClass}>
+                <BookOpen className="w-4 h-4" aria-hidden="true" />
+                Find a book
+              </Button>
+            )}
+          </div>
+
+          {isLoading && <p role="status" className="text-sm">Opening your file…</p>}
+
+          {panel === 'file' && (
+            <div id="open-file-panel" className="rounded-lg border border-muted-foreground bg-card p-4 space-y-3">
+              <p className="text-sm">
+                PDF, Word (.docx), EPUB or plain text, up to 10 MB. You can also drop a file anywhere on this screen.
+                The file is sent to Clarity Reader’s server to pull out its text.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button variant="outline" onClick={open} disabled={isLoading} className="min-h-11 text-sm gap-2">
+                  <FileUp className="w-4 h-4" aria-hidden="true" />
+                  Choose a file
+                </Button>
+                <CloudImport onTextExtracted={(text, name) => onOpen(text, 'file', name)} />
+              </div>
+            </div>
+          )}
+
+          {panel === 'link' && (
+            <form id="open-link-panel" onSubmit={handleUrlExtract} className="rounded-lg border border-muted-foreground bg-card p-4 space-y-3">
+              <label htmlFor="reading-url" className="text-sm font-semibold block">Web page address</label>
+              <div className="flex flex-wrap gap-3">
+                <Input
+                  id="reading-url"
+                  autoFocus
+                  inputMode="url"
+                  autoComplete="url"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://example.org/article"
+                  aria-describedby="reading-url-hint"
+                  className="h-11 text-base flex-1 min-w-[12rem] border-muted-foreground"
+                />
+                <Button type="submit" disabled={isLoadingUrl || !url.trim()} className="min-h-11 px-5 text-base">
+                  {isLoadingUrl ? <><Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />Opening…</> : 'Open'}
+                </Button>
+              </div>
+              <p id="reading-url-hint" className="text-sm text-muted-foreground">
+                The address is sent to Clarity Reader’s server, which fetches the page and returns its text.
+              </p>
+            </form>
+          )}
+
+          {error && (
+            <p role="alert" className="flex items-start gap-2 rounded-lg border-2 border-destructive bg-card p-3 text-sm">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
+              <span>{error}</span>
+            </p>
+          )}
+
+          {savedCount > 0 && (
+            <section aria-labelledby="saved-heading" className="border-t border-border pt-5 space-y-3">
+              <h3 id="saved-heading" className="text-base font-semibold">Saved readings</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" onClick={onContinue} className={actionClass}>
+                  <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  Continue reading
+                </Button>
+                <Button variant="link" onClick={onShowSaved} className="min-h-11 px-2 text-base text-foreground underline">
+                  All saved readings ({savedCount})
+                </Button>
+              </div>
+              {lastSavedLabel && <p className="text-sm text-muted-foreground">Last saved {lastSavedLabel}</p>}
+            </section>
+          )}
         </div>
-        <Textarea value={text} onChange={e => setText(e.target.value)} placeholder="Start typing or paste your text here..." aria-label="Reading text" className="resize-y text-sm leading-relaxed min-h-40 bg-background" />
-      </div>
-    </div>;
-});
+      )}
+    </FileUpload>
+  );
+}));

@@ -15,7 +15,8 @@ interface GuidedTourProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenSidebar: () => void;
-  onSetActiveTab: (tab: "input" | "settings" | "dictionary" | "stats") => void;
+  onSetActiveTab: (tab: "settings" | "dictionary" | "stats") => void;
+  onShowView: (view: "start" | "reading") => void;
 }
 
 const TOUR_STEPS: TourStep[] = [
@@ -53,11 +54,11 @@ const TOUR_STEPS: TourStep[] = [
   {
     target: '[data-tour="translate-lang"]',
     title: 'Translation Language',
-    description: 'Quickly switch the target language for translations from the header — no need to open settings.',
+    description: 'Quickly switch the target language for translations from the Translate button in the reading toolbar — no need to open settings.',
   },
 ];
 
-export function GuidedTour({ isOpen, onClose, onOpenSidebar, onSetActiveTab }: GuidedTourProps) {
+export function GuidedTour({ isOpen, onClose, onOpenSidebar, onSetActiveTab, onShowView }: GuidedTourProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [highlightRect, setHighlightRect] = useState<DOMRect | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -75,14 +76,15 @@ export function GuidedTour({ isOpen, onClose, onOpenSidebar, onSetActiveTab }: G
   const prepareStep = useCallback((stepIndex: number) => {
     const s = TOUR_STEPS[stepIndex];
     // Ensure sidebar is open and correct tab is shown
-    if (s.target.includes('text-input') || s.target.includes('settings-tab') || s.target.includes('dictionary-tab') || s.target.includes('stats-tab')) {
+    if (s.target.includes('settings-tab') || s.target.includes('dictionary-tab') || s.target.includes('stats-tab')) {
       onOpenSidebar();
     }
-    if (s.target.includes('text-input')) onSetActiveTab('input');
+    if (s.target.includes('text-input')) onShowView('start');
+    if (s.target.includes('reading-') || s.target.includes('translate-lang')) onShowView('reading');
     if (s.target.includes('settings-tab')) onSetActiveTab('settings');
     if (s.target.includes('dictionary-tab')) onSetActiveTab('dictionary');
     if (s.target.includes('stats-tab')) onSetActiveTab('stats');
-  }, [onOpenSidebar, onSetActiveTab]);
+  }, [onOpenSidebar, onSetActiveTab, onShowView]);
 
   const measureTarget = useCallback(() => {
     const el = document.querySelector(step.target);

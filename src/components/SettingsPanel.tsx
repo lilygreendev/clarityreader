@@ -262,6 +262,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             step={5}
             className="py-1"
           />
+          <p className="text-xs text-muted-foreground">At 75% the reader keeps lines to about 65 characters. Any other value is used exactly.</p>
         </div>
       </CollapsibleSection>
 

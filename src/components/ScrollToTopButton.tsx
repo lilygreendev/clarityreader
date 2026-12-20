@@ -12,10 +12,11 @@ export function ScrollToTopButton({ onClick }: ScrollToTopButtonProps) {
         variant="outline"
         size="icon"
         onClick={onClick}
-        className="w-10 h-10 rounded-full shadow-lg bg-card hover:bg-muted border"
-        title="Scroll to top"
+        className="w-11 h-11 rounded-full shadow-lg bg-card hover:bg-muted border border-muted-foreground"
+        title="Back to top"
+        aria-label="Back to top"
       >
-        <ChevronUp className="w-5 h-5" />
+        <ChevronUp className="w-5 h-5" aria-hidden="true" />
       </Button>
     </div>
   );

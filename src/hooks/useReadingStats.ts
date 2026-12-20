@@ -69,7 +69,7 @@ export function useReadingStats() {
     const touch = () => { lastInput.current = Date.now(); };
     for (const event of ['pointerdown', 'keydown', 'scroll']) window.addEventListener(event, touch, true);
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && document.querySelector('.reading-chunk') && (Date.now() - lastInput.current < 60000 || document.querySelector(".tts-active"))) {
+      if (document.visibilityState === 'visible' && (document.querySelector('.reading-chunk') as HTMLElement | null)?.offsetParent && (Date.now() - lastInput.current < 60000 || document.querySelector(".tts-active"))) {
         setStats(prev => ({ ...prev, activeSeconds: (prev.activeSeconds || 0) + 1 }));
       }
     }, 1000);
