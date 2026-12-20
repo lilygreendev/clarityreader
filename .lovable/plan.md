@@ -31,7 +31,7 @@ Tested:
 
 Code only:
 - Reading position is not stored. Session `progress` is always 0 (`updateProgress` is never called); `useBookmarks` is unused; speech position is in memory.
-- Guest Share will fail (the table and its insert policy require a signed-in owner) though the button is offered.
+- Guest Share will fail (the table requires a signed-in owner) though the button is offered.
 - Space is taken for play/pause even on a focused button (`useKeyboardShortcuts.ts`); may block Space-to-activate.
 - Selection popup opens on mouse-up only; per-paragraph Simplify/Translate/Note buttons are hover-revealed (opacity 0 at 320 and 390).
 
