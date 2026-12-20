@@ -1,6 +1,6 @@
 # Clarity Reader: inspection report and release plan
 
-Nothing was edited, deployed, migrated or enabled. "Tested" = run as a guest in a headless browser on the dev build with synthetic text and all outside requests blocked or stubbed. "Code" = read in source only.
+Nothing was edited, deployed, migrated or enabled. "Tested" = run as a guest in a test browser on the dev build, synthetic text, outside requests blocked or stubbed. "Code" = read in source only.
 
 ## 1. Source map
 
@@ -31,28 +31,26 @@ Tested:
 
 Code only:
 - Reading position is not stored anywhere. `progress` on a session is always 0 (`updateProgress` is never called); `useBookmarks` is unused; speech position lives in memory.
-- File import and URL import both go through server functions (section 5). Scanned PDFs ask for sign-in.
-- Guest Share will fail: `shared_readings.created_by` is NOT NULL defaulting to the signed-in user, and the insert policy requires sign-in. The button is still offered to guests.
-- Space is captured for play/pause whenever focus is not in a text field, including on a focused button (`useKeyboardShortcuts.ts`); may block Space-to-activate. Not tested.
+- Guest Share will fail (the table and its insert policy require a signed-in owner) though the button is offered.
+- Space is taken for play/pause even on a focused button (`useKeyboardShortcuts.ts`); may block Space-to-activate.
 - Selection popup opens on mouse-up only; per-paragraph Simplify/Translate/Note buttons are hover-revealed. On touch they measured opacity 0 at 320 and 390.
 
 ## 3. Responsive behaviour (tested)
 
 | Width | Result |
 |---|---|
-| 320 | Sidebar opens by default as an overlay 272 px wide with backdrop. Tabs are icon-only with no accessible name. Header content overflows by 25 px (title wraps to 4 lines). Toolbar wraps to 3 rows; smallest control 28 px. Sidebar toggle (32 px) sits on top of the first tab and the toolbar corner. Paste field 213 x 112. No page-level horizontal scroll. Reader text column 234 px at 18 px. |
+| 320 | Sidebar opens by default as a 272 px overlay with backdrop. Tabs are icon-only with no accessible name. Header overflows by 25 px. Toolbar wraps to 3 rows; smallest control 28 px. The 32 px sidebar toggle covers the first tab. Paste field 213 x 112. No page-level horizontal scroll. Text column 234 px. |
 | 390 | Same pattern: overlay 332 px, toolbar 2 rows, controls 28 px, paste field 273 x 112, text column 304 px. |
-| 768 | Desktop layout: fixed 340 px sidebar leaves a 428 px reader; toolbar wraps under the title (header block 185 px tall). Tab labels visible. |
+| 768 | Desktop layout: 340 px sidebar leaves a 428 px reader; toolbar wraps under the title (185 px block). |
 | 1440 | 340 px sidebar, paste field 282 x 112, reader 1100 px. |
 
-The two "Reading View" titles are real at 768 and above: one in `Index.tsx` (toolbar row, hidden under 768) and one inside `ReadingDisplay.tsx` (always shown). The sidebar opens on phones because `useIsMobile()` is false on first render and seeds `showSidebar`.
+Two "Reading View" titles do render at 768 and above: one in `Index.tsx` (hidden under 768), one in `ReadingDisplay.tsx`. The sidebar opens on phones because `useIsMobile()` is false on first render and seeds `showSidebar`.
 
 ## 4. Colours and counters (tested, light theme)
 
 - Empty instruction "Enter or upload text to begin": `rgba(129,115,101,0.6)`, 14 px, on `rgb(253,253,252)`; effective `rgb(179,170,161)`, contrast 2.25:1.
 - Chart day labels: `#666` (recharts default, not a theme token), 10 px, opacity 1, on about `rgb(247,246,244)`; contrast 5.3:1. Will not adapt to dark or high-contrast themes (code).
 - Off switch: track `rgb(233,231,226)`, opacity 1, thumb `rgb(248,246,242)`, on row `rgb(243,242,239)`; track-to-row 1.1:1, thumb-to-track 1.14:1.
-- Stat numbers: orange 2.8:1, blue 3.5:1, green 3.2:1 at 18 px bold.
 
 Counters:
 - Words Read: adds the whole document's word count each time the number of paragraphs changes (load, paste, sample, session open). It measures words loaded, not words read. Sample added 70; a 2-paragraph paste added 16; typing inside a paragraph added nothing. 288 is a running total of such loads.
@@ -82,13 +80,11 @@ Retention and deletion:
 - Delete account removes sessions, shared readings, profile and the account. It does not touch `reading_sessions_backup`; the nightly job only upserts, so deleted or removed sessions stay in the backup indefinitely.
 - No expiry on shared links, analytics or backups. No UI to delete a single shared link, although the privacy page says there is.
 - Privacy page says local data is never uploaded and that sign-in is passwordless; file import, the guest speech post and password sign-in contradict this. Function logs hold 50-character excerpts, file names and URLs.
-- Provider-side retention (Google, MiniMax, dictionaryapi.dev, AI Gateway) was not checked against their documentation.
-- Tables are empty apart from 3 analytics rows; row-level security policies were read and match the code.
+- Provider-side retention (Google, MiniMax, dictionaryapi.dev, AI Gateway) was not checked.
 
 ## 6. Installable app and extension
 
 - Live site serves `manifest.webmanifest`, `sw.js`, `registerSW.js` and the extension zip (HTTP 200). Dev build registers no service worker. Install prompt, offline use and update behaviour were not exercised.
-- Manifest text still says "no account" beside AI simplification.
 - Extension (MV3, `activeTab` + `scripting`): three buttons opening `/app`, `/app?url=`, `/app?text=`. No link to the zip exists in the app. Not loaded in a browser.
 
 ## 7. Smallest plan by release
@@ -119,13 +115,13 @@ Retention and deletion:
 - `delete-account` + backup job: purge backups; `Privacy.tsx` corrected; remove text excerpts from function logs.
 
 6 Expanded discovery
-- Extension: send selection without putting it in the URL, link the download from Help; manifest wording; analytics consent.
+- Extension: keep selections out of the URL, link the download from Help; manifest wording ("no account"); analytics consent.
 
 Preserved throughout: all `clearread-*` storage keys and their shapes, `?url=`/`?text=` entry, file/URL/cloud import functions, presets, speech, translation, dictionary, guest access to everything that is free today.
 
 ## 8. Regression tests, rollback, untested
 
-Tests (bun test beside existing ones, plus one browser script per release at 320/390/768/1440):
+Tests (bun test beside the existing ones, plus a browser script per release at the four widths):
 - Existing 6 tests keep passing (paragraph ids, comment rebinding, backup access).
 - 2A: text survives tab switch and reload; modal closes on Escape and returns focus; guest listen sends no request.
 - 2B: every tab and popup button has a name; no control under 44 px on phones.
@@ -133,6 +129,6 @@ Tests (bun test beside existing ones, plus one browser script per release at 320
 - 3: position restored after save, reload, reopen.
 - 4: guest share prompts sign-in; deleting an account leaves no backup rows.
 
-Rollback: each release is its own set of commits and can be reverted from history; no stored key is renamed or removed, so reverting never strands data. Only release 4 (and optional expiry) changes the database; those migrations are additive.
+Rollback: each release is separate and revertible from history; no stored key is renamed or removed, so reverting strands no data. Only release 4 touches the database, additively.
 
 Untested: signed-in flows (sync, share, simplify, OCR, MiniMax audio, account deletion), real file and URL imports, actual audio, real touch devices and screen readers, dark and high-contrast colours, offline and install on the live site, the extension in a browser, provider retention policies.
