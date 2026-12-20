@@ -22,6 +22,20 @@
       "when": 1792972514991,
       "tag": "0002_secure_backup_schedule_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797757718046,
+      "tag": "0003_remove_deleted_reading_backups",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797758050676,
+      "tag": "0004_purge_orphaned_backup_copies",
+      "breakpoints": true
     }
   ]
 }

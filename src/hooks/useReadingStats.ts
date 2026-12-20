@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { localDay, newEncounteredWords } from "@/lib/readingMetrics";
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 const STORAGE_KEY = 'clearread-reading-stats';
 
@@ -15,6 +16,10 @@ export interface ReadingStats {
   totalWordsAdded: number;
   dailyStats: DailyStats[];
   sessionStartTime: number | null;
+  encounteredWords?: number;
+  encounteredDaily?: Record<string, number>;
+  encounteredDocuments?: Record<string, number>;
+  activeSeconds?: number;
 }
 
 const getDefaultStats = (): ReadingStats => ({
@@ -25,7 +30,7 @@ const getDefaultStats = (): ReadingStats => ({
   sessionStartTime: null,
 });
 
-const getTodayKey = () => new Date().toISOString().split('T')[0];
+const getTodayKey = localDay;
 
 export function useReadingStats() {
   const [stats, setStats] = useState<ReadingStats>(() => {
@@ -46,77 +51,32 @@ export function useReadingStats() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
   }, [stats]);
 
-  const startSession = useCallback(() => {
-    setStats(prev => ({
-      ...prev,
-      sessionStartTime: Date.now(),
-    }));
-  }, []);
-
-  const endSession = useCallback(() => {
+  const recordEncountered = useCallback((documentKey: string, extent: number) => {
     setStats(prev => {
-      if (!prev.sessionStartTime) return prev;
-      
-      const elapsedMinutes = Math.round((Date.now() - prev.sessionStartTime) / 60000);
-      const today = getTodayKey();
-      
-      const existingDayIndex = prev.dailyStats.findIndex(d => d.date === today);
-      let newDailyStats = [...prev.dailyStats];
-      
-      if (existingDayIndex >= 0) {
-        newDailyStats[existingDayIndex] = {
-          ...newDailyStats[existingDayIndex],
-          timeSpentMinutes: newDailyStats[existingDayIndex].timeSpentMinutes + elapsedMinutes,
-        };
-      } else {
-        newDailyStats.push({
-          date: today,
-          wordsRead: 0,
-          timeSpentMinutes: elapsedMinutes,
-          wordsAdded: 0,
-        });
-      }
-
-      // Keep only last 30 days
-      newDailyStats = newDailyStats.slice(-30);
-
-      return {
-        ...prev,
-        totalTimeMinutes: prev.totalTimeMinutes + elapsedMinutes,
-        dailyStats: newDailyStats,
-        sessionStartTime: null,
-      };
+      const day = localDay();
+      const key = `${day}:${documentKey}`;
+      const delta = newEncounteredWords(prev.encounteredDocuments?.[key] || 0, extent);
+      if (!delta) return prev;
+      return { ...prev, encounteredWords: (prev.encounteredWords || 0) + delta,
+        encounteredDaily: { ...prev.encounteredDaily, [day]: (prev.encounteredDaily?.[day] || 0) + delta },
+        encounteredDocuments: { ...prev.encounteredDocuments, [key]: extent } };
     });
   }, []);
 
-  const recordWordsRead = useCallback((wordCount: number) => {
-    setStats(prev => {
-      const today = getTodayKey();
-      const existingDayIndex = prev.dailyStats.findIndex(d => d.date === today);
-      let newDailyStats = [...prev.dailyStats];
-      
-      if (existingDayIndex >= 0) {
-        newDailyStats[existingDayIndex] = {
-          ...newDailyStats[existingDayIndex],
-          wordsRead: newDailyStats[existingDayIndex].wordsRead + wordCount,
-        };
-      } else {
-        newDailyStats.push({
-          date: today,
-          wordsRead: wordCount,
-          timeSpentMinutes: 0,
-          wordsAdded: 0,
-        });
+  // Persist seconds while the document is visible and the user is active.
+  const lastInput = useRef(Date.now());
+  useEffect(() => {
+    const touch = () => { lastInput.current = Date.now(); };
+    for (const event of ['pointerdown', 'keydown', 'scroll']) window.addEventListener(event, touch, true);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && document.querySelector('.reading-chunk') && (Date.now() - lastInput.current < 60000 || document.querySelector(".tts-active"))) {
+        setStats(prev => ({ ...prev, activeSeconds: (prev.activeSeconds || 0) + 1 }));
       }
-
-      newDailyStats = newDailyStats.slice(-30);
-
-      return {
-        ...prev,
-        totalWordsRead: prev.totalWordsRead + wordCount,
-        dailyStats: newDailyStats,
-      };
-    });
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+      for (const event of ['pointerdown', 'keydown', 'scroll']) window.removeEventListener(event, touch, true);
+    };
   }, []);
 
   const recordWordAdded = useCallback(() => {
@@ -155,9 +115,7 @@ export function useReadingStats() {
 
   return {
     stats,
-    startSession,
-    endSession,
-    recordWordsRead,
+    recordEncountered,
     recordWordAdded,
     resetStats,
   };

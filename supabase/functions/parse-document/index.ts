@@ -88,7 +88,6 @@ function logRequest(ip: string, fileName: string, fileSize: number, duration: nu
   console.log(JSON.stringify({
     type: 'parse-document-request',
     ip,
-    fileName,
     fileSize,
     duration,
     success,
@@ -636,7 +635,7 @@ serve(async (req) => {
       });
     }
 
-    console.log(`Processing: ${fileName}, data length: ${fileData.length}`);
+    console.log(`Processing file, data length: ${fileData.length}`);
     const bytes = base64ToUint8Array(fileData);
     let text = '';
 
@@ -688,7 +687,7 @@ serve(async (req) => {
       }
     }
 
-    console.log(`Extracted ${text.length} chars from ${fileName}`);
+    console.log(`Extracted ${text.length} characters`);
     logRequest(clientIP, fileName, fileSize, Date.now() - startTime, true);
     
     return new Response(JSON.stringify({ text, fileName }), {

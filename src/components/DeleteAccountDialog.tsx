@@ -31,6 +31,7 @@ export function DeleteAccountDialog({ isOpen, onClose }: DeleteAccountDialogProp
       // Account and all cloud data are gone — clear the local session too.
       await supabase.auth.signOut();
       localStorage.clear();
+      sessionStorage.removeItem("clearread-draft");
       toast.success("Your account and all data have been deleted.");
       onClose();
       window.location.href = '/';
@@ -51,7 +52,7 @@ export function DeleteAccountDialog({ isOpen, onClose }: DeleteAccountDialogProp
               <p>This permanently deletes:</p>
               <ul className="list-disc pl-5 space-y-1">
                 <li>Your profile and sign-in</li>
-                <li>All saved reading sessions, bookmarks, and highlights</li>
+                <li>All saved reading sessions and their backups, comments, bookmarks, and highlights</li>
                 <li>All shared reading links you created</li>
               </ul>
               <p className="font-medium text-foreground">This cannot be undone.</p>

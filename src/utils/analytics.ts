@@ -12,6 +12,7 @@ function getSessionId(): string {
 }
 
 export function trackEvent(eventName: string, properties: Record<string, unknown> = {}) {
+  if (localStorage.getItem("clearread-analytics-consent") !== "yes" || navigator.doNotTrack === "1" || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
   try {
     supabase
       .from("analytics_events")

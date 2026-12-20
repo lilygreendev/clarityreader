@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +17,7 @@ interface HelpMenuProps {
 }
 
 export function HelpMenu({ isOpen, onClose, onStartTour, onShowVideos, onShowShortcuts }: HelpMenuProps) {
+  const [analytics, setAnalytics] = useState(() => localStorage.getItem("clearread-analytics-consent") === "yes");
   const items = [
     {
       icon: GraduationCap,
@@ -45,6 +48,11 @@ export function HelpMenu({ isOpen, onClose, onStartTour, onShowVideos, onShowSho
         <DialogHeader>
           <DialogTitle className="text-center">How can we help?</DialogTitle>
         </DialogHeader>
+        <a className="underline text-sm" href="/clarity-reader-extension.zip" download>Download browser extension</a>
+        <Link className="underline text-sm" to="/privacy">Privacy and data use</Link>
+        <label className="text-sm flex gap-2 items-center"><input type="checkbox" checked={analytics} onChange={e => {
+          setAnalytics(e.target.checked); localStorage.setItem('clearread-analytics-consent', e.target.checked ? 'yes' : 'no');
+        }} />Allow optional extension usage analytics</label>
         <div className="grid gap-3 pt-2" role="list">
           {items.map((item, i) => (
             <button

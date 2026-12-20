@@ -125,7 +125,6 @@ function logRequest(ip: string, status: number, userAgent: string, url: string, 
     ip,
     status,
     userAgent: userAgent?.substring(0, 100),
-    targetUrl: url?.substring(0, 200),
     durationMs: duration,
   };
   console.log(`[REQUEST] ${JSON.stringify(logEntry)}`);
@@ -271,7 +270,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('Fetching URL:', url);
+    console.log('Fetching article');
 
     const origin = urlObj.origin;
 

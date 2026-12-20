@@ -220,7 +220,7 @@ Return ONLY the simplified text. No explanations.`;
       userPrompt = `Make this easier to read: "${text}"`;
     }
 
-    console.log(`Processing ${action} request for text: ${text.substring(0, 50)}...`);
+    console.log(`Processing ${action}, ${text.length} characters`);
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',

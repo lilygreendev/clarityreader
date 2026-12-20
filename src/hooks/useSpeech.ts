@@ -259,7 +259,13 @@ export function useSpeech() {
       
       // Get the user's JWT for authenticated TTS access
       const { data: { session } } = await supabase.auth.getSession();
-      const authToken = session?.access_token || supabaseKey;
+      if (!session) {
+        setIsLoading(false);
+        setTtsEngine('browser');
+        speakBrowserChunk(chunkIndex);
+        return;
+      }
+      const authToken = session.access_token;
       
       const response = await fetch(`${supabaseUrl}/functions/v1/minimax-tts`, {
         method: 'POST',

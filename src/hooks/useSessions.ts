@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { reconcileCreatedSession } from "@/lib/sessionReconcile";
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ReadingSession, Bookmark, Annotation, SessionHighlight } from '@/types/reading';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
@@ -38,6 +39,8 @@ export function useSessions() {
   const [currentSession, setCurrentSession] = useState<ReadingSession | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const pendingCreates = useRef(new Map<string, Partial<ReadingSession>>());
+  const resolvedIds = useRef(new Map<string, string>());
 
   // Track auth state
   useEffect(() => {
@@ -145,6 +148,7 @@ export function useSessions() {
 
     // Save to cloud if authenticated
     if (user) {
+      pendingCreates.current.set(session.id, {});
       supabase
         .from('reading_sessions')
         .insert({
@@ -160,13 +164,20 @@ export function useSessions() {
         .single()
         .then(({ data, error }) => {
           if (!error && data) {
-            // Replace the temp session with the cloud one
-            const cloudSession = dbRowToSession(data);
+            const edits = pendingCreates.current.get(session.id) || {};
+            const cloudSession = reconcileCreatedSession(dbRowToSession(data), edits);
+            resolvedIds.current.set(session.id, data.id);
+            pendingCreates.current.delete(session.id);
             setSessions(prev => prev.map(s => s.id === session.id ? cloudSession : s));
-            if (currentSession?.id === session.id) {
-              setCurrentSession(cloudSession);
+            setCurrentSession(prev => prev?.id === session.id ? cloudSession : prev);
+            if (Object.keys(edits).length) {
+              const { name, text, annotations, highlights, bookmarks, progress } = edits;
+              const updates = Object.fromEntries(Object.entries({ name, text, annotations, highlights, bookmarks, progress }).filter(([, v]) => v !== undefined));
+              supabase.from('reading_sessions').update(updates as never).eq('id', data.id).then(({ error }) => {
+                if (error) console.warn('Could not sync pending changes');
+              });
             }
-          }
+          } else { pendingCreates.current.delete(session.id); }
         });
     }
 
@@ -176,15 +187,16 @@ export function useSessions() {
   }, [user, currentSession]);
 
   const updateSession = useCallback((id: string, updates: Partial<ReadingSession>) => {
+    const originalId = id;
+    id = resolvedIds.current.get(id) || id;
+    if (pendingCreates.current.has(originalId)) pendingCreates.current.set(originalId, { ...pendingCreates.current.get(originalId), ...updates });
     setSessions(prev => prev.map(s =>
       s.id === id ? { ...s, ...updates, updatedAt: Date.now() } : s
     ));
-    if (currentSession?.id === id) {
-      setCurrentSession(prev => prev ? { ...prev, ...updates, updatedAt: Date.now() } : null);
-    }
+    setCurrentSession(prev => prev?.id === id ? { ...prev, ...updates, updatedAt: Date.now() } : prev);
 
     // Sync to cloud
-    if (user) {
+    if (user && !pendingCreates.current.has(originalId) && /^[0-9a-f-]{36}$/i.test(id)) {
       const dbUpdates: Record<string, any> = {};
       if (updates.name !== undefined) dbUpdates.name = updates.name;
       if (updates.text !== undefined) dbUpdates.text = updates.text;

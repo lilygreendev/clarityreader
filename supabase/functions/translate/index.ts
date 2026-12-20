@@ -179,7 +179,7 @@ serve(async (req) => {
       });
     }
     
-    console.log(`Translating from ${sourceLang} to ${targetLang}: ${text.substring(0, 50)}...`);
+    console.log(`Translating from ${sourceLang} to ${targetLang}, ${text.length} characters`);
 
     // Use Google Translate API (free tier via unofficial endpoint)
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;

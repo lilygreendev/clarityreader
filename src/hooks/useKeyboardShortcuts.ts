@@ -37,6 +37,8 @@ export function useKeyboardShortcuts({
         return;
       }
 
+      if (target.closest("button, [role=button], [role=tab], [role=combobox]")) return;
+
       // Space - toggle speech (when not in text field)
       if (e.code === "Space" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();

@@ -1,3 +1,5 @@
+import { requireAuth } from "@/lib/requireAuth";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Download, Share2, Link2, Check, Loader2, FileText, FileDown, Eye, Type, Palette, Highlighter, MessageSquare } from 'lucide-react';
@@ -39,6 +41,7 @@ export function ExportShare({
   annotations = [],
   highlights = [],
 }: ExportShareProps) {
+  const queryClient = useQueryClient();
   const [isSharing, setIsSharing] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -96,7 +99,7 @@ export function ExportShare({
   );
 
   const handleShare = useCallback(async () => {
-    if (!currentText) return;
+    if (!currentText || !(await requireAuth('sharing readings'))) return;
     setIsSharing(true);
     try {
       const shareData = {
@@ -125,6 +128,7 @@ export function ExportShare({
 
       if (error) throw error;
 
+      queryClient.invalidateQueries({ queryKey: ['my-shared-links'] });
       const url = `${window.location.origin}/shared/${data.id}`;
       setShareUrl(url);
 
@@ -158,13 +162,13 @@ export function ExportShare({
       {/* Export with format picker */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
+          <Button aria-label="Export"
             variant="outline"
             size="sm"
             className={cn('gap-1.5', isMobile ? 'h-8 px-2' : 'h-9 px-3')}
             title="Export text"
           >
-            <Download className={isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+            <Download aria-hidden="true" className={isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
             {!isMobile && <span className="text-xs">Export</span>}
           </Button>
         </DropdownMenuTrigger>
@@ -187,7 +191,7 @@ export function ExportShare({
       {/* Share / Send to friend */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button
+          <Button aria-label="Share"
             variant="outline"
             size="sm"
             className={cn('gap-1.5', isMobile ? 'h-8 px-2' : 'h-9 px-3')}

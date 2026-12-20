@@ -1,0 +1,1 @@
+DO $$ DECLARE job record; BEGIN FOR job IN SELECT jobid, command FROM cron.job WHERE jobname = 'backup-reading-sessions' LOOP PERFORM cron.alter_job(job.jobid, command := job.command || E'\nDELETE FROM public.reading_sessions_backup b WHERE NOT EXISTS (SELECT 1 FROM public.reading_sessions s WHERE s.id = b.id);'); END LOOP; END $$;

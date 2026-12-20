@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
@@ -59,17 +60,14 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
   const CurrentIcon = steps[currentStep].icon;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 backdrop-blur-sm animate-fade-in">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent onCloseAutoFocus={e => {
+        e.preventDefault();
+        const mobile = window.innerWidth < 768;
+        const target = document.querySelector<HTMLElement>(mobile ? '[aria-label="Expand sidebar"]' : '[aria-label="Reading text"]');
+        target?.focus();
+      }} aria-describedby={undefined} className="max-h-[90dvh] overflow-y-auto w-[calc(100%-2rem)] p-0">
       <div className="relative w-full max-w-md mx-4 bg-card rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-muted transition-colors"
-          aria-label="Close onboarding"
-        >
-          <X className="w-5 h-5 text-muted-foreground" />
-        </button>
-
         {/* Content */}
         <div className="p-8 pt-12">
           {/* Icon */}
@@ -78,9 +76,9 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
           </div>
 
           {/* Text */}
-          <h2 className="text-2xl font-bold text-center mb-3 font-display">
+          <DialogTitle className="text-2xl font-bold text-center mb-3 font-display">
             {steps[currentStep].title}
-          </h2>
+          </DialogTitle>
           <p className="text-muted-foreground text-center text-lg leading-relaxed font-reading">
             {steps[currentStep].description}
           </p>
@@ -129,6 +127,7 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
           </div>
         </div>
       </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

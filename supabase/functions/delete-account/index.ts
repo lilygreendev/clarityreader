@@ -27,7 +27,7 @@ serve(async (req) => {
     );
 
     // Delete all user-owned data first, then the auth user itself.
-    const tables = ['reading_sessions', 'shared_readings', 'profiles'] as const;
+    const tables = ['reading_sessions', 'reading_sessions_backup', 'shared_readings', 'profiles'] as const;
     for (const table of tables) {
       const column = table === 'shared_readings' ? 'created_by' : 'user_id';
       const { error } = await admin.from(table).delete().eq(column, userId);

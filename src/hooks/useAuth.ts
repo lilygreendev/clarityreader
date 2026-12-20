@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
@@ -8,6 +9,7 @@ interface Profile {
 }
 
 export function useAuth() {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -28,6 +30,7 @@ export function useAuth() {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (cancelled) return;
+      if (!session) queryClient.removeQueries({ queryKey: ["my-shared-links"] });
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -67,6 +70,7 @@ export function useAuth() {
   }, []);
 
   const signOut = useCallback(async () => {
+    queryClient.removeQueries({ queryKey: ["my-shared-links"] });
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

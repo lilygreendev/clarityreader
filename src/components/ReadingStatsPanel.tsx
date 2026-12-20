@@ -1,3 +1,4 @@
+import { localDay } from "@/lib/readingMetrics";
 import { memo, useMemo, useState, useEffect } from 'react';
 import { ReadingStats } from '@/hooks/useReadingStats';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, Area, AreaChart } from 'recharts';
@@ -41,14 +42,16 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
   };
 
   const todayStats = useMemo(() => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDay();
     return stats.dailyStats.find(d => d.date === today) || { wordsRead: 0, timeSpentMinutes: 0, wordsAdded: 0 };
   }, [stats.dailyStats]);
 
+  const todayEncountered = stats.encounteredDaily?.[localDay()] || 0;
+
   const goalProgress = useMemo(() => {
     if (!dailyGoal) return 0;
-    return Math.min(100, (todayStats.wordsRead / dailyGoal) * 100);
-  }, [todayStats.wordsRead, dailyGoal]);
+    return Math.min(100, (todayEncountered / dailyGoal) * 100);
+  }, [todayEncountered, dailyGoal]);
 
   const chartData = useMemo(() => {
     const last7Days = stats.dailyStats.slice(-7);
@@ -142,7 +145,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Target className="w-4 h-4 text-primary" />
-              <span className="text-xs font-medium">Daily Goal</span>
+              <span className="text-xs font-medium">Daily Encounter Goal</span>
             </div>
             <button
               onClick={() => setShowGoalSetup(true)}
@@ -153,7 +156,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span>{todayStats.wordsRead.toLocaleString()} / {dailyGoal.toLocaleString()} words</span>
+              <span>{todayEncountered.toLocaleString()} / {dailyGoal.toLocaleString()} words</span>
               {goalProgress >= 100 && (
                 <span className="flex items-center gap-1 text-green-600 font-medium">
                   <Check className="w-3 h-3" />
@@ -164,24 +167,29 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
             <Progress value={goalProgress} className="h-2" />
             {goalProgress < 100 && (
               <p className="text-[10px] text-muted-foreground">
-                {(dailyGoal - todayStats.wordsRead).toLocaleString()} words to go
+                {(dailyGoal - todayEncountered).toLocaleString()} words to go
               </p>
             )}
           </div>
         </div>
       )}
 
+      <div className="rounded-lg border p-3 text-sm space-y-1">
+        <p>{stats.encounteredWords || 0} words encountered</p>
+        <p>{Math.floor((stats.activeSeconds || 0) / 60)}m {(stats.activeSeconds || 0) % 60}s active time</p>
+        <p className="text-xs text-muted-foreground">Estimated from paragraphs reached by scrolling or speech, not proof of reading. Active time pauses when hidden or idle for one minute. Earlier totals are preserved below.</p>
+      </div>
       {/* Summary cards */}
       <div className="grid grid-cols-3 gap-2">
         <div className="bg-primary/10 rounded-lg p-2.5 text-center">
           <BookOpen className="w-4 h-4 mx-auto mb-1 text-primary" />
           <p className="text-lg font-bold text-primary">{stats.totalWordsRead.toLocaleString()}</p>
-          <p className="text-[10px] text-muted-foreground">Words Read</p>
+          <p className="text-[10px] text-muted-foreground">Words Loaded (legacy)</p>
         </div>
         <div className="bg-accent/10 rounded-lg p-2.5 text-center">
           <Clock className="w-4 h-4 mx-auto mb-1 text-accent" />
           <p className="text-lg font-bold text-accent">{formatTime(stats.totalTimeMinutes)}</p>
-          <p className="text-[10px] text-muted-foreground">Time Spent</p>
+          <p className="text-[10px] text-muted-foreground">Time Logged (legacy)</p>
         </div>
         <div className="bg-green-500/10 rounded-lg p-2.5 text-center">
           <Library className="w-4 h-4 mx-auto mb-1 text-green-600" />
@@ -195,7 +203,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
         <div className="space-y-4">
           {/* Words read chart */}
           <div className="bg-muted/30 rounded-lg p-3">
-            <p className="text-xs font-medium mb-2">Words Read (7 days)</p>
+            <p className="text-xs font-medium mb-2">Words Loaded (legacy days)</p>
             <div className="h-24">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData}>
@@ -207,7 +215,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
                   </defs>
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fontSize: 10 }} 
+                    tick={{ fontSize: 12, fill: "hsl(var(--foreground))" }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -241,7 +249,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
                 <BarChart data={chartData}>
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fontSize: 10 }}
+                    tick={{ fontSize: 12, fill: "hsl(var(--foreground))" }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -273,7 +281,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
                 <LineChart data={chartData}>
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fontSize: 10 }}
+                    tick={{ fontSize: 12, fill: "hsl(var(--foreground))" }}
                     axisLine={false}
                     tickLine={false}
                   />

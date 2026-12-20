@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
@@ -48,23 +49,20 @@ export function InitialSetupModal({ isOpen, onClose, onSelectPreset, currentPres
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 backdrop-blur-sm animate-fade-in">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent onCloseAutoFocus={e => {
+        e.preventDefault();
+        const mobile = window.innerWidth < 768;
+        const target = document.querySelector<HTMLElement>(mobile ? '[aria-label="Expand sidebar"]' : '[aria-label="Reading text"]');
+        target?.focus();
+      }} aria-describedby={undefined} className="max-h-[90dvh] overflow-y-auto w-[calc(100%-2rem)] p-0">
       <div className="relative w-full max-w-lg mx-4 bg-card rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-muted transition-colors z-10"
-          aria-label="Close setup"
-        >
-          <X className="w-5 h-5 text-muted-foreground" />
-        </button>
-
         {/* Header */}
         <div className="p-8 pb-4 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-primary/10 flex items-center justify-center">
             <Sparkles className="w-8 h-8 text-primary" />
           </div>
-          <h2 className="text-2xl font-bold font-display mb-2">Welcome to Clarity Reader</h2>
+          <DialogTitle className="text-2xl font-bold font-display mb-2">Welcome to Clarity Reader</DialogTitle>
           <p className="text-muted-foreground font-reading">
             Choose a reading mode that suits your needs. You can always change this later in settings.
           </p>
@@ -120,6 +118,7 @@ export function InitialSetupModal({ isOpen, onClose, onSelectPreset, currentPres
           </div>
         </div>
       </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

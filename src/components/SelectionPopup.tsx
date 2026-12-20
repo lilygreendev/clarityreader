@@ -201,7 +201,7 @@ export function SelectionPopup({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
-                    onClick={handleCopy}
+                    aria-label="Copy to clipboard" onClick={handleCopy}
                     className="p-1 rounded-md hover:bg-muted transition-colors"
                   >
                     {copied ? (
@@ -216,7 +216,7 @@ export function SelectionPopup({
                 </TooltipContent>
               </Tooltip>
               <button
-                onClick={onClose}
+                aria-label="Close selection tools" onClick={onClose}
                 className="p-1 rounded-md hover:bg-muted transition-colors"
               >
                 <X className="w-4 h-4 text-muted-foreground" />
@@ -230,7 +230,7 @@ export function SelectionPopup({
           {/* Translate with language selector */}
           <div className="flex gap-1.5 sm:gap-2">
             <Select value={lastTranslateLang} onValueChange={onLanguageChange}>
-              <SelectTrigger className="flex-1 h-8 sm:h-9 text-xs sm:text-sm">
+              <SelectTrigger aria-label="Selection translation language" className="flex-1 h-11 sm:h-11 text-xs sm:text-sm">
                 <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5" />
                 <SelectValue placeholder="Translate to..." />
               </SelectTrigger>
@@ -245,7 +245,7 @@ export function SelectionPopup({
             <Button 
               onClick={handleTranslate} 
               disabled={isLoading}
-              className="shrink-0 h-8 sm:h-9 px-3 text-xs sm:text-sm"
+              className="shrink-0 h-11 sm:h-11 px-3 text-xs sm:text-sm"
             >
               {isLoading && activeAction === 'translate' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -261,7 +261,7 @@ export function SelectionPopup({
               variant="outline"
               onClick={handleDefine}
               disabled={isLoading}
-              className="flex-1 h-10 sm:h-11 text-sm gap-2"
+              className="flex-1 h-11 sm:h-11 text-sm gap-2"
             >
               {isLoading && activeAction === 'define' ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -276,7 +276,7 @@ export function SelectionPopup({
               variant="outline"
               onClick={handleSimplify}
               disabled={isLoading}
-              className="flex-1 h-10 sm:h-11 text-sm gap-2"
+              className="flex-1 h-11 sm:h-11 text-sm gap-2"
             >
               {isLoading && activeAction === 'simplify' ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -291,8 +291,8 @@ export function SelectionPopup({
               <TooltipTrigger asChild>
                 <Button
                   variant={isSpeakingDocument ? "default" : "outline"}
-                  onClick={handleSpeak}
-                  className={cn("h-10 sm:h-11 w-14 px-0", isSpeakingDocument && "bg-primary")}
+                  aria-label={isSpeakingDocument ? "Stop reading" : "Read from here"} onClick={handleSpeak}
+                  className={cn("h-11 sm:h-11 w-14 px-0", isSpeakingDocument && "bg-primary")}
                 >
                   {isSpeakingDocument ? (
                     <Square className="w-5 h-5 shrink-0" />
@@ -310,8 +310,8 @@ export function SelectionPopup({
                 <TooltipTrigger asChild>
                   <Button
                     variant={isHighlighted ? "default" : "outline"}
-                    onClick={handleToggleHighlight}
-                    className={cn("h-10 sm:h-11 w-14 px-0", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
+                    aria-label={isHighlighted ? "Remove highlight" : "Highlight"} onClick={handleToggleHighlight}
+                    className={cn("h-11 sm:h-11 w-14 px-0", isHighlighted && "bg-yellow-500 hover:bg-yellow-600")}
                   >
                     <Highlighter className="w-5 h-5 shrink-0" />
                   </Button>
@@ -326,9 +326,9 @@ export function SelectionPopup({
                 <TooltipTrigger asChild>
                   <Button
                     variant="outline"
-                    onClick={handleAddToDictionary}
+                    aria-label="Add to dictionary" onClick={handleAddToDictionary}
                     disabled={isLoading && activeAction === 'dictionary'}
-                    className="h-10 sm:h-11 w-14 px-0"
+                    className="h-11 sm:h-11 w-14 px-0"
                   >
                     {isLoading && activeAction === 'dictionary' ? (
                       <Loader2 className="w-5 h-5 animate-spin shrink-0" />

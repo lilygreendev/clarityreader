@@ -311,3 +311,17 @@
     background: hsl(var(--muted-foreground) / 0.35);
   }
 }
+
+@layer utilities {
+  @media (hover: none) { .reading-chunk button { opacity: 1 !important; min-width: 44px; min-height: 44px; } }
+  @media (max-width: 767px) {
+    [data-tour="reading-toolbar"] button, .selection-popup button { min-width: 44px; min-height: 44px; }
+    [role="tablist"] button { min-height: 44px; }
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    [data-tour="reading-toolbar"] > div > div:first-child { display: none; }
+    [data-tour="reading-toolbar"] { padding: 8px; }
+    [data-tour="reading-toolbar"] > div { gap: 4px; }
+    [data-tour="reading-toolbar"] .flex-wrap { gap: 3px; flex-wrap: nowrap; }
+  }
+}

@@ -1,5 +1,9 @@
-# Account settings
-- [x] Add email and password settings in the account menu.
-- [x] Add administrator-only whole-app backup scheduling.
-- [ ] Grant administrator access once the owner supplies their Clarity Reader account (blocked: account not identified).
-- [ ] Verify signed-in saving and comments after sign-out and sign-in (blocked: owner account not identified and no preview sign-in available; comment restoration tests pass).
+# Approved reader releases
+- [x] 2A Entry, draft persistence, accessible reader and guest speech.
+- [x] 2B Panels and responsive controls.
+- [x] 2C Estimated encountered words and active time, retaining legacy totals.
+- [x] 3 Saved-session catalog and position.
+- [x] 4 Sharing management, backup deletion and accurate privacy copy.
+- [x] 6 Extension handoff and opt-in analytics.
+- [x] Regression checks and rollback notes.
+- [ ] Owner administrator role and signed-in cloud round trip (waits on account identification).

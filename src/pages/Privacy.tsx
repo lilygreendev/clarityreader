@@ -8,23 +8,24 @@ const SECTIONS = [
     title: "How AI text is handled",
     body: [
       "When you use AI features — simplification, dictionary definitions, translation, or scanned-document text recognition — the text you select is sent to our AI providers over an encrypted connection, processed, and the result is returned to you.",
-      "We do not store the text you send to AI features, and it is not used to train AI models. AI requests are only made when you explicitly ask for them, and most AI features require you to be signed in so we can prevent abuse.",
+      "Simplification and scanned-PDF recognition use the Lovable AI Gateway. Translation first sends text to Google (in a request URL), with an AI fallback. Dictionary words go to dictionaryapi.dev. Provider retention and training policies have not been independently verified here; avoid sending sensitive information. These actions do not save your reading as a session automatically.",
     ],
   },
+  { icon: Brain, title: "Speech and voice notes", body: ["Guests use browser speech voices without a MiniMax request. Signed-in users choosing MiniMax send text to MiniMax through Lovable Cloud. Browser speech synthesis and voice-note recognition depend on your browser and selected voice and may use remote services; offline support is not guaranteed."] },
   {
     icon: Link2,
     title: "Shared links stay private",
     body: [
-      "When you share a reading, we generate a link with a random, unguessable address. There is no public list or directory of shared readings — only people you give the link to can open it.",
-      "Shared readings can only be read through their exact link. They cannot be searched, browsed, or enumerated by anyone else. You can delete a shared reading at any time, which permanently breaks the link.",
+      "When you share a reading, we generate a link with a random, unguessable address. There is no public list or directory of shared readings — anyone with the link can open it, including someone it is forwarded to.",
+      "Shared readings can only be read through their exact link. There is no public catalog, but these are not password-protected links. Use “My shared links” in the account menu to delete a link. Links have no automatic expiry.",
     ],
   },
   {
     icon: HardDrive,
     title: "Local storage stays on your device",
     body: [
-      "Clarity Reader works without an account. Your reading text, bookmarks, highlights, annotations, reading goals, and settings are stored in your browser's local storage on your own device.",
-      "Local data is never uploaded to our servers. If you clear your browser data or switch devices, that local content is gone — we have no copy of it. Sign in and save sessions to the cloud if you want them synced and backed up.",
+      "Clarity Reader works without an account. Saved guest sessions, words, highlights, annotations, goals and settings use browser local storage. Your unsaved draft uses tab storage and survives a reload, but is not a cloud backup.",
+      "Pasting and typing alone do not send text to our servers. Importing a file sends the entire file to Lovable Cloud for extraction; importing a link sends the URL. Signing in automatically uploads locally saved sessions for sync. Browser storage can be read by anyone using the same browser profile; clearing it removes your local copies.",
     ],
   },
   {
@@ -32,7 +33,7 @@ const SECTIONS = [
     title: "Your account data",
     body: [
       "If you create an account, we store only your email, display name, and the reading sessions you choose to save. Your saved sessions are protected by row-level security — no other user can read, change, or delete them.",
-      "We collect minimal, anonymous usage events (for example, which features are opened) to improve the app. These events contain no reading content and cannot be read back by anyone.",
+      "Optional extension usage events contain a random browser identifier and user agent, not reading content. You can turn these off in Help. Existing analytics and their backups have no configured automatic expiry. Hosting and request logs are separate; our request logs may contain IP addresses and error details.",
     ],
   },
   {
@@ -40,15 +41,15 @@ const SECTIONS = [
     title: "Delete your data anytime",
     body: [
       "You can permanently delete your account and everything attached to it — your profile, all saved reading sessions, and all shared readings — from the account menu under “Delete account & data”.",
-      "Deletion is immediate and irreversible. Local data on your device can be removed by clearing your browser storage.",
+      "Account deletion also removes reading backup-table copies. It cannot erase data already sent to providers, forwarded copies, operational logs or any infrastructure recovery snapshots. Local data on this browser is cleared after successful deletion.",
     ],
   },
   {
     icon: ShieldCheck,
     title: "How we protect everything",
     body: [
-      "All traffic is encrypted with HTTPS. Sign-in uses passwordless email links or Google — we never store passwords. Two-factor authentication is available in the account menu under “Security”.",
-      "Uploaded files are size-limited and validated, web content is fetched with protections against internal-network attacks, and all rendered text is sanitized to block malicious code. Our database is backed up automatically every day.",
+      "All traffic is encrypted with HTTPS. Sign-in supports email links, Google and passwords handled by Cloud Auth, not application tables. Two-factor authentication is available in the account menu under “Security”.",
+      "Uploaded files are size-limited and validated, web content is fetched with protections against internal-network attacks, and all rendered text is sanitized to block malicious code. Reading sessions and usage events are copied nightly into private backup tables in the same database; this is not an independent disaster-recovery copy.",
     ],
   },
 ];

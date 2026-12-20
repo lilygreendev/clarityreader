@@ -1,3 +1,5 @@
+import { SharedLinks } from "./SharedLinks";
+import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -50,6 +52,7 @@ interface HeaderProps {
 }
 export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, user, profile, onSignIn, onSignOut }: HeaderProps) {
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
   const avatarUrl = profile?.avatar_url || undefined;
@@ -58,15 +61,15 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
   return (
     <header className="border-b border-border bg-card sticky top-0 z-40">
       <div className="px-2 sm:px-3">
-        <div className="flex items-center justify-between h-14">
+        <div className="flex items-center justify-between gap-2 min-h-14">
           {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="w-9 h-9 shrink-0 rounded-lg bg-primary flex items-center justify-center">
               <BookOpen className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-lg font-bold font-display leading-none">Clarity Reader </p>
-              <p className="text-xs text-muted-foreground">Accessible Reading Tool</p>
+              <p className="text-sm sm:text-lg font-bold font-display leading-tight">Clarity Reader </p>
+              <p className="hidden md:block text-xs text-muted-foreground">Accessible Reading Tool</p>
             </div>
           </div>
 
@@ -77,7 +80,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
               <Languages className="w-4 h-4 text-muted-foreground hidden sm:block" />
               <span className="text-xs text-muted-foreground hidden sm:inline">Translate</span>
               <Select value={translateLang} onValueChange={onTranslateLangChange}>
-                <SelectTrigger className="h-9 w-[120px] text-xs">
+                <SelectTrigger aria-label="Translation language" className="h-11 w-[92px] sm:w-[120px] text-xs">
                   <SelectValue placeholder="Language" />
                 </SelectTrigger>
                 <SelectContent>
@@ -91,14 +94,14 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
             </div>
 
             {/* Help / Tour Button */}
-            <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-9 w-9 p-0" title="Help & Tour" aria-label="Help and tour">
+            <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-11 w-11 shrink-0 p-0" title="Help & Tour" aria-label="Help and tour">
               <HelpCircle className="w-4 h-4" />
             </Button>
             {/* Auth */}
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-full" aria-label={`Account menu for ${displayName}`}>
+                  <Button variant="ghost" size="sm" className="h-11 w-11 shrink-0 p-0 rounded-full" aria-label={`Account menu for ${displayName}`}>
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={avatarUrl} alt={displayName} />
                       <AvatarFallback className="text-xs bg-primary/10 text-primary">{initials}</AvatarFallback>
@@ -121,6 +124,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
                       Privacy
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setLinksOpen(true)}>My shared links</DropdownMenuItem>
                   <DropdownMenuItem onClick={onSignOut} className="gap-2">
                     <LogOut className="w-4 h-4" />
                     Sign out
@@ -132,7 +136,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button variant="outline" size="sm" onClick={onSignIn} className="h-9 gap-1.5">
+              <Button variant="outline" size="sm" onClick={onSignIn} aria-label="Sign in" className="h-11 min-w-11 px-2 gap-1.5">
                 <User className="w-4 h-4" />
                 <span className="hidden sm:inline">Sign in</span>
               </Button>
@@ -140,6 +144,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
           </div>
         </div>
       </div>
+<Dialog open={linksOpen} onOpenChange={setLinksOpen}><DialogContent aria-describedby={undefined}><DialogTitle>My shared links</DialogTitle>{linksOpen && <SharedLinks userId={user?.id} />}</DialogContent></Dialog>
       <SecuritySettings isOpen={securityOpen} onClose={() => setSecurityOpen(false)} />
       <DeleteAccountDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </header>

@@ -10,7 +10,8 @@ interface TextInputProps {
   onSubmit: (text: string) => void;
   onClear: () => void;
   hasContent: boolean;
-  initialText?: string;
+  value: string;
+  onChange: (text: string) => void;
 }
 const SAMPLE_TEXT = `Reading should be accessible to everyone, regardless of their learning differences or native language.
 
@@ -23,18 +24,12 @@ export const TextInput = memo(function TextInput({
   onSubmit,
   onClear,
   hasContent,
-  initialText
+  value: text,
+  onChange: setText
 }: TextInputProps) {
-  const [text, setText] = useState(initialText || '');
   const [url, setUrl] = useState('');
   const [isLoadingUrl, setIsLoadingUrl] = useState(false);
   useEffect(() => {
-    if (initialText) {
-      setText(initialText);
-    }
-  }, [initialText]);
-  useEffect(() => {
-    if (!text.trim()) return;
     const timer = setTimeout(() => {
       onSubmit(text);
     }, 500);
@@ -145,7 +140,7 @@ export const TextInput = memo(function TextInput({
             Try Sample
           </Button>
         </div>
-        <Textarea value={text} onChange={e => setText(e.target.value)} placeholder="Start typing or paste your text here..." className="resize-none text-sm leading-relaxed h-28 bg-background" />
+        <Textarea value={text} onChange={e => setText(e.target.value)} placeholder="Start typing or paste your text here..." aria-label="Reading text" className="resize-y text-sm leading-relaxed min-h-40 bg-background" />
       </div>
     </div>;
 });

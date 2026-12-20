@@ -66,7 +66,7 @@ export function ReadingToolbar({
           size="icon"
           onClick={onSkipBackward}
           disabled={!hasContent || (!isSpeaking && !isPaused)}
-          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
+          className={cn("rounded-md", isMobile ? "w-11 h-11" : "w-8 h-8")}
           title="Skip backward"
         >
           <Rewind className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
@@ -78,7 +78,7 @@ export function ReadingToolbar({
           size="icon"
           className={cn(
             "rounded-full transition-all",
-            isMobile ? "w-8 h-8" : "w-10 h-10",
+            isMobile ? "w-11 h-11" : "w-10 h-10",
             isLoading && "animate-pulse",
             isPlaying && "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
           )}
@@ -98,7 +98,7 @@ export function ReadingToolbar({
           size="icon"
           onClick={onSkipForward}
           disabled={!hasContent || (!isSpeaking && !isPaused)}
-          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
+          className={cn("rounded-md", isMobile ? "w-11 h-11" : "w-8 h-8")}
           title="Skip forward"
         >
           <FastForward className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
@@ -108,7 +108,7 @@ export function ReadingToolbar({
       {/* Speed Control */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className={cn("gap-1.5", isMobile ? "h-8 px-2" : "h-9 px-3")}>
+          <Button variant="outline" size="sm" className={cn("gap-1.5", isMobile ? "h-11 px-2" : "h-9 px-3")}>
             <Volume2 className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
             <span className="text-xs font-medium tabular-nums">{speed.toFixed(1)}x</span>
           </Button>
@@ -131,7 +131,7 @@ export function ReadingToolbar({
       </Popover>
 
       {/* Divider - hide on mobile */}
-      {!isMobile && <div className="w-px h-6 bg-border" />}
+      {!isMobile && <div className="hidden lg:block w-px h-6 bg-border" />}
 
       {/* Font Size Controls */}
       <div className={cn("flex items-center gap-0.5 sm:gap-1 bg-muted/50 rounded-lg p-0.5 sm:p-1")}>
@@ -139,7 +139,7 @@ export function ReadingToolbar({
           variant="ghost"
           size="icon"
           onClick={() => onFontSizeChange(Math.max(14, fontSize - 2))}
-          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
+          className={cn("rounded-md", isMobile ? "w-11 h-11" : "w-8 h-8")}
           title="Decrease font size"
         >
           <Minus className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
@@ -151,7 +151,7 @@ export function ReadingToolbar({
           variant="ghost"
           size="icon"
           onClick={() => onFontSizeChange(Math.min(36, fontSize + 2))}
-          className={cn("rounded-md", isMobile ? "w-7 h-7" : "w-8 h-8")}
+          className={cn("rounded-md", isMobile ? "w-11 h-11" : "w-8 h-8")}
           title="Increase font size"
         >
           <Plus className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
@@ -159,24 +159,25 @@ export function ReadingToolbar({
       </div>
 
       {/* Divider - hide on mobile */}
-      {!isMobile && <div className="w-px h-6 bg-border" />}
+      {!isMobile && <div className="hidden lg:block w-px h-6 bg-border" />}
 
       {/* Theme Toggle */}
       <Button
         variant="outline"
         size="sm"
+        aria-label={theme === "dark" ? "Light theme" : "Dark theme"}
         onClick={onThemeToggle}
-        className={cn("gap-1.5", isMobile ? "h-8 px-2" : "h-9 px-3")}
+        className={cn("gap-1.5", isMobile ? "h-11 px-2" : "h-9 px-3")}
       >
         {theme === 'dark' ? (
           <>
             <Sun className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
-            {!isMobile && <span className="text-xs">Light</span>}
+            {!isMobile && <span className="hidden lg:inline text-xs">Light</span>}
           </>
         ) : (
           <>
             <Moon className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
-            {!isMobile && <span className="text-xs">Dark</span>}
+            {!isMobile && <span className="hidden lg:inline text-xs">Dark</span>}
           </>
         )}
       </Button>

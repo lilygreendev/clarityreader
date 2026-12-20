@@ -17,6 +17,7 @@ interface SessionManagerProps {
   onSave: (name: string, text: string, annotations: Annotation[], highlights: SessionHighlight[]) => void;
   onLoad: (id: string) => void;
   onDelete: (id: string) => void;
+  onRename: (id: string, name: string) => void;
   currentText: string;
   currentAnnotations: Annotation[];
   currentHighlights: SessionHighlight[];
@@ -27,7 +28,7 @@ export function SessionManager({
   currentSession, 
   onSave, 
   onLoad, 
-  onDelete,
+  onDelete, onRename,
   currentText,
   currentAnnotations,
   currentHighlights
@@ -78,7 +79,7 @@ export function SessionManager({
 
       {isExpanded && sessions.length > 0 && (
         <div className="space-y-1 max-h-32 overflow-y-auto">
-          {sessions.slice(0, 5).map(session => (
+          {sessions.map(session => (
             <div 
               key={session.id}
               className={`flex items-center justify-between p-2 rounded-md text-xs ${
@@ -97,7 +98,12 @@ export function SessionManager({
                   {formatDate(session.updatedAt)}
                 </span>
               </button>
+              <Button variant="ghost" size="sm" aria-label={`Rename ${session.name}`} onClick={() => {
+                const name = window.prompt('Session name', session.name)?.trim();
+                if (name) onRename(session.id, name);
+              }}>Rename</Button>
               <Button
+                aria-label={`Delete ${session.name}`}
                 variant="ghost"
                 size="sm"
                 onClick={() => onDelete(session.id)}

@@ -1,3 +1,4 @@
+import { positionPercent } from "@/lib/readingMetrics";
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
 import { translateText } from '@/lib/freeLookup';
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
@@ -27,6 +28,10 @@ interface ReadingDisplayProps {
   onAddToDictionary?: (word: string, definition: string) => void;
   ttsEngine?: TTSEngine;
   minimaxVoice?: string;
+  sessionId?: string;
+  initialProgress?: number;
+  onPositionChange?: (progress: number) => void;
+  onEncounter?: (key: string, extent: number) => void;
 }
 
 export interface ReadingDisplayRef {
@@ -94,6 +99,7 @@ const ChunkItem = memo(function ChunkItem({
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
+  const noteTriggerRef = useRef<HTMLButtonElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   const startVoiceInput = () => {
@@ -127,6 +133,7 @@ const ChunkItem = memo(function ChunkItem({
       onAddAnnotation(noteText.trim());
       setNoteText('');
       setShowNoteInput(false);
+      noteTriggerRef.current?.focus();
       toast.success('Note saved');
     }
   };
@@ -195,6 +202,7 @@ const ChunkItem = memo(function ChunkItem({
               "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-primary/10",
               simplifiedContent && 'opacity-100 text-primary bg-primary/10'
             )}
+            aria-label={simplifiedContent ? "Show original simplification" : "Simplify text"}
             title={simplifiedContent ? 'Show original' : 'Simplify text'}
           >
             {isSimplifying ? (
@@ -210,6 +218,7 @@ const ChunkItem = memo(function ChunkItem({
               "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-blue-500/10",
               translatedContent && 'opacity-100 text-blue-600 bg-blue-500/10'
             )}
+            aria-label={translatedContent ? "Show original translation" : "Translate"}
             title={translatedContent ? 'Show original' : 'Translate'}
           >
             {isTranslating ? (
@@ -219,11 +228,13 @@ const ChunkItem = memo(function ChunkItem({
             )}
           </button>
           <button
+            ref={noteTriggerRef}
             onClick={() => setShowNoteInput(!showNoteInput)}
             className={cn(
               "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-amber-500/10",
               showNoteInput && 'opacity-100 text-amber-600 bg-amber-500/10'
             )}
+            aria-label="Add note"
             title="Add note"
           >
             <MessageSquarePlus className="w-4 h-4" />
@@ -258,7 +269,7 @@ const ChunkItem = memo(function ChunkItem({
             <Button size="sm" className="flex-1 h-7 text-xs" onClick={handleSaveNote} disabled={!noteText.trim()}>
               Save Note
             </Button>
-            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setShowNoteInput(false); setNoteText(''); }}>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setShowNoteInput(false); setNoteText(''); noteTriggerRef.current?.focus(); }}>
               Cancel
             </Button>
           </div>
@@ -276,7 +287,7 @@ const ChunkItem = memo(function ChunkItem({
               </div>
               <button
                 onClick={() => onRemoveAnnotation(ann.id)}
-                className="p-0.5 hover:bg-amber-200 dark:hover:bg-amber-800 rounded"
+                aria-label="Delete note" className="p-0.5 hover:bg-amber-200 dark:hover:bg-amber-800 rounded"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -302,6 +313,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   onAddToDictionary,
   ttsEngine: ttsEngineProp,
   minimaxVoice: minimaxVoiceProp,
+  sessionId, initialProgress = 0, onPositionChange, onEncounter,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -365,6 +377,45 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     
     return 0; // Default to first chunk when speaking
   }, [isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, progress, chunkWordOffsets, totalWordCount, chunks.length]);
+
+  const restoredSession = useRef<string | undefined>();
+  useEffect(() => {
+    if (!chunks.length) { restoredSession.current = undefined; return; }
+    if (sessionId && restoredSession.current !== sessionId && chunks.length) {
+      restoredSession.current = sessionId;
+      const i = Math.round(initialProgress / 100 * Math.max(0, chunks.length - 1));
+      chunkRefs.current[i]?.scrollIntoView({ block: 'start' });
+    }
+  }, [sessionId, chunks]);
+
+  useEffect(() => {
+    const scroller = scrollContainerRef?.current;
+    if (!scroller || !chunks.length) return;
+    const key = chunks.map(c => c.id).join(':');
+    const report = () => {
+      const rect = scroller.getBoundingClientRect();
+      let last = -1;
+      let first = -1;
+      chunkRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const b = el.getBoundingClientRect();
+        if (b.top < rect.bottom && b.bottom > rect.top) { last = i; if (first < 0) first = i; }
+      });
+      if (last >= 0) {
+        onEncounter?.(key, chunkWordOffsets[last] + chunks[last].content.split(/\s+/).filter(Boolean).length);
+        onPositionChange?.(positionPercent(first, chunks.length));
+      }
+    };
+    const timer = window.setTimeout(report, 100);
+    scroller.addEventListener('scroll', report);
+    return () => { clearTimeout(timer); scroller.removeEventListener('scroll', report); };
+  }, [chunks, sessionId, onEncounter]);
+
+  useEffect(() => {
+    if (activeTtsChunkIndex >= 0) {
+      onEncounter?.(chunks.map(c => c.id).join(':'), chunkWordOffsets[activeTtsChunkIndex] + chunks[activeTtsChunkIndex].content.split(/\s+/).filter(Boolean).length);
+    }
+  }, [activeTtsChunkIndex, chunks, onEncounter]);
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
@@ -657,13 +708,13 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
   if (chunks.length === 0) {
     return (
-      <div className="h-full flex flex-col">
+      <div className="h-full flex flex-col" tabIndex={-1} data-reader-focus>
         <div className="mb-3">
           <h2 className="text-base font-semibold">Reading View</h2>
           <p className="text-xs text-muted-foreground">Select any text for translation, definitions, or simplified explanations</p>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-muted-foreground/60 text-sm">Enter or upload text to begin</p>
+          <p className="text-muted-foreground text-sm">Enter or upload text to begin</p>
         </div>
       </div>
     );
@@ -710,6 +761,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         ref={containerRef}
         className="flex-1 overflow-y-auto pr-2 space-y-3"
         onMouseUp={handleMouseUp}
+        onTouchEnd={() => window.setTimeout(handleMouseUp, 0)}
         style={{
           fontSize: `${settings.fontSize}px`,
           letterSpacing: `${settings.letterSpacing}em`,
@@ -723,7 +775,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         }}
       >
         {chunks.map((chunk, index) => (
-          <div key={chunk.id} ref={el => chunkRefs.current[index] = el}>
+          <div key={chunk.id} tabIndex={-1} data-paragraph-id={chunk.id} ref={el => chunkRefs.current[index] = el}>
             <ChunkItem
               chunk={chunk}
               settings={settings}
@@ -749,6 +801,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         <SelectionPopup
           data={selection}
           onClose={() => {
+            const i = chunks.findIndex(c => c.id === selectedChunkId);
+            if (i >= 0) chunkRefs.current[i]?.focus({ preventScroll: true });
             setSelection(null);
             setSelectedChunkId(null);
           }}

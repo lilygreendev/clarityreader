@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { REQUIRE_AUTH_EVENT } from "@/lib/requireAuth";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
@@ -58,23 +60,24 @@ const Index = () => {
   }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(!isMobile);
+  const [showSidebar, setShowSidebar] = useState(() => window.innerWidth >= 768);
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [showTour, setShowTour] = useState(false);
   const [showHelpMenu, setShowHelpMenu] = useState(false);
   const [showVideoTutorials, setShowVideoTutorials] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
-  const [chunks, setChunks] = useState<TextChunk[]>([]);
-  const [currentText, setCurrentText] = useState("");
+  const [chunks, setChunks] = useState<TextChunk[]>(() => chunkText(sessionStorage.getItem("clearread-draft") || ""));
+  const [currentText, setCurrentText] = useState(() => sessionStorage.getItem("clearread-draft") || "");
+  const [draft, setDraft] = useState(() => sessionStorage.getItem("clearread-draft") || "");
   const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false, browserVoices: [] as SpeechSynthesisVoice[] });
   const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
   const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
-  const { sessions, currentSession, createSession, loadSession, deleteSession } = useSessions();
+  const { sessions, currentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
   const { savedWords, addWord, removeWord } = useDictionary();
   const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
-  const { stats, startSession, endSession, recordWordsRead, recordWordAdded, resetStats } = useReadingStats();
+  const { stats, recordEncountered, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, setHighlightsFromSession, toggleHighlight, isHighlighted } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
   const readingContainerRef = useRef<HTMLDivElement>(null);
@@ -102,26 +105,14 @@ const Index = () => {
     const hasSeenInitialSetup = localStorage.getItem(INITIAL_SETUP_KEY);
     
     if (!hasSeenOnboarding) {
-      setShowOnboarding(true);
+      setShowInitialSetup(true);
     } else if (!hasSeenInitialSetup) {
       setShowInitialSetup(true);
     }
   }, []);
 
 
-  // Track reading session
-  useEffect(() => {
-    if (chunks.length > 0) {
-      startSession();
-      const wordCount = chunks.reduce((acc, chunk) => acc + chunk.content.split(/\s+/).length, 0);
-      recordWordsRead(wordCount);
-    }
-    return () => {
-      if (chunks.length > 0) {
-        endSession();
-      }
-    };
-  }, [chunks.length]);
+  useEffect(() => { sessionStorage.setItem("clearread-draft", draft); }, [draft]);
 
   const handleCloseOnboarding = () => {
     setShowOnboarding(false);
@@ -137,6 +128,7 @@ const Index = () => {
   const handleCloseInitialSetup = () => {
     setShowInitialSetup(false);
     localStorage.setItem(INITIAL_SETUP_KEY, "true");
+    localStorage.setItem(ONBOARDING_KEY, "true");
   };
 
   const handleSelectPreset = (presetId: string) => {
@@ -151,6 +143,7 @@ const Index = () => {
 
   const handleTextSubmit = useCallback((text: string) => {
     setCurrentText(text);
+    setDraft(text);
     const processedChunks = chunkText(text);
     setChunks(processedChunks);
   }, []);
@@ -167,8 +160,10 @@ const Index = () => {
       window.history.replaceState({}, "", window.location.pathname);
     } else if (urlParam) {
       trackEvent("extension_read_page", { source: "url_param" });
-      const event = new CustomEvent("clarity-extract-url", { detail: urlParam });
-      window.dispatchEvent(event);
+      supabase.functions.invoke('extract-url', { body: { url: urlParam } }).then(({ data, error }) => {
+        if (!error && data?.text) handleTextSubmit(data.text);
+        else toast.error('Could not import this page. Try pasting its text.');
+      });
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, [handleTextSubmit]);
@@ -176,6 +171,7 @@ const Index = () => {
   const handleClear = useCallback(() => {
     setChunks([]);
     setCurrentText("");
+    setDraft("");
   }, []);
 
   const handleLoadSession = useCallback(
@@ -183,6 +179,7 @@ const Index = () => {
       const session = loadSession(id);
       if (session) {
         setCurrentText(session.text);
+        setDraft(session.text);
         const restoredChunks = chunkText(session.text);
         setChunks(restoredChunks);
         // Restore annotations and highlights from session
@@ -192,6 +189,10 @@ const Index = () => {
     },
     [loadSession, setAnnotationsFromSession, setHighlightsFromSession],
   );
+
+  useEffect(() => {
+    if (currentSession) updateSession(currentSession.id, { annotations, highlights });
+  }, [annotations, highlights]);
 
   const handleSaveSession = useCallback(
     (name: string, text: string, sessionAnnotations: typeof annotations, sessionHighlights: typeof highlights) => {
@@ -276,9 +277,17 @@ const Index = () => {
             isMobile ? "w-full" : "w-[340px]"
           )}>
             {/* Tabs */}
-            <div className="flex border-b border-border bg-muted/30">
+            <div role="tablist" aria-label="Reader panels" onKeyDown={e => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+                e.preventDefault();
+                const names = ['input', 'settings', 'dictionary', 'stats'] as const;
+                const i = names.indexOf(activeTab);
+                const next = e.key === 'Home' ? 0 : e.key === 'End' ? 3 : (i + (e.key === 'ArrowRight' ? 1 : 3)) % 4;
+                setActiveTab(names[next]);
+                document.getElementById(`tab-${names[next]}`)?.focus();
+              }} className="flex border-b border-border bg-muted/30">
               <button
-                onClick={() => setActiveTab("input")}
+                role="tab" tabIndex={activeTab === "input" ? 0 : -1} id="tab-input" aria-label="Input" aria-selected={activeTab === "input"} aria-controls="tool-panel" onClick={() => setActiveTab("input")}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "input"
@@ -290,7 +299,7 @@ const Index = () => {
                 <span className="hidden sm:inline">Input</span>
               </button>
               <button
-                onClick={() => setActiveTab("settings")}
+                role="tab" tabIndex={activeTab === "settings" ? 0 : -1} id="tab-settings" aria-label="Settings" aria-selected={activeTab === "settings"} aria-controls="tool-panel" onClick={() => setActiveTab("settings")}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "settings"
@@ -302,7 +311,7 @@ const Index = () => {
                 <span className="hidden sm:inline">Settings</span>
               </button>
               <button
-                onClick={() => setActiveTab("dictionary")}
+                role="tab" tabIndex={activeTab === "dictionary" ? 0 : -1} id="tab-dictionary" aria-label="Words" aria-selected={activeTab === "dictionary"} aria-controls="tool-panel" onClick={() => setActiveTab("dictionary")}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "dictionary"
@@ -314,7 +323,7 @@ const Index = () => {
                 <span className="hidden sm:inline">Words</span>
               </button>
               <button
-                onClick={() => setActiveTab("stats")}
+                role="tab" tabIndex={activeTab === "stats" ? 0 : -1} id="tab-stats" aria-label="Stats" aria-selected={activeTab === "stats"} aria-controls="tool-panel" onClick={() => setActiveTab("stats")}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "stats"
@@ -328,14 +337,15 @@ const Index = () => {
             </div>
 
             {/* Tab Content */}
-            <div className="flex-1 p-4 overflow-y-auto">
+            <div id="tool-panel" role="tabpanel" aria-labelledby={`tab-${activeTab}`} className="flex-1 p-4 overflow-y-auto">
               {activeTab === "input" ? (
                 <div className="space-y-6" data-tour="text-input">
                   <TextInput
                     onSubmit={handleTextSubmit}
                     onClear={handleClear}
                     hasContent={chunks.length > 0}
-                    initialText={currentSession?.text}
+                    value={draft}
+                    onChange={setDraft}
                   />
                   <CloudImport onTextExtracted={(text, name) => handleTextSubmit(text)} />
 
@@ -352,6 +362,7 @@ const Index = () => {
                         onSave={handleSaveSession}
                         onLoad={handleLoadSession}
                         onDelete={deleteSession}
+                        onRename={(id, name) => updateSession(id, { name })}
                         currentText={currentText}
                         currentAnnotations={annotations}
                         currentHighlights={highlights}
@@ -397,7 +408,7 @@ const Index = () => {
           onClick={() => setShowSidebar(!showSidebar)}
           className={cn(
             "absolute z-30 w-8 h-8 rounded-full bg-card border shadow-md hover:bg-muted transition-colors",
-            isMobile ? "left-2 top-2" : "left-[328px] top-1/2 -translate-y-1/2",
+            isMobile ? "left-2 bottom-2" : "left-[328px] top-1/2 -translate-y-1/2",
             !showSidebar && !isMobile && "left-2"
           )}
           title={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
@@ -423,7 +434,7 @@ const Index = () => {
             )}>
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className={isMobile ? "hidden" : ""}>
-                  <h2 className="text-xl font-bold">Reading View</h2>
+                  <p className="text-sm font-medium">Reader tools</p>
                   <p className="text-sm text-muted-foreground">Your accessible reading space</p>
                 </div>
                 <ReadingToolbar
@@ -479,6 +490,10 @@ const Index = () => {
                     isHighlighted={isHighlighted}
                     scrollContainerRef={readingContainerRef}
                     onAddToDictionary={handleAddWord}
+                    sessionId={currentSession?.id}
+                    initialProgress={currentSession?.progress || 0}
+                    onPositionChange={updateProgress}
+                    onEncounter={recordEncountered}
                     ttsEngine={ttsEngine}
                     minimaxVoice={minimaxVoice}
                   />

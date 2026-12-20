@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Clarity Reader",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Read any webpage in Clarity Reader with dyslexia-friendly fonts, adjustable spacing, and text simplification.",
-  "permissions": ["activeTab", "scripting"],
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
@@ -19,5 +22,11 @@
     "gecko": {
       "id": "clarity-reader@clarityreader.app"
     }
-  }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "optional_host_permissions": [
+    "https://clarityreader.app/*"
+  ]
 }
