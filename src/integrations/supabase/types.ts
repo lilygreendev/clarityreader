@@ -23,6 +23,7 @@ export type Database = {
           session_id: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_name: string
@@ -51,6 +52,7 @@ export type Database = {
           session_id: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           backed_up_at?: string
           created_at: string
@@ -80,6 +82,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -100,10 +103,10 @@ export type Database = {
       }
       reading_sessions: {
         Row: {
-          annotations: Json
-          bookmarks: Json
+          annotations: NonNullable<Json>
+          bookmarks: NonNullable<Json>
           created_at: string
-          highlights: Json
+          highlights: NonNullable<Json>
           id: string
           name: string
           progress: number
@@ -111,11 +114,12 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          annotations?: Json
-          bookmarks?: Json
+          annotations?: NonNullable<Json>
+          bookmarks?: NonNullable<Json>
           created_at?: string
-          highlights?: Json
+          highlights?: NonNullable<Json>
           id?: string
           name: string
           progress?: number
@@ -124,10 +128,10 @@ export type Database = {
           user_id: string
         }
         Update: {
-          annotations?: Json
-          bookmarks?: Json
+          annotations?: NonNullable<Json>
+          bookmarks?: NonNullable<Json>
           created_at?: string
-          highlights?: Json
+          highlights?: NonNullable<Json>
           id?: string
           name?: string
           progress?: number
@@ -139,11 +143,11 @@ export type Database = {
       }
       reading_sessions_backup: {
         Row: {
-          annotations: Json
+          annotations: NonNullable<Json>
           backed_up_at: string
-          bookmarks: Json
+          bookmarks: NonNullable<Json>
           created_at: string
-          highlights: Json
+          highlights: NonNullable<Json>
           id: string
           name: string
           progress: number
@@ -151,12 +155,13 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          annotations?: Json
+          annotations?: NonNullable<Json>
           backed_up_at?: string
-          bookmarks?: Json
+          bookmarks?: NonNullable<Json>
           created_at: string
-          highlights?: Json
+          highlights?: NonNullable<Json>
           id: string
           name: string
           progress?: number
@@ -165,11 +170,11 @@ export type Database = {
           user_id: string
         }
         Update: {
-          annotations?: Json
+          annotations?: NonNullable<Json>
           backed_up_at?: string
-          bookmarks?: Json
+          bookmarks?: NonNullable<Json>
           created_at?: string
-          highlights?: Json
+          highlights?: NonNullable<Json>
           id?: string
           name?: string
           progress?: number
@@ -184,15 +189,16 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
-          settings: Json
+          settings: NonNullable<Json>
           text: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
           id?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           text: string
           title?: string | null
         }
@@ -200,7 +206,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           text?: string
           title?: string | null
         }
@@ -212,6 +218,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -230,7 +237,7 @@ export type Database = {
     }
     Functions: {
       get_backup_schedules: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
           jobname: string
