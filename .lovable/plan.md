@@ -23,9 +23,9 @@ Tested:
 - The guided tour does not open by itself; it only starts from Help.
 - Try Sample: reader shows 4 paragraphs, "70 words".
 - Paste and typing: the reader updates about 0.5 s after each change; there is no submit button.
-- Preset (Dyslexia): font, size, spacing and focus dimming apply at once; text stays.
+- Preset (Dyslexia): font, spacing and focus dimming apply at once; text stays.
 - Switching Input -> Settings -> Input: the reader keeps the text, but the paste field comes back empty, so the unsaved text can no longer be edited. Focus stays on the clicked tab button.
-- Translate a paragraph, click again: original returns (translation is kept in memory only).
+- Translate a paragraph, click again: the original returns.
 - Read from here on paragraph 2: speech starts from that paragraph's first word. As a guest the app first posts that text chunk to the `minimax-tts` function with no sign-in, gets 401, then falls back to the browser voice. Audio itself could not be heard (test browser has no voices).
 - Reload: reader and paste field are empty; settings, stats, words, notes and saved sessions remain.
 
@@ -50,7 +50,7 @@ Two "Reading View" titles do render at 768 and above: one in `Index.tsx` (hidden
 
 - Empty instruction "Enter or upload text to begin": `rgba(129,115,101,0.6)`, 14 px, on `rgb(253,253,252)`; effective `rgb(179,170,161)`, contrast 2.25:1.
 - Chart day labels: `#666` (chart library default, not a theme colour), 10 px, opacity 1; contrast 5.3:1. Will not adapt to dark or high-contrast themes (code).
-- Off switch: track `rgb(233,231,226)`, opacity 1, thumb `rgb(248,246,242)`, on row `rgb(243,242,239)`; track-to-row 1.1:1, thumb-to-track 1.14:1.
+- Off switch: track `rgb(233,231,226)`, opacity 1, thumb `rgb(248,246,242)`, row `rgb(243,242,239)`; track-to-row 1.1:1.
 
 Counters:
 - Words Read: adds the whole document's word count each time the number of paragraphs changes (load, paste, sample, session open). It measures words loaded, not words read. Sample added 70; a 2-paragraph paste added 16; typing inside a paragraph added nothing. 288 is a running total of such loads.
@@ -69,7 +69,7 @@ Counters:
 | Define | `api.dictionaryapi.dev` (word); AI Gateway via `ai-text` when signed in | yes / account | code |
 | Simplify | `ai-text` -> AI Gateway, Gemini 2.5 Flash | account | code; logs first 50 characters |
 | Speech | `minimax-tts` -> MiniMax (signed in); browser voice otherwise | text chunk is posted even as guest | tested |
-| Analytics | `analytics_events`: event name, random session id, user agent; only two extension events exist | yes | code + 3 rows in database |
+| Analytics | `analytics_events`: event name, random session id, user agent; only two extension events | yes | code, 3 rows |
 | Sync | `reading_sessions` (full text, notes, highlights) when signed in; local sessions auto-upload on sign-in | account | code |
 | Share | `shared_readings` (text up to 50k, optional settings/notes) | account | code |
 | Extension "Read selection" | selected text placed in the URL to clarityreader.app | yes | code |
@@ -77,13 +77,13 @@ Counters:
 Retention and deletion:
 - Delete account removes sessions, shared readings, profile and the account. It does not touch `reading_sessions_backup`; the nightly job only upserts, so deleted or removed sessions stay in the backup indefinitely.
 - No expiry on shared links, analytics or backups. No UI to delete a single shared link, although the privacy page says there is.
-- Privacy page says local data is never uploaded and that sign-in is passwordless; file import, the guest speech post and password sign-in contradict this. Function logs hold 50-character excerpts, file names and URLs.
+- Privacy page says local data is never uploaded and sign-in is passwordless; file import, the guest speech post and password sign-in contradict it. Function logs hold text excerpts, file names and URLs.
 - Provider-side retention (Google, MiniMax, dictionaryapi.dev, AI Gateway) was not checked.
 
 ## 6. Installable app and extension
 
 - Live site serves the manifest, service worker and extension zip (HTTP 200). Dev build registers no service worker. Install, offline and update behaviour were not exercised.
-- Extension (MV3, `activeTab` + `scripting`): three buttons opening `/app`, `/app?url=`, `/app?text=`. No link to the zip exists in the app. Not loaded in a browser.
+- Extension: three buttons opening `/app`, `/app?url=`, `/app?text=`. The app has no link to the zip. Not loaded in a browser.
 
 ## 7. Smallest plan by release
 
@@ -123,7 +123,7 @@ Tests (bun test beside the existing ones, plus a browser script per release at t
 - Existing 6 tests keep passing.
 - 2A: text survives tab switch and reload; modal closes on Escape and returns focus; guest listen sends no request.
 - 2B: every tab and popup button has a name; no control under 44 px on phones.
-- 2C: stats counters given fixed inputs; old stored stats load unchanged.
+- 2C: counters from fixed inputs; old stats load unchanged.
 - 3: position restored after save, reload, reopen.
 - 4: guest share prompts sign-in; deleting an account leaves no backup rows.
 
