@@ -19,10 +19,10 @@ Nothing was edited, deployed, migrated or enabled. "Tested" = run as a guest in 
 ## 2. Guest journey
 
 Tested:
-- First visit: a 5-step welcome window, then a preset chooser, both cover the app. Two clicks (Skip, Skip for now) reach the reader. Escape does not close them, focus starts on the page body, and Tab moves to controls behind them (no focus trap).
+- First visit: a 5-step welcome window, then a preset chooser, cover the app. Two clicks (Skip, Skip for now) reach the reader. Escape does not close them, focus starts on the page body, and Tab moves to controls behind them (no focus trap).
 - The guided tour only starts from Help.
 - Try Sample: reader shows 4 paragraphs, "70 words".
-- Paste and typing: the reader updates about 0.5 s after each change; there is no submit button.
+- Paste and typing: the reader updates about 0.5 s after each change; no submit button.
 - Preset (Dyslexia): font, spacing and focus dimming apply at once; text stays.
 - Switching Input -> Settings -> Input: the reader keeps the text, but the paste field comes back empty, so the unsaved text can no longer be edited. Focus stays on the clicked tab button.
 - Translate a paragraph, click again: the original returns.
@@ -33,7 +33,7 @@ Code only:
 - Reading position is not stored. Session `progress` is always 0 (`updateProgress` is never called); `useBookmarks` is unused; speech position is in memory.
 - Guest Share will fail (the table and its insert policy require a signed-in owner) though the button is offered.
 - Space is taken for play/pause even on a focused button (`useKeyboardShortcuts.ts`); may block Space-to-activate.
-- Selection popup opens on mouse-up only; per-paragraph Simplify/Translate/Note buttons are hover-revealed. On touch they measured opacity 0 at 320 and 390.
+- Selection popup opens on mouse-up only; per-paragraph Simplify/Translate/Note buttons are hover-revealed (opacity 0 at 320 and 390).
 
 ## 3. Responsive behaviour (tested)
 
