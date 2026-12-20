@@ -14,13 +14,13 @@ Nothing was edited, deployed, migrated or enabled. "Tested" = run as a guest in 
 | Reader toolbar | `ReadingToolbar.tsx`, `ExportShare.tsx` |
 | Text renderer | `ReadingDisplay.tsx`, `SelectionPopup.tsx`, `utils/textProcessor.ts`, `utils/math.ts`, `hooks/useSpeech.ts` |
 | First visit | `OnboardingModal.tsx`, `InitialSetupModal.tsx`, `GuidedTour.tsx` |
-| Install / extension | `vite.config.ts` (VitePWA), `PWAInstallPrompt.tsx`, `extension/*`, `public/clarity-reader-extension.zip` |
+| Install / extension | `vite.config.ts`, `PWAInstallPrompt.tsx`, `extension/*` |
 
 ## 2. Guest journey
 
 Tested:
 - First visit: a 5-step welcome window, then a preset chooser, both cover the app. Two clicks (Skip, Skip for now) reach the reader. Escape does not close them, focus starts on the page body, and Tab moves to controls behind them (no focus trap).
-- The guided tour does not open by itself; it only starts from Help.
+- The guided tour only starts from Help.
 - Try Sample: reader shows 4 paragraphs, "70 words".
 - Paste and typing: the reader updates about 0.5 s after each change; there is no submit button.
 - Preset (Dyslexia): font, spacing and focus dimming apply at once; text stays.
@@ -53,7 +53,7 @@ Two "Reading View" titles do render at 768 and above: one in `Index.tsx` (hidden
 - Off switch: track `rgb(233,231,226)`, opacity 1, thumb `rgb(248,246,242)`, row `rgb(243,242,239)`; track-to-row 1.1:1.
 
 Counters:
-- Words Read: adds the whole document's word count each time the number of paragraphs changes (load, paste, sample, session open). It measures words loaded, not words read. Sample added 70; a 2-paragraph paste added 16; typing inside a paragraph added nothing. 288 is a running total of such loads.
+- Words Read: adds the whole document's word count each time the number of paragraphs changes. It measures words loaded, not read. Sample added 70; a 2-paragraph paste added 16; typing inside a paragraph added nothing. 288 is a running total of such loads.
 - Time Spent (0m): rounded whole minutes between a document appearing and its paragraph count changing; under 30 s is 0, and a reload loses the open interval (tested).
 - N/500: today's (UTC date) words loaded against the daily goal; 500 is the preselected goal. It can read 0 while the total is higher when the total came from earlier UTC days.
 
@@ -76,7 +76,7 @@ Counters:
 
 Retention and deletion:
 - Delete account removes sessions, shared readings, profile and the account. It does not touch `reading_sessions_backup`; the nightly job only upserts, so deleted or removed sessions stay in the backup indefinitely.
-- No expiry on shared links, analytics or backups. No UI to delete a single shared link, although the privacy page says there is.
+- No expiry on shared links, analytics or backups. No way to delete one shared link, though the privacy page says there is.
 - Privacy page says local data is never uploaded and sign-in is passwordless; file import, the guest speech post and password sign-in contradict it. Function logs hold text excerpts, file names and URLs.
 - Provider-side retention (Google, MiniMax, dictionaryapi.dev, AI Gateway) was not checked.
 
