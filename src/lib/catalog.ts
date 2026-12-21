@@ -103,6 +103,9 @@ const EDITION_TEXT: Record<string, EditionParagraph[]> = {
   ],
 };
 
+/** Every record, withdrawn ones included, so a link to a removed book can say so. Carries no text. */
+export const CATALOG_RECORDS: EditionRecord[] = CATALOG;
+
 const PERMISSION_NAMES: PermissionName[] = ['display', 'adaptation', 'redistribution', 'offlineStorage', 'downloadableFormats'];
 
 /** Missing permissions count as unknown; without rights evidence nothing is allowed. */

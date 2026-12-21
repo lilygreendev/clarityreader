@@ -76,7 +76,7 @@ async def main():
     await expect(page.locator('.reading-chunk')).to_have_count(4)
     ids=await page.locator('[data-paragraph-id]').evaluate_all('e=>e.map(x=>x.dataset.paragraphId)')
     assert ids==[f'empty-chair-en-v1-p{i}' for i in range(1,5)], ids
-    await expect(page.locator('[data-paragraph-id="empty-chair-en-v1-p3"] p').first).to_have_text('Sam pointed at the little clock on her camera. “Does that thing have a timer?”')
+    await expect(page.locator('[data-paragraph-id="empty-chair-en-v1-p3"] .reading-chunk p').first).to_have_text('Sam pointed at the little clock on her camera. “Does that thing have a timer?”')
     about=page.get_by_role('region',name='About this book')
     await expect(about).to_contain_text('Original demo fiction created with AI for this project.')
     await expect(about).to_contain_text('Edition empty-chair-en-v1, revision 1')

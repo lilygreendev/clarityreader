@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { REQUIRE_AUTH_EVENT } from "@/lib/requireAuth";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { TTSEngine } from "@/hooks/useSpeech";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,7 +25,10 @@ import { ReadingToolbar } from "@/components/ReadingToolbar";
 import { ExportShare } from "@/components/ExportShare";
 import { CloudImport } from "@/components/CloudImport";
 import { FindBook } from "@/components/FindBook";
-import { EditionRecord, editionAllows, editionChunks, getEdition } from "@/lib/catalog";
+import { EditionRecord, editionAllows, editionChunks, getEdition, loadEditionText } from "@/lib/catalog";
+import { FindMyPlace } from "@/components/FindMyPlace";
+import { SharePassage } from "@/components/SharePassage";
+import { PASSAGE_PROBLEM_TEXT, buildPassageLink, canSharePassage, forgetPlace, readPlace, resolvePassage, savePlace } from "@/lib/passage";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
@@ -39,7 +42,7 @@ import { chunkText, restoreSessionAnnotations } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
-import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
+import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight, ArrowLeft, Share2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const ONBOARDING_KEY = "clearread-onboarding-shown";
@@ -47,9 +50,17 @@ const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
 const Index = () => {
   const location = useLocation();
-  const canonicalPath = location.pathname === "/app" ? "/app" : "/";
+  const navigate = useNavigate();
+  const { editionId: routeEdition } = useParams();
+  const [searchParams] = useSearchParams();
+  const linkFrom = searchParams.get("from");
+  const linkTo = searchParams.get("to");
+  // A /read/<edition> address, checked against the catalog. null on every other page.
+  const link = useMemo(() => (routeEdition ? resolvePassage(routeEdition, linkFrom, linkTo) : null), [routeEdition, linkFrom, linkTo]);
+  const canonicalPath = location.pathname === "/app" ? "/app" : routeEdition ? location.pathname : "/";
   const { user, profile, signInWithMagicLink, signOut, isAuthenticated } = useAuth();
-  const isMobile = useIsMobile();
+  // The hook reports false on the very first render; reading the width directly avoids the tools panel sliding across a phone screen on load.
+  const isMobile = useIsMobile() || window.innerWidth < 768;
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authReason, setAuthReason] = useState<string | null>(null);
   useEffect(() => {
@@ -62,7 +73,7 @@ const Index = () => {
   }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(() => window.innerWidth >= 768);
+  const [showSidebar, setShowSidebar] = useState(() => window.innerWidth >= 768 && !window.location.pathname.startsWith("/read/"));
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [showTour, setShowTour] = useState(false);
   const [showHelpMenu, setShowHelpMenu] = useState(false);
@@ -82,6 +93,17 @@ const Index = () => {
   const bookRef = useRef<EditionRecord | null>(null);
   bookRef.current = book;
   const [showCatalog, setShowCatalog] = useState(false);
+  type ParagraphRange = { fromIndex: number; toIndex: number };
+  // A shared range shown on its own; null shows the whole edition.
+  const [passage, setPassage] = useState<ParagraphRange | null>(null);
+  const [anchor, setAnchor] = useState<{ id: string; token: number } | undefined>();
+  const goToParagraph = useCallback((id: string) => setAnchor(a => ({ id, token: (a?.token ?? 0) + 1 })), []);
+  // Paragraph ID remembered for the open edition, on this device only.
+  const [savedPlace, setSavedPlace] = useState<string | null>(null);
+  const [placeOffered, setPlaceOffered] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const [printRequest, setPrintRequest] = useState<ParagraphRange | null>(null);
+  const openedFromLink = useRef(false);
   const { savedWords, addWord, removeWord } = useDictionary();
   const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
   const { stats, recordEncountered, recordWordAdded, resetStats } = useReadingStats();
@@ -108,6 +130,8 @@ const Index = () => {
   });
 
   useEffect(() => {
+    // A shared passage opens straight on the text; first-visit setup waits for a normal visit.
+    if (window.location.pathname.startsWith("/read/")) return;
     const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
     const hasSeenInitialSetup = localStorage.getItem(INITIAL_SETUP_KEY);
     
@@ -181,24 +205,110 @@ const Index = () => {
     if (!bookRef.current) handleTextSubmit(text);
   }, [handleTextSubmit]);
 
-  const handleReadEdition = useCallback((editionId: string) => {
+  const openEdition = useCallback((editionId: string, range: ParagraphRange | null) => {
     const record = getEdition(editionId);
     const editionParagraphs = editionChunks(editionId);
-    if (!record || !editionParagraphs) {
-      toast.error("This title can't be opened in Clarity.");
-      return;
-    }
+    if (!record || !editionParagraphs) return false;
     setCurrentSession(null);
     setBook(record);
     setChunks(editionParagraphs);
     setCurrentText(editionParagraphs.map(c => c.content).join("\n\n"));
+    setPassage(range);
+    setShowShare(false);
+    // A shared link wins over a remembered place: the place is only offered when no range was asked for.
+    const remembered = readPlace(localStorage, editionId, loadEditionText(editionId) ?? []);
+    setSavedPlace(remembered);
+    setPlaceOffered(!range && !!remembered);
+    if (range) goToParagraph(editionParagraphs[range.fromIndex].id);
+    else readingContainerRef.current?.scrollTo({ top: 0 });
+    return true;
+  }, [setCurrentSession, goToParagraph]);
+
+  const handleReadEdition = useCallback((editionId: string) => {
+    if (!openEdition(editionId, null)) {
+      toast.error("This title can't be opened in Clarity.");
+      return;
+    }
+    openedFromLink.current = false;
+    if (routeEdition) navigate("/");
     setShowCatalog(false);
     if (window.innerWidth < 768) setShowSidebar(false);
-  }, [setCurrentSession]);
+  }, [openEdition, routeEdition, navigate]);
 
   const handleCloseBook = useCallback(() => {
-    handleTextSubmit(sessionStorage.getItem("clearread-draft") || "");
-  }, [handleTextSubmit]);
+    if (routeEdition) navigate("/");
+    else handleTextSubmit(sessionStorage.getItem("clearread-draft") || "");
+  }, [handleTextSubmit, routeEdition, navigate]);
+
+  // Follow the address: open the linked passage, show why it can't be opened, or
+  // return to the draft when the reader leaves /read (Back included).
+  useEffect(() => {
+    if (!link) {
+      if (openedFromLink.current) {
+        openedFromLink.current = false;
+        handleTextSubmit(sessionStorage.getItem("clearread-draft") || "");
+      }
+      return;
+    }
+    openedFromLink.current = true;
+    if (link.ok === false) {
+      // Never fall through to some other text.
+      setBook(null);
+      setChunks([]);
+      setCurrentText("");
+      setPassage(null);
+      return;
+    }
+    // Drop anything in the address that is not an edition or paragraph ID.
+    if (location.pathname + location.search !== link.canonicalPath) navigate(link.canonicalPath, { replace: true });
+    openEdition(link.edition.editionId, link.range);
+  }, [link]);
+
+  const range = book ? passage : null;
+  const shownChunks = useMemo(() => (range ? chunks.slice(range.fromIndex, range.toIndex + 1) : chunks), [chunks, range]);
+  const placeParagraphs = useMemo(() => shownChunks.map(c => ({ id: c.id, text: c.content })), [shownChunks]);
+  const shareParagraphs = useMemo(() => (book && canSharePassage(book.editionId) ? loadEditionText(book.editionId) : null), [book]);
+  const savedPlaceIndex = book && savedPlace ? chunks.findIndex(c => c.id === `${book.editionId}-${savedPlace}`) : -1;
+
+  const handleFirstVisible = (chunkId: string) => {
+    if (!book || range || placeOffered) return;
+    const index = chunks.findIndex(c => c.id === chunkId);
+    const paragraphId = chunkId.slice(book.editionId.length + 1);
+    // The top of the book is not a place worth remembering; an earlier place stays until the reader forgets it.
+    if (index > 0 && paragraphId !== savedPlace) {
+      savePlace(localStorage, book.editionId, paragraphId);
+      setSavedPlace(paragraphId);
+    }
+  };
+
+  const handleForgetPlace = () => {
+    if (book) forgetPlace(localStorage, book.editionId);
+    setSavedPlace(null);
+    setPlaceOffered(false);
+  };
+
+  const showFullText = (startAt: number) => {
+    setPassage(null);
+    if (chunks[startAt]) goToParagraph(chunks[startAt].id);
+  };
+
+  // Print: the chosen range, else what is on screen, with the same paragraph numbers.
+  const printRange = printRequest ?? range ?? { fromIndex: 0, toIndex: chunks.length - 1 };
+  const printLink = book && printRange.toIndex >= printRange.fromIndex && chunks.length
+    ? buildPassageLink({
+        editionId: book.editionId,
+        from: chunks[printRange.fromIndex].id.slice(book.editionId.length + 1),
+        to: chunks[printRange.toIndex].id.slice(book.editionId.length + 1),
+        origin: window.location.origin,
+      })
+    : null;
+  useEffect(() => {
+    if (!printRequest) return;
+    const done = () => setPrintRequest(null);
+    window.addEventListener("afterprint", done, { once: true });
+    window.print();
+    return () => window.removeEventListener("afterprint", done);
+  }, [printRequest]);
 
   const handleOpenOwnFile = useCallback(() => {
     setShowCatalog(false);
@@ -275,7 +385,28 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="h-screen flex flex-col bg-background overflow-hidden">
+    <div className={cn("h-screen flex flex-col bg-background overflow-hidden", book && "print:block print:h-auto print:overflow-visible")}>
+      {book && (
+        <article data-print-passage className="hidden print:block p-8 text-black bg-white">
+          <h1 className="text-2xl font-bold">{book.title}</h1>
+          <p>{book.author} · {book.languageName}</p>
+          {book.notice && <p>{book.notice}</p>}
+          <p>Source: {book.provider}{book.sourceUrl ? ` (${book.sourceUrl})` : ""} · Edition {book.editionId}, revision {book.revision}</p>
+          <p className="mt-2 font-semibold">
+            {printRange.fromIndex === printRange.toIndex ? `Paragraph ${printRange.fromIndex + 1}` : `Paragraphs ${printRange.fromIndex + 1} to ${printRange.toIndex + 1}`} of {chunks.length}
+          </p>
+          <ol className="mt-4 space-y-3">
+            {chunks.slice(printRange.fromIndex, printRange.toIndex + 1).map((c, i) => (
+              <li key={c.id} className="flex gap-3">
+                <span className="shrink-0 tabular-nums">{printRange.fromIndex + i + 1}.</span>
+                <span className="whitespace-pre-wrap">{c.content}</span>
+              </li>
+            ))}
+          </ol>
+          {printLink?.ok && <p className="mt-6 text-sm break-all">{printLink.url}</p>}
+        </article>
+      )}
+      <div className={book ? "contents print:hidden" : "contents"}>
       <Header
         onShowOnboarding={() => setShowOnboarding(true)}
         translateLang={settings.lastTranslateLang}
@@ -519,6 +650,30 @@ const Index = () => {
                   )}
                   style={{ maxWidth: isMobile ? '100%' : `${settings.columnWidth}%` }}
                 >
+                  {link && link.ok === false && (
+                    <section role="alert" aria-labelledby="passage-problem" className="rounded-lg border border-border bg-muted/40 p-4 space-y-3">
+                      <h2 id="passage-problem" className="text-lg font-semibold">This passage can’t be opened</h2>
+                      <p>{PASSAGE_PROBLEM_TEXT[link.problem]}</p>
+                      <p className="text-muted-foreground">Nothing else has been opened in its place. Your own text is untouched.</p>
+                      <div className="flex flex-wrap gap-2">
+                        {(link.related ?? (link.problem !== "not-available" ? link.edition : undefined)) && (
+                          <Button className="min-h-11" onClick={() => navigate(`/read/${(link.related ?? link.edition)!.editionId}`)}>
+                            Open “{(link.related ?? link.edition)!.title}” from the start
+                          </Button>
+                        )}
+                        {link.problem === "not-available" && link.edition?.sourceUrl && (
+                          <Button variant="outline" className="min-h-11" asChild>
+                            <a href={link.edition.sourceUrl} target="_blank" rel="noopener noreferrer">View at {link.edition.provider}</a>
+                          </Button>
+                        )}
+                        <Button variant="outline" className="min-h-11" onClick={() => setShowCatalog(true)}>Find a book</Button>
+                        <Button variant="ghost" className="min-h-11" onClick={() => navigate("/")}>
+                          <ArrowLeft aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                          Back to my text
+                        </Button>
+                      </div>
+                    </section>
+                  )}
                   {book && (
                     <section aria-label="About this book" className="mb-4 rounded-lg border border-border bg-muted/40 p-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="text-sm min-w-0">
@@ -536,10 +691,55 @@ const Index = () => {
                       </Button>
                     </section>
                   )}
-                  <ReadingDisplay
+                  {book && range && (
+                    <section aria-label="Shared passage" className="mb-4 rounded-lg border border-primary/40 bg-primary/5 p-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                      <p>
+                        Shared passage: {range.fromIndex === range.toIndex ? `paragraph ${range.fromIndex + 1}` : `paragraphs ${range.fromIndex + 1} to ${range.toIndex + 1}`} of {chunks.length}.
+                      </p>
+                      <Button variant="outline" className="min-h-11" onClick={() => showFullText(range.fromIndex)}>See full text</Button>
+                    </section>
+                  )}
+                  {book && !range && savedPlaceIndex > 0 && (
+                    <section aria-label="Remembered place" className="mb-4 rounded-lg border border-border bg-muted/40 p-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                      <p>
+                        {placeOffered ? `Last time you stopped at paragraph ${savedPlaceIndex + 1}.` : `Your place, paragraph ${savedPlaceIndex + 1}, is remembered.`} It is kept in this browser only.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {placeOffered && (
+                          <Button variant="outline" className="min-h-11" onClick={() => { setPlaceOffered(false); goToParagraph(chunks[savedPlaceIndex].id); }}>
+                            Go to paragraph {savedPlaceIndex + 1}
+                          </Button>
+                        )}
+                        <Button variant="ghost" className="min-h-11" onClick={handleForgetPlace}>Forget my place</Button>
+                      </div>
+                    </section>
+                  )}
+                  {shownChunks.length > 0 && (
+                    <div className="mb-4 flex flex-wrap gap-2">
+                      <FindMyPlace key={book?.editionId ?? "own-text"} paragraphs={placeParagraphs} firstNumber={(range?.fromIndex ?? 0) + 1} onGo={goToParagraph} />
+                      {book && shareParagraphs && (
+                        <>
+                          <Button variant="outline" className="min-h-11" onClick={() => setShowShare(true)}>
+                            <Share2 aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                            Share passage
+                          </Button>
+                          <Button variant="outline" className="min-h-11" onClick={() => setPrintRequest(range ?? { fromIndex: 0, toIndex: chunks.length - 1 })}>
+                            <Printer aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                            Print
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {!(link && link.ok === false) && <ReadingDisplay
                     title={book?.title}
                     ref={readingDisplayRef}
-                    chunks={chunks}
+                    firstParagraphNumber={book ? (range?.fromIndex ?? 0) + 1 : undefined}
+                    anchor={anchor}
+                    translationLabel={book ? "Machine translation you asked for. Not part of this edition." : undefined}
+                    allowAdaptation={!book || editionAllows(book, "adaptation")}
+                    onFirstVisible={handleFirstVisible}
+                    chunks={shownChunks}
                     settings={settings}
                     annotations={annotations}
                     onAddAnnotation={addAnnotation}
@@ -556,7 +756,17 @@ const Index = () => {
                     onEncounter={recordEncountered}
                     ttsEngine={ttsEngine}
                     minimaxVoice={minimaxVoice}
-                  />
+                  />}
+                  {book && range && (
+                    <section aria-label="End of shared passage" className="mt-4 rounded-lg border border-border bg-muted/40 p-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                      <p>The shared passage ends here, and reading aloud stops here too.</p>
+                      {range.toIndex < chunks.length - 1 && (
+                        <Button variant="outline" className="min-h-11" onClick={() => showFullText(range.toIndex + 1)}>
+                          Continue reading from paragraph {range.toIndex + 2}
+                        </Button>
+                      )}
+                    </section>
+                  )}
                 </div>
               </div>
               
@@ -575,6 +785,10 @@ const Index = () => {
         currentPreset={settings.readingMode}
       />
 
+      {book && shareParagraphs && (
+        <SharePassage open={showShare} onOpenChange={setShowShare} edition={book} paragraphs={shareParagraphs}
+          initialRange={range} onPrint={setPrintRequest} />
+      )}
       <FindBook open={showCatalog} onOpenChange={setShowCatalog} onRead={handleReadEdition} onOpenOwnFile={handleOpenOwnFile} />
 
       {showFlashcards && <FlashcardMode words={savedWords} onClose={() => setShowFlashcards(false)} />}
@@ -605,6 +819,7 @@ const Index = () => {
         reason={authReason}
         onMagicLink={signInWithMagicLink}
       />
+      </div>
     </div>
   );
 };

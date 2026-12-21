@@ -1,4 +1,5 @@
 import { positionPercent } from "@/lib/readingMetrics";
+import { keepForParagraphs } from '@/lib/passage';
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
 import { translateText } from '@/lib/freeLookup';
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
@@ -33,6 +34,15 @@ interface ReadingDisplayProps {
   onPositionChange?: (progress: number) => void;
   onEncounter?: (key: string, extent: number) => void;
   title?: string;
+  /** Shows "Paragraph n" above each paragraph, counting from this number. */
+  firstParagraphNumber?: number;
+  /** Scrolls this paragraph to the top each time the token changes. */
+  anchor?: { id: string; token: number };
+  /** Shown above a paragraph the reader has asked to translate. */
+  translationLabel?: string;
+  /** False hides Simplify and Translate on text that may not be adapted. */
+  allowAdaptation?: boolean;
+  onFirstVisible?: (paragraphId: string) => void;
 }
 
 export interface ReadingDisplayRef {
@@ -80,6 +90,8 @@ const ChunkItem = memo(function ChunkItem({
   focusMode,
   userHighlights,
   isTtsActive,
+  translationLabel,
+  allowAdaptation,
 }: {
   chunk: TextChunk;
   settings: ReadingSettings;
@@ -96,6 +108,8 @@ const ChunkItem = memo(function ChunkItem({
   focusMode: boolean;
   userHighlights?: string[];
   isTtsActive: boolean;
+  translationLabel: string;
+  allowAdaptation: boolean;
 }) {
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -188,15 +202,15 @@ const ChunkItem = memo(function ChunkItem({
         </div>
       )}
       {translatedContent && (
-        <div className="flex items-center gap-1.5 mb-2 text-[10px] text-blue-600">
-          <Languages className="w-3 h-3" />
-          <span>Translated</span>
+        <div className="flex items-center gap-1.5 mb-2 text-xs text-blue-700 dark:text-blue-300">
+          <Languages aria-hidden="true" className="w-3 h-3 shrink-0" />
+          <span>{translationLabel}</span>
         </div>
       )}
       <div className="flex gap-2">
         <p className="flex-1 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: restoreMath(sanitizeHtml(displayContent), mathParts.math) }} />
         <div className="flex flex-col gap-1 shrink-0">
-          <button
+          {allowAdaptation && <button
             onClick={onSimplify}
             disabled={isSimplifying}
             className={cn(
@@ -211,8 +225,8 @@ const ChunkItem = memo(function ChunkItem({
             ) : (
               <Sparkles className="w-4 h-4" />
             )}
-          </button>
-          <button
+          </button>}
+          {allowAdaptation && <button
             onClick={onTranslate}
             disabled={isTranslating}
             className={cn(
@@ -227,7 +241,7 @@ const ChunkItem = memo(function ChunkItem({
             ) : (
               <Languages className="w-4 h-4" />
             )}
-          </button>
+          </button>}
           <button
             ref={noteTriggerRef}
             onClick={() => setShowNoteInput(!showNoteInput)}
@@ -315,6 +329,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   ttsEngine: ttsEngineProp,
   minimaxVoice: minimaxVoiceProp,
   sessionId, initialProgress = 0, onPositionChange, onEncounter, title,
+  firstParagraphNumber, anchor, translationLabel = 'Translated', allowAdaptation = true, onFirstVisible,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -379,6 +394,83 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     return 0; // Default to first chunk when speaking
   }, [isSpeaking, isPaused, currentWordIndex, estimatedWordIndex, progress, chunkWordOffsets, totalWordCount, chunks.length]);
 
+  const onFirstVisibleRef = useRef(onFirstVisible);
+  onFirstVisibleRef.current = onFirstVisible;
+
+  // Jump to a named paragraph (shared passage, Find my place, remembered place).
+  useEffect(() => {
+    if (!anchor) return;
+    const el = chunkRefs.current[chunks.findIndex(c => c.id === anchor.id)];
+    if (!el) return;
+    el.scrollIntoView({ block: 'start' });
+    el.focus({ preventScroll: true });
+    readingAnchor.current = { id: anchor.id, offset: 0 };
+  }, [anchor?.id, anchor?.token, chunks]);
+
+  // Keep the paragraph being read in place when type size, line height, theme,
+  // orientation or a translation changes the layout.
+  const readingAnchor = useRef<{ id: string; offset: number } | null>(null);
+  useEffect(() => {
+    const scroller = scrollContainerRef?.current;
+    const content = containerRef.current;
+    if (!scroller || !content || !chunks.length) return;
+    let adjusting = false;
+    // A scroll that arrives with a changed layout was caused by the layout, not the reader.
+    let layout = '';
+    const layoutNow = () => `${content.scrollHeight}:${scroller.clientHeight}:${scroller.clientWidth}`;
+    const restore = () => {
+      layout = layoutNow();
+      const a = readingAnchor.current;
+      if (!a) return;
+      const el = chunkRefs.current[chunks.findIndex(c => c.id === a.id)];
+      if (!el) return;
+      const drift = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - a.offset;
+      if (Math.abs(drift) > 1) { adjusting = true; scroller.scrollTop += drift; }
+    };
+    const remember = () => {
+      if (adjusting) { adjusting = false; return; }
+      if (layout && layout !== layoutNow()) { restore(); return; }
+      layout = layoutNow();
+      const top = scroller.getBoundingClientRect().top;
+      for (let i = 0; i < chunks.length; i++) {
+        const el = chunkRefs.current[i];
+        if (!el) continue;
+        const b = el.getBoundingClientRect();
+        if (b.bottom <= top + 1) continue;
+        // The paragraph being read: the one that starts in the upper half of the view,
+        // else the one already running across the top edge.
+        const next = b.top < top - 1 ? chunkRefs.current[i + 1]?.getBoundingClientRect() : undefined;
+        if (next && next.top < top + scroller.clientHeight / 2) readingAnchor.current = { id: chunks[i + 1].id, offset: next.top - top };
+        else readingAnchor.current = { id: chunks[i].id, offset: b.top - top };
+        return;
+      }
+    };
+    remember();
+    scroller.addEventListener('scroll', remember, { passive: true });
+    const observer = new ResizeObserver(restore);
+    observer.observe(content);
+    observer.observe(scroller);
+    return () => { scroller.removeEventListener('scroll', remember); observer.disconnect(); };
+  }, [chunks, scrollContainerRef]);
+
+  // Results for paragraphs that are no longer shown are dropped, and a late
+  // reply is used only if its paragraph is still here, unchanged, and nothing newer was asked.
+  const liveChunks = useRef(new Map<string, string>());
+  const requestSeq = useRef(0);
+  const latestRequest = useRef<Record<string, number>>({});
+  useEffect(() => {
+    liveChunks.current = new Map(chunks.map(c => [c.id, c.content]));
+    const ids = chunks.map(c => c.id);
+    setTranslatedChunks(prev => keepForParagraphs(prev, ids));
+    setSimplifiedChunks(prev => keepForParagraphs(prev, ids));
+    latestRequest.current = keepForParagraphs(latestRequest.current, ids);
+  }, [chunks]);
+  const beginRequest = (chunk: TextChunk) => {
+    const seq = ++requestSeq.current;
+    latestRequest.current[chunk.id] = seq;
+    return () => latestRequest.current[chunk.id] === seq && liveChunks.current.get(chunk.id) === chunk.content;
+  };
+
   const restoredSession = useRef<string | undefined>();
   useEffect(() => {
     if (!chunks.length) { restoredSession.current = undefined; return; }
@@ -405,6 +497,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       if (last >= 0) {
         onEncounter?.(key, chunkWordOffsets[last] + chunks[last].content.split(/\s+/).filter(Boolean).length);
         onPositionChange?.(positionPercent(first, chunks.length));
+        onFirstVisibleRef.current?.(chunks[first].id);
       }
     };
     const timer = window.setTimeout(report, 100);
@@ -639,9 +732,10 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
     if (!(await requireAuth('AI simplification'))) return;
     setSimplifyingChunk(chunk.id);
+    const stillWanted = beginRequest(chunk);
     try {
       const result = await invokeAiText(chunk.content, 'simplify', 'AI simplification');
-      if (result === null) return;
+      if (result === null || !stillWanted()) return;
       setSimplifiedChunks(prev => ({
         ...prev,
         [chunk.id]: result
@@ -649,12 +743,13 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     } catch (err) {
       toast.error('Failed to simplify text');
     } finally {
-      setSimplifyingChunk(null);
+      setSimplifyingChunk(current => (current === chunk.id ? null : current));
     }
   }, [simplifiedChunks]);
 
   const handleTranslateChunk = useCallback(async (chunk: TextChunk) => {
     if (translatedChunks[chunk.id]) {
+      latestRequest.current[chunk.id] = ++requestSeq.current;
       setTranslatedChunks(prev => {
         const next = { ...prev };
         delete next[chunk.id];
@@ -664,9 +759,11 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     }
 
     setTranslatingChunk(chunk.id);
+    const stillWanted = beginRequest(chunk);
     try {
       const data = { result: await translateText(chunk.content, settings.lastTranslateLang) };
-      
+      if (!stillWanted()) return;
+
       setTranslatedChunks(prev => ({
         ...prev,
         [chunk.id]: data.result
@@ -674,7 +771,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     } catch (err) {
       toast.error('Failed to translate text');
     } finally {
-      setTranslatingChunk(null);
+      setTranslatingChunk(current => (current === chunk.id ? null : current));
     }
   }, [translatedChunks, settings.lastTranslateLang]);
 
@@ -776,8 +873,13 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         }}
       >
         {chunks.map((chunk, index) => (
-          <div key={chunk.id} tabIndex={-1} data-paragraph-id={chunk.id} ref={el => chunkRefs.current[index] = el}>
+          <div key={chunk.id} tabIndex={-1} data-paragraph-id={chunk.id} className="rounded-md focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/60" ref={el => chunkRefs.current[index] = el}>
+            {firstParagraphNumber !== undefined && (
+              <p className="text-xs text-muted-foreground mb-1" style={{ letterSpacing: 'normal' }}>Paragraph {firstParagraphNumber + index}</p>
+            )}
             <ChunkItem
+              translationLabel={translationLabel}
+              allowAdaptation={allowAdaptation}
               chunk={chunk}
               settings={settings}
               simplifiedContent={simplifiedChunks[chunk.id]}

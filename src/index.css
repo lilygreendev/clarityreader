@@ -325,3 +325,9 @@
     [data-tour="reading-toolbar"] .flex-wrap { gap: 3px; flex-wrap: nowrap; }
   }
 }
+
+/* Printing a book passage: only the print copy, never open dialogs or toasts. */
+@media print {
+  body:has([data-print-passage]) > *:not(#root) { display: none !important; }
+  body:has([data-print-passage]), body:has([data-print-passage]) #root { height: auto !important; overflow: visible !important; background: #fff !important; }
+}

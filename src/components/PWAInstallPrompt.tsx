@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { X, Download, Smartphone } from "lucide-react";
 
@@ -12,6 +13,8 @@ export const PWAInstallPrompt = () => {
   const [showPrompt, setShowPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
+  // A shared passage opens straight on the text, with no install prompt in the way.
+  const onSharedPassage = useLocation().pathname.startsWith("/read/");
 
   useEffect(() => {
     // Check if already installed
@@ -63,7 +66,7 @@ export const PWAInstallPrompt = () => {
     localStorage.setItem("pwa-prompt-dismissed", Date.now().toString());
   };
 
-  if (!showPrompt || isStandalone) return null;
+  if (!showPrompt || isStandalone || onSharedPassage) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-96 z-50 animate-in slide-in-from-bottom-4">

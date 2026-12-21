@@ -18,6 +18,7 @@ const SECTIONS = [
     body: [
       "When you share a reading, we generate a link with a random, unguessable address. There is no public list or directory of shared readings — anyone with the link can open it, including someone it is forwarded to.",
       "Shared readings can only be read through their exact link. There is no public catalog, but these are not password-protected links. Use “My shared links” in the account menu to delete a link. Links have no automatic expiry.",
+      "Passage links for books in “Find a book” work differently: the link holds only the edition and paragraph numbers, never text, notes or translations, and nothing is uploaded. “Find my place” searches on your device and does not save or send what you type. A remembered place in a book is kept in this browser only, with a “Forget my place” button beside it.",
     ],
   },
   {
