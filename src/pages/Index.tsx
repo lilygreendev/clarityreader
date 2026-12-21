@@ -123,6 +123,13 @@ const Index = () => {
   const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
   const { stats, recordEncountered, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, setHighlightsFromSession, toggleHighlight, isHighlighted } = useHighlights();
+  // Notes follow their paragraph when paragraph positions change (text edited, or a reload after short paragraphs started to be shown).
+  useEffect(() => {
+    if (!annotations.length || !chunks.length || chunks.some(c => !c.id.startsWith('chunk-'))) return;
+    const remapped = restoreSessionAnnotations(annotations, chunks);
+    if (remapped.some((a, i) => a !== annotations[i])) setAnnotationsFromSession(remapped);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chunks]);
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
   const readingContainerRef = useRef<HTMLDivElement>(null);
 
