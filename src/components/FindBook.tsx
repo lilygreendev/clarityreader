@@ -168,8 +168,6 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
           </div>
           <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1">
             <li>“Check a library” opens WorldCat{safeQuery ? ` and sends the title “${safeQuery}”` : ''}. It lists libraries that hold a title; it cannot tell you whether a copy is free to borrow.</li>
-            <li>“Accessible editions” opens Bookshare’s page on who qualifies. Bookshare serves people with a reading barrier such as dyslexia, low vision or a physical disability, and membership needs proof of eligibility.</li>
-            <li>“Search Open Library” is optional{safeQuery ? ` and sends the title “${safeQuery}” to openlibrary.org` : ''}.</li>
           </ul>
         </section>
 
