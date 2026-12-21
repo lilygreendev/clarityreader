@@ -55,5 +55,5 @@ The command never goes online. It checks the column headings, reads quoted field
 
 ## Rollback
 
-- The new list is already off. To remove its files as well: `git rm -r public/book-index src/lib/discovery scripts/import-gutenberg-catalog.ts scripts/verify-find-book.py` is not enough on its own because the window imports the module, so use the full undo below.
-- Full undo of this change: `git revert <commit of this change>` (the commit is named in the chat reply), or restore the version before this message in the editor history.
+- The new list is already off, so readers are unaffected.
+- Full undo of this change: `git revert 7809138`, or restore the version before this message in the editor history.
