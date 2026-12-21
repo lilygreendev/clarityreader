@@ -41,7 +41,7 @@ interface SelectionPopupProps {
   onLanguageChange: (lang: string) => void;
   isHighlighted?: boolean;
   onToggleHighlight?: (text: string) => boolean;
-  onAddToDictionary?: (word: string, definition: string) => boolean | void;
+  onAddToDictionary?: (word: string, definition: string) => void;
   onSpeakFromSelection?: (selectedText: string, charOffset?: number) => void;
   isSpeakingDocument?: boolean;
   onStopSpeaking?: () => void;
@@ -154,8 +154,8 @@ export function SelectionPopup({
     if (result && activeAction === 'define') {
       const wordMatch = result.match(/\*\*Word\*\*:\s*(.+?)(?:\n|$)/);
       const correctWord = wordMatch ? wordMatch[1].trim() : data.text.trim();
-      if (onAddToDictionary(correctWord, result) === false) toast('That word is already in your saved words.');
-      else toast.success('Added to dictionary!');
+      onAddToDictionary(correctWord, result);
+      toast.success('Added to dictionary!');
       return;
     }
     
@@ -166,8 +166,8 @@ export function SelectionPopup({
       if (r === null) return;
       const wordMatch = r.match(/\*\*Word\*\*:\s*(.+?)(?:\n|$)/);
       const correctWord = wordMatch ? wordMatch[1].trim() : data.text.trim();
-      if (onAddToDictionary(correctWord, r) === false) toast('That word is already in your saved words.');
-      else toast.success('Added to dictionary!');
+      onAddToDictionary(correctWord, r);
+      toast.success('Added to dictionary!');
     } catch (error: any) {
       console.error('Dictionary error:', error);
       toast.error('Could not add to dictionary. Please try again.');

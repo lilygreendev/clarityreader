@@ -35,14 +35,13 @@
     --popover-foreground: 30 20% 20%;
 
     --primary: 25 80% 55%;
-    /* Dark text on orange: white measured under 3:1 */
-    --primary-foreground: 25 45% 10%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 40 20% 92%;
     --secondary-foreground: 30 20% 25%;
 
     --muted: 40 15% 90%;
-    --muted-foreground: 30 14% 34%;
+    --muted-foreground: 30 12% 45%;
 
     --accent: 210 65% 55%;
     --accent-foreground: 0 0% 100%;
@@ -52,7 +51,7 @@
 
     --border: 40 15% 88%;
     --input: 40 15% 90%;
-    --ring: 25 85% 38%;
+    --ring: 25 80% 55%;
 
     --radius: 0.625rem;
 
@@ -76,8 +75,7 @@
     --secondary: 220 14% 22%;
     --secondary-foreground: 40 20% 88%;
     --muted: 220 14% 24%;
-    /* #BCC4D2: about 8.6:1 on the slate card */
-    --muted-foreground: 218 20% 78%;
+    --muted-foreground: 40 12% 58%;
     --accent: 200 60% 55%;
     --border: 220 14% 26%;
     --input: 220 14% 22%;
@@ -315,16 +313,15 @@
 }
 
 @layer utilities {
-  @media (hover: none) { .reading-chunk button { min-width: 44px; min-height: 44px; } }
+  @media (hover: none) { .reading-chunk button { opacity: 1 !important; min-width: 44px; min-height: 44px; } }
   @media (max-width: 767px) {
-    .reader-bar button, .selection-popup button { min-width: 44px; min-height: 44px; }
+    [data-tour="reading-toolbar"] button, .selection-popup button { min-width: 44px; min-height: 44px; }
+    [role="tablist"] button { min-height: 44px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    [data-tour="reading-toolbar"] > div > div:first-child { display: none; }
+    [data-tour="reading-toolbar"] { padding: 8px; }
+    [data-tour="reading-toolbar"] > div { gap: 4px; }
+    [data-tour="reading-toolbar"] .flex-wrap { gap: 3px; flex-wrap: nowrap; }
   }
 }

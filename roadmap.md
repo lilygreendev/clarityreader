@@ -7,8 +7,3 @@
 - [x] 6 Extension handoff and opt-in analytics.
 - [x] Regression checks and rollback notes.
 - [ ] Owner administrator role and signed-in cloud round trip (waits on account identification).
-- [x] 2A refinement: centered start screen, explicit Start reading, single title, compact toolbar, translation under the original.
-- [ ] Find a book (waits on a real catalog; the action is reserved and not drawn).
-- [x] Settings and Words panels: effect-first presets, undo, preview, clearer switches, separate Look up and Save word.
-- [x] Stats panel: traced counters, period labels, stricter reading estimate, written-out charts, optional goal, confirmed Reset.
-- [ ] Stats storage additions (per-day time, words played, per-paragraph marks, short text keys): proposed, waits on owner approval.

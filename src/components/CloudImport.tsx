@@ -8,6 +8,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface CloudImportProps {
   onTextExtracted: (text: string, fileName: string) => void;
@@ -100,6 +101,7 @@ export function CloudImport({ onTextExtracted }: CloudImportProps) {
 
       if (data?.text) {
         onTextExtracted(data.text, detectedProvider.label + ' Import');
+        toast.success(`Imported from ${detectedProvider.label}`);
         setUrl('');
         setDetectedProvider(null);
       } else {
@@ -116,9 +118,9 @@ export function CloudImport({ onTextExtracted }: CloudImportProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="min-h-11 text-sm gap-2">
-          <Cloud className="w-4 h-4" aria-hidden="true" />
-          Import from a cloud link
+        <Button variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5">
+          <Cloud className="w-3 h-3" />
+          Import from Cloud
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-4" align="start">
@@ -146,8 +148,7 @@ export function CloudImport({ onTextExtracted }: CloudImportProps) {
             value={url}
             onChange={(e) => handleUrlChange(e.target.value)}
             placeholder="https://drive.google.com/file/d/..."
-            className="text-sm h-11"
-            aria-label="Cloud share link"
+            className="text-xs h-9"
             disabled={isLoading}
           />
 
@@ -159,8 +160,8 @@ export function CloudImport({ onTextExtracted }: CloudImportProps) {
           )}
 
           {error && (
-            <div role="alert" className="flex items-start gap-1.5 text-sm text-foreground">
-              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-destructive" aria-hidden="true" />
+            <div className="flex items-start gap-1.5 text-xs text-destructive">
+              <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
               {error}
             </div>
           )}

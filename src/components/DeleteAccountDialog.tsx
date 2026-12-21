@@ -32,7 +32,6 @@ export function DeleteAccountDialog({ isOpen, onClose }: DeleteAccountDialogProp
       await supabase.auth.signOut();
       localStorage.clear();
       sessionStorage.removeItem("clearread-draft");
-      sessionStorage.removeItem("clearread-open-document");
       toast.success("Your account and all data have been deleted.");
       onClose();
       window.location.href = '/';

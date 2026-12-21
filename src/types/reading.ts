@@ -101,8 +101,6 @@ export interface SavedWord {
   word: string;
   definition: string;
   createdAt: number;
-  /** Kept on this device only: where the word was picked in a text the app itself provides. */
-  source?: { edition: string; chunkId: string };
 }
 
 export const FONT_OPTIONS = [

@@ -1,5 +1,5 @@
 import { promptSignIn } from '@/lib/requireAuth';
-import { useState, useRef, useCallback, ReactNode } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Upload, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,16 +8,9 @@ import { cn } from '@/lib/utils';
 
 interface FileUploadProps {
   onTextExtracted: (text: string, fileName: string) => void;
-  /** Shows the problem beside the form instead of a passing toast. */
-  onError?: (message: string | null) => void;
-  /** Renders custom content inside the drop zone; `open` shows the file picker. */
-  children?: (api: { open: () => void; isLoading: boolean; isDragging: boolean }) => ReactNode;
 }
 
-const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer?.types || []).includes('Files');
-
-export function FileUpload({ onTextExtracted, onError, children }: FileUploadProps) {
-  const fail = (message: string) => { if (onError) onError(message); else toast.error(message); };
+export function FileUpload({ onTextExtracted }: FileUploadProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -26,7 +19,7 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
   const processFile = async (file: File) => {
     // Check file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      fail('That file is too large. The maximum size is 10 MB.');
+      toast.error('File too large. Maximum size is 10MB.');
       return;
     }
 
@@ -35,12 +28,11 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
     const isAllowedType = allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
     
     if (!isAllowedType) {
-      fail('That file type is not supported. Choose a PDF, Word (.docx), EPUB or text file.');
+      toast.error('Please upload a PDF, Word (.docx), EPUB, or text file.');
       return;
     }
 
     setIsLoading(true);
-    onError?.(null);
     
     try {
       // Convert file to base64
@@ -67,12 +59,13 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
       
       if (data?.text) {
         onTextExtracted(data.text, data.fileName || file.name);
+        toast.success(`Loaded: ${file.name}`);
       } else {
         throw new Error('No text extracted');
       }
     } catch (error: any) {
       console.error('File upload error:', error);
-      fail(`Could not open ${file.name}. Your text is unchanged. Try another file or paste the text.`);
+      toast.error(error.message || 'Failed to extract text from file.');
     } finally {
       setIsLoading(false);
       if (fileInputRef.current) {
@@ -88,7 +81,6 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
   };
 
   const handleDragEnter = useCallback((e: React.DragEvent) => {
-    if (!hasFiles(e)) return;
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(true);
@@ -103,13 +95,11 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
   }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
-    if (!hasFiles(e)) return;
     e.preventDefault();
     e.stopPropagation();
   }, []);
 
   const handleDrop = useCallback(async (e: React.DragEvent) => {
-    if (!hasFiles(e)) return;
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
@@ -127,7 +117,7 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className={children ? "min-h-full" : cn(
+      className={cn(
         "relative rounded-md border-2 border-dashed transition-colors",
         isDragging 
           ? "border-primary bg-primary/5" 
@@ -141,10 +131,8 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
         onChange={handleFileSelect}
         className="hidden"
         id="file-upload"
-        aria-label="Choose a file to read"
-        tabIndex={-1}
       />
-      {children ? children({ open: () => fileInputRef.current?.click(), isLoading, isDragging }) : <Button
+      <Button
         variant="outline"
         size="sm"
         onClick={() => fileInputRef.current?.click()}
@@ -170,7 +158,7 @@ export function FileUpload({ onTextExtracted, onError, children }: FileUploadPro
             Upload or Drop PDF/DOCX/EPUB
           </>
         )}
-      </Button>}
+      </Button>
     </div>
   );
 }

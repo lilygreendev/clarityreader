@@ -23,6 +23,7 @@ import { FlashcardMode } from "@/components/FlashcardMode";
 import { ReadingStatsPanel } from "@/components/ReadingStatsPanel";
 import { ReadingToolbar } from "@/components/ReadingToolbar";
 import { ExportShare } from "@/components/ExportShare";
+import { CloudImport } from "@/components/CloudImport";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
@@ -36,13 +37,8 @@ import { chunkText, restoreSessionAnnotations } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
-import { Settings, Book, TrendingUp, X, Plus, Pencil, FolderOpen } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { DocSource, OpenDoc, DRAFT_KEY, VIEW_KEY, documentTitle, loadOpenDoc, saveOpenDoc, readingMeasure, prefersReducedMotion, safeSessionSet } from "@/lib/readerEntry";
+import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-/** The only source that is an app-provided public text today. A catalog edition would be added here. */
-const PUBLIC_EDITION = "sample" as const;
 
 const ONBOARDING_KEY = "clearread-onboarding-shown";
 const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
@@ -64,31 +60,24 @@ const Index = () => {
   }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(false);
-  const [showSaved, setShowSaved] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(() => window.innerWidth >= 768);
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [showTour, setShowTour] = useState(false);
   const [showHelpMenu, setShowHelpMenu] = useState(false);
   const [showVideoTutorials, setShowVideoTutorials] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [activeTab, setActiveTab] = useState<"settings" | "dictionary" | "stats">("settings");
-  // The draft is what the person is typing; the open document is what the reader shows.
-  const [draft, setDraft] = useState(() => sessionStorage.getItem(DRAFT_KEY) || "");
-  const [doc, setDoc] = useState<OpenDoc | null>(loadOpenDoc);
-  const [isReading, setIsReading] = useState(() => !!loadOpenDoc() && sessionStorage.getItem(VIEW_KEY) !== "start");
-  const [scrolled, setScrolled] = useState(false);
-  const currentText = doc?.text || "";
-  const chunks = useMemo<TextChunk[]>(() => chunkText(currentText), [currentText]);
-  const pendingFocus = useRef<string | null>(null);
-  const draftRef = useRef<HTMLTextAreaElement>(null);
-  const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false, browserVoices: [] as SpeechSynthesisVoice[], translatedCount: 0, isTranslatingAll: false });
+  const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
+  const [chunks, setChunks] = useState<TextChunk[]>(() => chunkText(sessionStorage.getItem("clearread-draft") || ""));
+  const [currentText, setCurrentText] = useState(() => sessionStorage.getItem("clearread-draft") || "");
+  const [draft, setDraft] = useState(() => sessionStorage.getItem("clearread-draft") || "");
+  const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false, browserVoices: [] as SpeechSynthesisVoice[] });
   const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
   const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
-  const { settings, updateSetting, applyPreset, resetSettings, undoSettings, canUndo } = useReadingSettings();
-  const { sessions, currentSession, setCurrentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
-  const { savedWords, addWord, removeWord, restoreWord } = useDictionary();
+  const { settings, updateSetting, resetSettings } = useReadingSettings();
+  const { sessions, currentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
+  const { savedWords, addWord, removeWord } = useDictionary();
   const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
-  const { stats, recordRead, creditedToday, recordWordAdded, resetStats } = useReadingStats();
+  const { stats, recordEncountered, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, setHighlightsFromSession, toggleHighlight, isHighlighted } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
   const readingContainerRef = useRef<HTMLDivElement>(null);
@@ -98,37 +87,16 @@ const Index = () => {
     return highlights.map((h) => h.text);
   }, [highlights]);
 
-  const openTools = useCallback((tab?: "settings" | "dictionary" | "stats") => {
-    if (tab) setActiveTab(tab);
-    setShowSidebar(true);
-    pendingFocus.current = `tab-${tab || activeTab}`;
-  }, [activeTab]);
-
-  const closeTools = useCallback(() => {
-    setShowSidebar(false);
-    pendingFocus.current = "tools-toggle";
-  }, []);
-
-  // Move keyboard focus to the part of the screen that just changed.
-  useEffect(() => {
-    const id = pendingFocus.current;
-    if (!id) return;
-    pendingFocus.current = null;
-    const timer = window.setTimeout(() => document.getElementById(id)?.focus({ preventScroll: id === "reader-title" }), 60);
-    return () => clearTimeout(timer);
-  }, [showSidebar, isReading, doc, activeTab]);
-
-  // Keyboard shortcuts act on the reader only while it is on screen.
-  const reader = () => (isReading ? readingDisplayRef.current : null);
+  // Keyboard shortcuts
   useKeyboardShortcuts({
-    onToggleSpeech: () => reader()?.toggleSpeech(),
+    onToggleSpeech: () => readingDisplayRef.current?.toggleSpeech(),
     onToggleFocusMode: () => updateSetting("focusMode", !settings.focusMode),
-    onNextParagraph: () => reader()?.nextParagraph(),
-    onPrevParagraph: () => reader()?.prevParagraph(),
-    onToggleSidebar: () => (showSidebar ? closeTools() : openTools()),
-    onSkipForward: () => reader()?.skipForward(),
-    onSkipBackward: () => reader()?.skipBackward(),
-    onStopSpeech: () => reader()?.stopSpeech(),
+    onNextParagraph: () => readingDisplayRef.current?.nextParagraph(),
+    onPrevParagraph: () => readingDisplayRef.current?.prevParagraph(),
+    onToggleSidebar: () => setShowSidebar(!showSidebar),
+    onSkipForward: () => readingDisplayRef.current?.skipForward(),
+    onSkipBackward: () => readingDisplayRef.current?.skipBackward(),
+    onStopSpeech: () => readingDisplayRef.current?.stopSpeech(),
     onShowShortcuts: () => setShowShortcuts(true),
   });
 
@@ -144,21 +112,7 @@ const Index = () => {
   }, []);
 
 
-  useEffect(() => { safeSessionSet(DRAFT_KEY, draft); }, [draft]);
-  useEffect(() => { saveOpenDoc(doc); }, [doc]);
-  useEffect(() => { safeSessionSet(VIEW_KEY, isReading ? "reading" : "start"); }, [isReading]);
-  // After a reload, link the open text to its saved reading again so notes and position keep saving.
-  useEffect(() => {
-    if (!doc?.sessionId || currentSession) return;
-    const saved = sessions.find((s) => s.id === doc.sessionId);
-    if (saved && saved.text === doc.text) setCurrentSession(saved);
-  }, [doc, sessions, currentSession, setCurrentSession]);
-  // Remember which saved reading the open text belongs to (also after it is first saved).
-  useEffect(() => {
-    if (currentSession && doc && currentSession.text === doc.text && doc.sessionId !== currentSession.id) {
-      setDoc({ ...doc, sessionId: currentSession.id });
-    }
-  }, [currentSession, doc]);
+  useEffect(() => { sessionStorage.setItem("clearread-draft", draft); }, [draft]);
 
   const handleCloseOnboarding = () => {
     setShowOnboarding(false);
@@ -187,29 +141,11 @@ const Index = () => {
     }
   };
 
-  // Opens text in the reader. The draft is left exactly as it is.
-  const openDocument = useCallback((text: string, source: DocSource, name?: string, sessionId?: string) => {
-    if (!text.trim()) return;
-    const linked = source === "session" ? sessionId : currentSession?.text === text ? currentSession.id : undefined;
-    setDoc({ text, source, title: documentTitle(source, name), sessionId: linked });
-    setIsReading(true);
-    setScrolled(false);
-    if (source !== "session") setCurrentSession((prev) => (prev && prev.text === text ? prev : null));
-    pendingFocus.current = "reader-title";
-  }, [setCurrentSession, currentSession]);
-
-  const handleStart = useCallback(() => openDocument(draft, "paste"), [draft, openDocument]);
-
-  // Leaves the reader without closing the document, so it can be reopened.
-  const showStart = useCallback((focusId: string) => {
-    readingDisplayRef.current?.stopSpeech();
-    setIsReading(false);
-    pendingFocus.current = focusId;
-  }, []);
-
-  const backToReading = useCallback(() => {
-    setIsReading(true);
-    pendingFocus.current = "reader-title";
+  const handleTextSubmit = useCallback((text: string) => {
+    setCurrentText(text);
+    setDraft(text);
+    const processedChunks = chunkText(text);
+    setChunks(processedChunks);
   }, []);
 
   // Handle URL params from extension/bookmarklet (?url= or ?text=)
@@ -220,40 +156,39 @@ const Index = () => {
 
     if (textParam) {
       trackEvent("extension_read_selection", { source: "url_param" });
-      const hadDraft = !!sessionStorage.getItem(DRAFT_KEY);
-      if (!hadDraft) setDraft(textParam);
-      openDocument(textParam, hadDraft ? "link" : "paste");
+      handleTextSubmit(textParam);
       window.history.replaceState({}, "", window.location.pathname);
     } else if (urlParam) {
       trackEvent("extension_read_page", { source: "url_param" });
       supabase.functions.invoke('extract-url', { body: { url: urlParam } }).then(({ data, error }) => {
-        if (!error && data?.text) openDocument(data.text, "link", urlParam);
+        if (!error && data?.text) handleTextSubmit(data.text);
         else toast.error('Could not import this page. Try pasting its text.');
       });
       window.history.replaceState({}, "", window.location.pathname);
     }
-  }, [openDocument]);
+  }, [handleTextSubmit]);
 
   const handleClear = useCallback(() => {
+    setChunks([]);
+    setCurrentText("");
     setDraft("");
-    draftRef.current?.focus();
   }, []);
 
   const handleLoadSession = useCallback(
     (id: string) => {
       const session = loadSession(id);
       if (session) {
+        setCurrentText(session.text);
+        setDraft(session.text);
+        const restoredChunks = chunkText(session.text);
+        setChunks(restoredChunks);
         // Restore annotations and highlights from session
-        setAnnotationsFromSession(restoreSessionAnnotations(session.annotations || [], chunkText(session.text)));
+        setAnnotationsFromSession(restoreSessionAnnotations(session.annotations || [], restoredChunks));
         setHighlightsFromSession(session.highlights || []);
-        setShowSaved(false);
-        openDocument(session.text, "session", session.name, session.id);
       }
     },
-    [loadSession, setAnnotationsFromSession, setHighlightsFromSession, openDocument],
+    [loadSession, setAnnotationsFromSession, setHighlightsFromSession],
   );
-
-  const latestSession = useMemo(() => [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)[0], [sessions]);
 
   useEffect(() => {
     if (currentSession) updateSession(currentSession.id, { annotations, highlights });
@@ -267,35 +202,15 @@ const Index = () => {
   );
 
   const handleAddWord = useCallback(
-    (word: string, definition: string, chunkId?: string | null) => {
-      // A link back to the paragraph is kept only for a text the app itself provides (today, the sample).
-      // It stays in this browser with the word and is never sent anywhere.
-      const source = chunkId && isReading && doc?.source === PUBLIC_EDITION ? { edition: PUBLIC_EDITION, chunkId } : undefined;
-      const added = addWord(word, definition, source);
-      if (added) recordWordAdded();
-      return added;
+    (word: string, definition: string) => {
+      addWord(word, definition);
+      recordWordAdded();
     },
-    [addWord, recordWordAdded, doc, isReading],
+    [addWord, recordWordAdded],
   );
-
-  const wordLinkTarget = useMemo(
-    () => (isReading && doc?.source === PUBLIC_EDITION ? { edition: PUBLIC_EDITION, paragraphIds: new Set(chunks.map((c) => c.id)) } : null),
-    [isReading, doc, chunks],
-  );
-
-  const goToParagraph = useCallback((chunkId: string) => {
-    if (isMobile) setShowSidebar(false);
-    window.setTimeout(() => {
-      const el = Array.from(document.querySelectorAll<HTMLElement>("[data-paragraph-id]")).find((p) => p.dataset.paragraphId === chunkId);
-      if (!el) return;
-      el.scrollIntoView({ block: "start", behavior: "auto" });
-      el.focus({ preventScroll: true });
-    }, 60);
-  }, [isMobile]);
 
   const handleScrollToTop = useCallback(() => {
-    readingContainerRef.current?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-    document.getElementById("reader-title")?.focus({ preventScroll: true });
+    readingContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleThemeToggle = useCallback(() => {
@@ -307,10 +222,10 @@ const Index = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       if (readingDisplayRef.current) {
-        const { isSpeaking, isPaused, speed, isLoading, browserVoices, translatedCount, isTranslatingAll } = readingDisplayRef.current;
+        const { isSpeaking, isPaused, speed, isLoading, browserVoices } = readingDisplayRef.current;
         setTtsState(prev => {
-          if (prev.isSpeaking !== isSpeaking || prev.isPaused !== isPaused || prev.speed !== speed || prev.isLoading !== isLoading || prev.browserVoices !== browserVoices || prev.translatedCount !== translatedCount || prev.isTranslatingAll !== isTranslatingAll) {
-            return { isSpeaking, isPaused, speed, isLoading, browserVoices, translatedCount, isTranslatingAll };
+          if (prev.isSpeaking !== isSpeaking || prev.isPaused !== isPaused || prev.speed !== speed || prev.isLoading !== isLoading || prev.browserVoices !== browserVoices) {
+            return { isSpeaking, isPaused, speed, isLoading, browserVoices };
           }
           return prev;
         });
@@ -319,45 +234,12 @@ const Index = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const toolbar = (
-    <ReadingToolbar
-      isSpeaking={ttsState.isSpeaking}
-      isPaused={ttsState.isPaused}
-      isLoading={ttsState.isLoading}
-      speed={ttsState.speed}
-      fontSize={settings.fontSize}
-      theme={settings.theme}
-      onToggleSpeech={() => readingDisplayRef.current?.toggleSpeech()}
-      onStopSpeech={() => readingDisplayRef.current?.stopSpeech()}
-      onSpeedChange={(speed) => readingDisplayRef.current?.changeSpeed(speed)}
-      onFontSizeChange={(size) => updateSetting('fontSize', size)}
-      onThemeToggle={handleThemeToggle}
-      onSkipForward={() => readingDisplayRef.current?.skipForward()}
-      onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
-      onOpenSettings={() => openTools("settings")}
-      translateLang={settings.lastTranslateLang}
-      onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
-      onTranslateAll={() => readingDisplayRef.current?.translateAll()}
-      onHideTranslations={() => readingDisplayRef.current?.hideTranslations()}
-      translatedCount={ttsState.translatedCount}
-      isTranslating={ttsState.isTranslatingAll}
-      cloudVoice={isAuthenticated && ttsEngine === 'minimax'}
-      hasContent={chunks.length > 0}
-      isMobile={isMobile}
-    />
-  );
-
-  const tabs = [
-    { id: "settings", label: "Settings", Icon: Settings },
-    { id: "dictionary", label: "Words", Icon: Book },
-    { id: "stats", label: "Stats", Icon: TrendingUp },
-  ] as const;
-
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       <Header
-        toolsOpen={showSidebar}
-        onToggleTools={() => (showSidebar ? closeTools() : openTools())}
+        onShowOnboarding={() => setShowOnboarding(true)}
+        translateLang={settings.lastTranslateLang}
+        onTranslateLangChange={(lang) => updateSetting('lastTranslateLang', lang)}
         onShowHelpMenu={() => setShowHelpMenu(true)}
         user={user}
         profile={profile}
@@ -372,18 +254,17 @@ const Index = () => {
         <h1 className="sr-only">Clarity Reader — accessible reading tool for dyslexia, ADHD, low vision, and ESL readers</h1>
         {/* Mobile overlay backdrop */}
         {isMobile && showSidebar && (
-          <div className="absolute inset-0 bg-black/50 z-20" onClick={closeTools} />
+          <div 
+            className="absolute inset-0 bg-black/50 z-20"
+            onClick={() => setShowSidebar(false)}
+          />
         )}
-
-        {/* Tools panel: optional on every screen, a dismissible sheet on a phone */}
+        
+        {/* Sidebar */}
         <aside
-          id="reader-tools"
-          aria-label="Reader tools"
-          onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement).closest('[role="dialog"], [role="listbox"], [role="menu"]')) closeTools(); }}
           className={cn(
             "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
-            !showSidebar && "invisible",
-            isMobile
+            isMobile 
               ? cn(
                   "absolute left-0 top-0 bottom-0 z-30 w-[85vw] max-w-[340px]",
                   showSidebar ? "translate-x-0" : "-translate-x-full"
@@ -391,54 +272,110 @@ const Index = () => {
               : cn(showSidebar ? "w-[340px]" : "w-0 overflow-hidden"),
           )}
         >
-          <div className={cn("h-full flex flex-col", isMobile ? "w-full" : "w-[340px]")}>
-            <div className="flex border-b border-border bg-muted">
-              <div role="tablist" aria-label="Reader tools" className="flex flex-1 min-w-0" onKeyDown={e => {
+          <div className={cn(
+            "h-full flex flex-col",
+            isMobile ? "w-full" : "w-[340px]"
+          )}>
+            {/* Tabs */}
+            <div role="tablist" aria-label="Reader panels" onKeyDown={e => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
                 e.preventDefault();
-                const i = tabs.findIndex(t => t.id === activeTab);
-                const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-                setActiveTab(tabs[next].id);
-                document.getElementById(`tab-${tabs[next].id}`)?.focus();
-              }}>
-                {tabs.map(({ id, label, Icon }) => (
-                  <button
-                    key={id}
-                    role="tab" tabIndex={activeTab === id ? 0 : -1} id={`tab-${id}`} aria-selected={activeTab === id} aria-controls="tool-panel" onClick={() => setActiveTab(id)}
-                    className={cn(
-                      "flex-1 min-h-11 flex items-center justify-center gap-1.5 py-3 text-sm font-medium transition-colors border-b-2",
-                      activeTab === id
-                        ? "text-foreground border-primary bg-background"
-                        : "text-muted-foreground border-transparent hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="w-4 h-4" aria-hidden="true" />
-                    {label}
-                  </button>
-                ))}
-              </div>
+                const names = ['input', 'settings', 'dictionary', 'stats'] as const;
+                const i = names.indexOf(activeTab);
+                const next = e.key === 'Home' ? 0 : e.key === 'End' ? 3 : (i + (e.key === 'ArrowRight' ? 1 : 3)) % 4;
+                setActiveTab(names[next]);
+                document.getElementById(`tab-${names[next]}`)?.focus();
+              }} className="flex border-b border-border bg-muted/30">
               <button
-                type="button"
-                onClick={closeTools}
-                aria-label="Close tools"
-                title="Close tools"
-                className="w-11 min-h-11 shrink-0 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
+                role="tab" tabIndex={activeTab === "input" ? 0 : -1} id="tab-input" aria-label="Input" aria-selected={activeTab === "input"} aria-controls="tool-panel" onClick={() => setActiveTab("input")}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
+                  activeTab === "input"
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                )}
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <FileText className="w-4 h-4" />
+                <span className="hidden sm:inline">Input</span>
+              </button>
+              <button
+                role="tab" tabIndex={activeTab === "settings" ? 0 : -1} id="tab-settings" aria-label="Settings" aria-selected={activeTab === "settings"} aria-controls="tool-panel" onClick={() => setActiveTab("settings")}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
+                  activeTab === "settings"
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                )}
+              >
+                <Settings className="w-4 h-4" />
+                <span className="hidden sm:inline">Settings</span>
+              </button>
+              <button
+                role="tab" tabIndex={activeTab === "dictionary" ? 0 : -1} id="tab-dictionary" aria-label="Words" aria-selected={activeTab === "dictionary"} aria-controls="tool-panel" onClick={() => setActiveTab("dictionary")}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
+                  activeTab === "dictionary"
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                )}
+              >
+                <Book className="w-4 h-4" />
+                <span className="hidden sm:inline">Words</span>
+              </button>
+              <button
+                role="tab" tabIndex={activeTab === "stats" ? 0 : -1} id="tab-stats" aria-label="Stats" aria-selected={activeTab === "stats"} aria-controls="tool-panel" onClick={() => setActiveTab("stats")}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
+                  activeTab === "stats"
+                    ? "text-primary border-b-2 border-primary bg-background"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                )}
+              >
+                <TrendingUp className="w-4 h-4" />
+                <span className="hidden sm:inline">Stats</span>
               </button>
             </div>
 
+            {/* Tab Content */}
             <div id="tool-panel" role="tabpanel" aria-labelledby={`tab-${activeTab}`} className="flex-1 p-4 overflow-y-auto">
-              {activeTab === "settings" ? (
+              {activeTab === "input" ? (
+                <div className="space-y-6" data-tour="text-input">
+                  <TextInput
+                    onSubmit={handleTextSubmit}
+                    onClear={handleClear}
+                    hasContent={chunks.length > 0}
+                    value={draft}
+                    onChange={setDraft}
+                  />
+                  <CloudImport onTextExtracted={(text, name) => handleTextSubmit(text)} />
+
+                  {/* Sessions Section */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-4 bg-secondary rounded-full" />
+                      <h3 className="font-semibold text-sm">Saved Sessions</h3>
+                    </div>
+                    <div className="bg-muted/30 rounded-lg border border-border p-3">
+                      <SessionManager
+                        sessions={sessions}
+                        currentSession={currentSession}
+                        onSave={handleSaveSession}
+                        onLoad={handleLoadSession}
+                        onDelete={deleteSession}
+                        onRename={(id, name) => updateSession(id, { name })}
+                        currentText={currentText}
+                        currentAnnotations={annotations}
+                        currentHighlights={highlights}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : activeTab === "settings" ? (
                 <div data-tour="settings-tab">
-                  <SettingsPanel
-                    settings={settings}
-                    onUpdateSetting={updateSetting}
-                    onApplyPreset={applyPreset}
+                  <SettingsPanel 
+                    settings={settings} 
+                    onUpdateSetting={updateSetting} 
                     onReset={resetSettings}
-                    onUndo={undoSettings}
-                    canUndo={canUndo}
-                    showPreview={!isReading || chunks.length === 0}
                     ttsEngine={ttsEngine}
                     onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
                     minimaxVoice={minimaxVoice}
@@ -452,9 +389,6 @@ const Index = () => {
                     savedWords={savedWords}
                     onAddWord={handleAddWord}
                     onRemoveWord={removeWord}
-                    onRestoreWord={restoreWord}
-                    linkTarget={wordLinkTarget}
-                    onGoToParagraph={goToParagraph}
                     onOpenFlashcards={() => setShowFlashcards(true)}
                   />
                 </div>
@@ -467,69 +401,81 @@ const Index = () => {
           </div>
         </aside>
 
-        {/* Start: one centered place to add text */}
-        <section aria-labelledby="start-heading" className={cn("flex-1 min-w-0 overflow-y-auto", isReading && "hidden")}>
-          <TextInput
-            ref={draftRef}
-            value={draft}
-            onChange={setDraft}
-            onStart={handleStart}
-            onOpen={(text, source, name) => openDocument(text, source, name)}
-            onClear={handleClear}
-            onBackToReading={doc ? backToReading : undefined}
-            savedCount={sessions.length}
-            lastSavedLabel={latestSession ? new Date(latestSession.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : undefined}
-            onContinue={() => latestSession && handleLoadSession(latestSession.id)}
-            onShowSaved={() => setShowSaved(true)}
-          />
-        </section>
+        {/* Sidebar collapse/expand button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setShowSidebar(!showSidebar)}
+          className={cn(
+            "absolute z-30 w-8 h-8 rounded-full bg-card border shadow-md hover:bg-muted transition-colors",
+            isMobile ? "left-2 bottom-2" : "left-[328px] top-1/2 -translate-y-1/2",
+            !showSidebar && !isMobile && "left-2"
+          )}
+          title={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
+          aria-label={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
+        >
+          {showSidebar ? (
+            <ChevronLeft className="w-4 h-4" />
+          ) : (
+            <ChevronRight className="w-4 h-4" />
+          )}
+        </Button>
 
-        {/* Reader */}
-        <section aria-labelledby="reader-title" className={cn("flex-1 min-w-0 overflow-hidden", !isReading && "hidden", !isMobile && "p-4 lg:p-6")}>
-          <div className={cn("h-full bg-card overflow-hidden flex flex-col", !isMobile && "rounded-2xl border border-border shadow-sm")}>
-            <div className="reader-bar border-b border-border px-3 md:px-6 py-2 md:py-3 space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 id="reader-title" tabIndex={-1} title={doc?.title} className="flex-1 min-w-[7rem] truncate text-base md:text-lg font-semibold">
-                  {doc?.title}
-                </h2>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <Button variant="outline" onClick={() => showStart("start-heading")} aria-label="New reading" className="h-11 px-2.5 gap-1.5">
-                    <Plus className="w-4 h-4" aria-hidden="true" />
-                    <span className="hidden sm:inline text-sm">New reading</span>
-                  </Button>
-                  {doc?.source === "paste" && (
-                    <Button variant="outline" onClick={() => showStart("reading-text")} aria-label="Edit text" className="h-11 px-2.5 gap-1.5">
-                      <Pencil className="w-4 h-4" aria-hidden="true" />
-                      <span className="hidden sm:inline text-sm">Edit text</span>
-                    </Button>
-                  )}
-                  <Button variant="outline" onClick={() => setShowSaved(true)} aria-label="Save or open saved readings" className="h-11 px-2.5 gap-1.5">
-                    <FolderOpen className="w-4 h-4" aria-hidden="true" />
-                    <span className="hidden lg:inline text-sm">Saved</span>
-                  </Button>
-                  <ExportShare
-                    currentText={currentText}
-                    settings={settings}
-                    hasContent={chunks.length > 0}
-                    isMobile={isMobile}
-                    annotations={annotations}
-                    highlights={highlights}
-                  />
+        {/* Reading View */}
+        <section className={cn(
+          "flex-1 overflow-hidden",
+          isMobile ? "p-2" : "p-6"
+        )}>
+          <div className="h-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
+            {/* Reading Header with Toolbar */}
+            <div data-tour="reading-toolbar" className={cn(
+              "border-b border-border bg-muted/20",
+              isMobile ? "px-3 py-2" : "px-6 py-4"
+            )}>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className={isMobile ? "hidden" : ""}>
+                  <p className="text-sm font-medium">Reader tools</p>
+                  <p className="text-sm text-muted-foreground">Your accessible reading space</p>
                 </div>
+                <ReadingToolbar
+                  isSpeaking={ttsState.isSpeaking}
+                  isPaused={ttsState.isPaused}
+                  isLoading={ttsState.isLoading}
+                  speed={ttsState.speed}
+                  fontSize={settings.fontSize}
+                  theme={settings.theme}
+                  onToggleSpeech={() => readingDisplayRef.current?.toggleSpeech()}
+                  onSpeedChange={(speed) => readingDisplayRef.current?.changeSpeed(speed)}
+                  onFontSizeChange={(size) => updateSetting('fontSize', size)}
+                  onThemeToggle={handleThemeToggle}
+                  onSkipForward={() => readingDisplayRef.current?.skipForward()}
+                  onSkipBackward={() => readingDisplayRef.current?.skipBackward()}
+                  hasContent={chunks.length > 0}
+                  isMobile={isMobile}
+                />
+                <ExportShare
+                  currentText={currentText}
+                  settings={settings}
+                  hasContent={chunks.length > 0}
+                  isMobile={isMobile}
+                  annotations={annotations}
+                  highlights={highlights}
+                />
               </div>
-              {!isMobile && <div data-tour="reading-toolbar">{toolbar}</div>}
             </div>
-
+            
             {/* Reading Content */}
             <div className="flex-1 relative overflow-hidden" data-tour="reading-view">
-              <div
+              <div 
                 ref={readingContainerRef}
-                onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 240)}
                 className="h-full overflow-y-auto"
               >
-                <div
-                  className={cn("mx-auto", isMobile ? "px-3 py-4" : "px-8 py-6")}
-                  style={{ maxWidth: isMobile ? '100%' : readingMeasure(settings.columnWidth, settings.fontSize, settings.letterSpacing) }}
+                <div 
+                  className={cn(
+                    "mx-auto",
+                    isMobile ? "px-3 py-4" : "px-8 py-6"
+                  )}
+                  style={{ maxWidth: isMobile ? '100%' : `${settings.columnWidth}%` }}
                 >
                   <ReadingDisplay
                     ref={readingDisplayRef}
@@ -547,47 +493,19 @@ const Index = () => {
                     sessionId={currentSession?.id}
                     initialProgress={currentSession?.progress || 0}
                     onPositionChange={updateProgress}
-                    onRead={recordRead}
-                    creditedToday={creditedToday}
+                    onEncounter={recordEncountered}
                     ttsEngine={ttsEngine}
                     minimaxVoice={minimaxVoice}
                   />
                 </div>
               </div>
-
-              {chunks.length > 0 && scrolled && <ScrollToTopButton onClick={handleScrollToTop} />}
+              
+              {/* Scroll to Top Button */}
+              <ScrollToTopButton onClick={handleScrollToTop} />
             </div>
-
-            {/* On a phone the controls sit in their own bar below the text, above the safe area */}
-            {isMobile && (
-              <div data-tour="reading-toolbar" className="reader-bar border-t border-border px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-                {toolbar}
-              </div>
-            )}
           </div>
         </section>
       </main>
-
-      <Dialog open={showSaved} onOpenChange={setShowSaved}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto w-[calc(100%-2rem)]">
-          <DialogTitle>Saved readings</DialogTitle>
-          <DialogDescription>
-            Save the open reading with its notes and highlights, or open one you saved earlier.
-          </DialogDescription>
-          <SessionManager
-            sessions={sessions}
-            currentSession={currentSession}
-            onSave={handleSaveSession}
-            onLoad={handleLoadSession}
-            onDelete={deleteSession}
-            onRename={(id, name) => updateSession(id, { name })}
-            currentText={isReading ? currentText : ""}
-            currentAnnotations={annotations}
-            currentHighlights={highlights}
-            defaultExpanded
-          />
-        </DialogContent>
-      </Dialog>
 
       <OnboardingModal isOpen={showOnboarding} onClose={handleCloseOnboarding} />
       <InitialSetupModal 
@@ -603,7 +521,6 @@ const Index = () => {
         onClose={() => setShowTour(false)}
         onOpenSidebar={() => setShowSidebar(true)}
         onSetActiveTab={setActiveTab}
-        onShowView={(view) => { if (view === "start") setIsReading(false); else if (doc) setIsReading(true); }}
       />
       <HelpMenu
         isOpen={showHelpMenu}

@@ -63,8 +63,9 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent onCloseAutoFocus={e => {
         e.preventDefault();
-        const field = document.getElementById('reading-text');
-        (field?.offsetParent ? field : document.getElementById('reader-title'))?.focus();
+        const mobile = window.innerWidth < 768;
+        const target = document.querySelector<HTMLElement>(mobile ? '[aria-label="Expand sidebar"]' : '[aria-label="Reading text"]');
+        target?.focus();
       }} aria-describedby={undefined} className="max-h-[90dvh] overflow-y-auto w-[calc(100%-2rem)] p-0">
       <div className="relative w-full max-w-md mx-4 bg-card rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
         {/* Content */}
