@@ -9,3 +9,4 @@
 - [ ] Owner administrator role and signed-in cloud round trip (waits on account identification).
 - [x] Local book catalog ("Find a book") in preview.
 - [x] Passage sharing for approved local editions, "Find my place", print copy and remembered place in preview (not published; no QR code).
+- [x] Independent review of passage sharing fixed: /read links ignore text=/url=, paragraph jumps are one-shot, shared precedence helper used by the page.
