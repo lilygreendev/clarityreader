@@ -28,7 +28,7 @@ import { FindBook } from "@/components/FindBook";
 import { EditionRecord, editionAllows, editionChunks, getEdition, loadEditionText } from "@/lib/catalog";
 import { FindMyPlace } from "@/components/FindMyPlace";
 import { SharePassage } from "@/components/SharePassage";
-import { PASSAGE_PROBLEM_TEXT, buildPassageLink, canSharePassage, forgetPlace, readPlace, resolvePassage, savePlace } from "@/lib/passage";
+import { PASSAGE_PROBLEM_TEXT, buildPassageLink, canSharePassage, forgetPlace, readPlace, resolvePassage, savePlace, startingParagraph } from "@/lib/passage";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
@@ -180,8 +180,10 @@ const Index = () => {
     setChunks(processedChunks);
   }, []);
 
-  // Handle URL params from extension/bookmarklet (?url= or ?text=)
+  // Handle URL params from extension/bookmarklet (?url= or ?text=).
+  // A /read address always opens the passage it names; it never imports other text.
   useEffect(() => {
+    if (window.location.pathname.startsWith("/read/")) return;
     const params = new URLSearchParams(window.location.search);
     const urlParam = params.get("url");
     const textParam = params.get("text");
@@ -217,9 +219,10 @@ const Index = () => {
     setShowShare(false);
     // A shared link wins over a remembered place: the place is only offered when no range was asked for.
     const remembered = readPlace(localStorage, editionId, loadEditionText(editionId) ?? []);
+    const start = startingParagraph(range ? editionParagraphs[range.fromIndex].id : null, remembered);
     setSavedPlace(remembered);
-    setPlaceOffered(!range && !!remembered);
-    if (range) goToParagraph(editionParagraphs[range.fromIndex].id);
+    setPlaceOffered(start.source === "resume");
+    if (start.id) goToParagraph(start.id);
     else readingContainerRef.current?.scrollTo({ top: 0 });
     return true;
   }, [setCurrentSession, goToParagraph]);

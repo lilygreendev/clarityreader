@@ -398,13 +398,16 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   onFirstVisibleRef.current = onFirstVisible;
 
   // Jump to a named paragraph (shared passage, Find my place, remembered place).
+  // One-shot: an old jump never scrolls or steals focus again when the text changes.
+  const handledAnchorToken = useRef(-1);
   useEffect(() => {
-    if (!anchor) return;
+    if (!anchor || anchor.token === handledAnchorToken.current) return;
     const el = chunkRefs.current[chunks.findIndex(c => c.id === anchor.id)];
     if (!el) return;
     el.scrollIntoView({ block: 'start' });
     el.focus({ preventScroll: true });
     readingAnchor.current = { id: anchor.id, offset: 0 };
+    handledAnchorToken.current = anchor.token;
   }, [anchor?.id, anchor?.token, chunks]);
 
   // Keep the paragraph being read in place when type size, line height, theme,

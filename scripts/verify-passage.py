@@ -225,6 +225,45 @@ async def main():
                 await expect(chunks).to_contain_text(DRAFT)
                 leaked = [u for u in external if "translate.googleapis.com" not in u and "fonts" not in u and "jsdelivr" not in u]
                 print("11 ok own text; other outside requests:", leaked)
+
+                # 12 a /read link ignores text= and url= and never touches the draft
+                await page.evaluate("sessionStorage.setItem('clearread-draft', %s)" % json.dumps(DRAFT))
+                hits = []
+                page.on("request", lambda r: hits.append(r.url) if "extract-url" in r.url else None)
+                await page.goto(LINK + "&text=INJECTED%20TEXT", wait_until="domcontentloaded")
+                await expect(chunks).to_have_count(2)
+                ids = await page.locator("[data-paragraph-id]").evaluate_all("e=>e.map(x=>x.dataset.paragraphId)")
+                assert ids == ["empty-chair-en-v1-p2", "empty-chair-en-v1-p3"], ids
+                assert await page.evaluate("sessionStorage.getItem('clearread-draft')") == DRAFT
+                await page.goto(LINK + "&url=https%3A%2F%2Fexample.com%2Fpage", wait_until="domcontentloaded")
+                await expect(chunks).to_have_count(2)
+                assert await page.evaluate("sessionStorage.getItem('clearread-draft')") == DRAFT
+                assert not hits, hits
+                # the extension path still works on the front page
+                await page.goto(BASE + "/?text=EXTENSION%20SELECTION", wait_until="domcontentloaded")
+                await expect(chunks).to_contain_text("EXTENSION SELECTION")
+                print("12 ok /read ignores text= and url=; front page still accepts them")
+
+                # 13 an old jump does not steal focus back when the text changes
+                two = DRAFT + "\n\n" + DRAFT.replace("Alpha", "Beta")
+                await page.evaluate("sessionStorage.setItem('clearread-draft', %s)" % json.dumps(two))
+                await page.goto(BASE + "/", wait_until="domcontentloaded")
+                if await page.get_by_role("dialog").count():
+                    await page.keyboard.press("Escape"); await expect(page.get_by_role("dialog")).to_have_count(0)
+                await expect(chunks).to_have_count(2)
+                await page.get_by_role("button", name="Find my place", exact=True).click()
+                await page.get_by_label("A few words you remember from this text").fill("Beta synthetic")
+                await page.get_by_role("button", name="Find", exact=True).click()
+                await page.wait_for_function("document.activeElement && document.activeElement.hasAttribute('data-paragraph-id')")
+                if width < 768: await page.get_by_role("button", name="Expand sidebar").click()
+                box = page.get_by_role("textbox", name="Reading text")
+                # typing into the first paragraph leaves the jumped-to paragraph untouched
+                await box.fill("Extra words. " + two)
+                await page.wait_for_timeout(900)
+                active = await page.evaluate("document.activeElement ? document.activeElement.getAttribute('aria-label') : null")
+                assert active == "Reading text", active
+                print("13 ok an old jump does not steal focus while typing")
+
                 print("doc width", await page.evaluate("document.documentElement.scrollWidth"), "PASS", width)
             except Exception:
                 print("URL", page.url); print(await page.locator("body").aria_snapshot()); await page.screenshot(path=str(OUT / "failure.png")); raise
