@@ -397,7 +397,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const onFirstVisibleRef = useRef(onFirstVisible);
   onFirstVisibleRef.current = onFirstVisible;
 
-  // Jump to a named paragraph (shared passage, Find my place, remembered place).
+  // Jump to a named paragraph (shared passage, remembered place).
   // One-shot: an old jump never scrolls or steals focus again when the text changes.
   const handledAnchorToken = useRef(-1);
   useEffect(() => {
