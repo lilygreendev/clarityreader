@@ -1,4 +1,5 @@
-import { positionPercent } from "@/lib/readingMetrics";
+import { positionPercent, countWords, minDwellMs, leadingParagraphs } from "@/lib/readingMetrics";
+import { isReaderActive } from "@/hooks/useReadingStats";
 import { translationMeta, prefersReducedMotion } from "@/lib/readerEntry";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
@@ -33,7 +34,10 @@ interface ReadingDisplayProps {
   sessionId?: string;
   initialProgress?: number;
   onPositionChange?: (progress: number) => void;
-  onEncounter?: (key: string, extent: number) => void;
+  /** Called once per paragraph that stayed on screen long enough to have been read. */
+  onRead?: (key: string, paragraphWords: number, documentWords: number) => void;
+  /** Words already counted for this text today, so a reload does not count them twice. */
+  creditedToday?: (key: string) => number;
 }
 
 export interface ReadingDisplayRef {
@@ -331,7 +335,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   onAddToDictionary,
   ttsEngine: ttsEngineProp,
   minimaxVoice: minimaxVoiceProp,
-  sessionId, initialProgress = 0, onPositionChange, onEncounter,
+  sessionId, initialProgress = 0, onPositionChange, onRead, creditedToday,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -414,7 +418,6 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   useEffect(() => {
     const scroller = scrollContainerRef?.current;
     if (!scroller || !chunks.length) return;
-    const key = chunks.map(c => c.id).join(':');
     const report = () => {
       const rect = scroller.getBoundingClientRect();
       let last = -1;
@@ -439,15 +442,12 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         const index = held >= 0 ? held : first;
         anchor.current = { index, delta: chunkRefs.current[index]!.getBoundingClientRect().top - rect.top };
       }
-      if (last >= 0) {
-        onEncounter?.(key, chunkWordOffsets[last] + chunks[last].content.split(/\s+/).filter(Boolean).length);
-        onPositionChange?.(positionPercent(first, chunks.length));
-      }
+      if (last >= 0) onPositionChange?.(positionPercent(first, chunks.length));
     };
     const timer = window.setTimeout(report, 100);
     scroller.addEventListener('scroll', report);
     return () => { clearTimeout(timer); scroller.removeEventListener('scroll', report); };
-  }, [chunks, sessionId, onEncounter]);
+  }, [chunks, sessionId]);
 
   // Keep the paragraph being read in place when type, width or a translation changes the layout,
   // and when the reader comes back after being hidden.
@@ -480,11 +480,42 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     setSimplifiedChunks({});
   }, [chunks]);
 
+  // Estimated words read. Being shown is not enough: a paste, a resize, a translation or a jump to the end
+  // counts nothing by itself. A paragraph counts once it has stayed on screen, with the reader in front and
+  // the person active (or narration speaking), for as long as a fast reader would need. Time goes to one
+  // paragraph at a time, top to bottom, so a full screen cannot count faster than that pace.
   useEffect(() => {
-    if (activeTtsChunkIndex >= 0) {
-      onEncounter?.(chunks.map(c => c.id).join(':'), chunkWordOffsets[activeTtsChunkIndex] + chunks[activeTtsChunkIndex].content.split(/\s+/).filter(Boolean).length);
-    }
-  }, [activeTtsChunkIndex, chunks, onEncounter]);
+    const scroller = scrollContainerRef?.current;
+    if (!scroller || !chunks.length || !onRead) return;
+    const key = chunks.map(c => c.id).join(':');
+    const words = chunks.map(c => countWords(c.content));
+    const total = words.reduce((a, b) => a + b, 0);
+    // Paragraphs counted since this text was opened stay counted past midnight; a later paragraph simply
+    // lands on the new day. What was counted before a reload is only known as a total (see leadingParagraphs).
+    let done: Set<number> | null = null;
+    const dwell = new Map<number, number>();
+    let lastTick = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const elapsed = Math.min(1000, Math.max(0, now - lastTick));
+      lastTick = now;
+      if (!isReaderActive() || scroller.clientHeight === 0) return;
+      if (!done) done = new Set(leadingParagraphs(creditedToday?.(key) || 0, words));
+      const rect = scroller.getBoundingClientRect();
+      for (let i = 0; i < chunks.length; i++) {
+        const el = chunkRefs.current[i];
+        if (!el || done.has(i)) continue;
+        const b = el.getBoundingClientRect();
+        const shown = Math.min(b.bottom, rect.bottom) - Math.max(b.top, rect.top);
+        if (shown < Math.min(b.height, rect.height) * 0.6) continue;
+        const spent = (dwell.get(i) || 0) + elapsed;
+        if (spent >= minDwellMs(words[i])) { done.add(i); dwell.delete(i); onRead(key, words[i], total); }
+        else dwell.set(i, spent);
+        break;
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, [chunks, onRead, creditedToday, scrollContainerRef]);
 
   // Auto-scroll to current chunk when speaking
   useEffect(() => {
@@ -839,6 +870,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
 
       <div 
         ref={containerRef}
+        data-narrating={isSpeaking && !isPaused}
+        data-narration-paused={isPaused}
         className="flex-1 overflow-y-auto pr-2 space-y-3"
         onMouseUp={handleMouseUp}
         onTouchEnd={() => window.setTimeout(handleMouseUp, 0)}

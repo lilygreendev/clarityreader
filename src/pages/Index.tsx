@@ -88,7 +88,7 @@ const Index = () => {
   const { sessions, currentSession, setCurrentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
   const { savedWords, addWord, removeWord, restoreWord } = useDictionary();
   const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
-  const { stats, recordEncountered, recordWordAdded, resetStats } = useReadingStats();
+  const { stats, recordRead, creditedToday, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, setHighlightsFromSession, toggleHighlight, isHighlighted } = useHighlights();
   const readingDisplayRef = useRef<ReadingDisplayRef>(null);
   const readingContainerRef = useRef<HTMLDivElement>(null);
@@ -547,7 +547,8 @@ const Index = () => {
                     sessionId={currentSession?.id}
                     initialProgress={currentSession?.progress || 0}
                     onPositionChange={updateProgress}
-                    onEncounter={recordEncountered}
+                    onRead={recordRead}
+                    creditedToday={creditedToday}
                     ttsEngine={ttsEngine}
                     minimaxVoice={minimaxVoice}
                   />
