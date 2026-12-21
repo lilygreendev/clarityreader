@@ -41,6 +41,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { DocSource, OpenDoc, DRAFT_KEY, VIEW_KEY, documentTitle, loadOpenDoc, saveOpenDoc, readingMeasure, prefersReducedMotion, safeSessionSet } from "@/lib/readerEntry";
 import { Button } from "@/components/ui/button";
 
+/** The only source that is an app-provided public text today. A catalog edition would be added here. */
+const PUBLIC_EDITION = "sample" as const;
+
 const ONBOARDING_KEY = "clearread-onboarding-shown";
 const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
@@ -81,9 +84,9 @@ const Index = () => {
   const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false, browserVoices: [] as SpeechSynthesisVoice[], translatedCount: 0, isTranslatingAll: false });
   const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
   const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
-  const { settings, updateSetting, resetSettings } = useReadingSettings();
+  const { settings, updateSetting, applyPreset, resetSettings, undoSettings, canUndo } = useReadingSettings();
   const { sessions, currentSession, setCurrentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
-  const { savedWords, addWord, removeWord } = useDictionary();
+  const { savedWords, addWord, removeWord, restoreWord } = useDictionary();
   const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
   const { stats, recordEncountered, recordWordAdded, resetStats } = useReadingStats();
   const { highlights, setHighlightsFromSession, toggleHighlight, isHighlighted } = useHighlights();
@@ -264,12 +267,31 @@ const Index = () => {
   );
 
   const handleAddWord = useCallback(
-    (word: string, definition: string) => {
-      addWord(word, definition);
-      recordWordAdded();
+    (word: string, definition: string, chunkId?: string | null) => {
+      // A link back to the paragraph is kept only for a text the app itself provides (today, the sample).
+      // It stays in this browser with the word and is never sent anywhere.
+      const source = chunkId && isReading && doc?.source === PUBLIC_EDITION ? { edition: PUBLIC_EDITION, chunkId } : undefined;
+      const added = addWord(word, definition, source);
+      if (added) recordWordAdded();
+      return added;
     },
-    [addWord, recordWordAdded],
+    [addWord, recordWordAdded, doc, isReading],
   );
+
+  const wordLinkTarget = useMemo(
+    () => (isReading && doc?.source === PUBLIC_EDITION ? { edition: PUBLIC_EDITION, paragraphIds: new Set(chunks.map((c) => c.id)) } : null),
+    [isReading, doc, chunks],
+  );
+
+  const goToParagraph = useCallback((chunkId: string) => {
+    if (isMobile) setShowSidebar(false);
+    window.setTimeout(() => {
+      const el = Array.from(document.querySelectorAll<HTMLElement>("[data-paragraph-id]")).find((p) => p.dataset.paragraphId === chunkId);
+      if (!el) return;
+      el.scrollIntoView({ block: "start", behavior: "auto" });
+      el.focus({ preventScroll: true });
+    }, 60);
+  }, [isMobile]);
 
   const handleScrollToTop = useCallback(() => {
     readingContainerRef.current?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
@@ -412,7 +434,11 @@ const Index = () => {
                   <SettingsPanel
                     settings={settings}
                     onUpdateSetting={updateSetting}
+                    onApplyPreset={applyPreset}
                     onReset={resetSettings}
+                    onUndo={undoSettings}
+                    canUndo={canUndo}
+                    showPreview={!isReading || chunks.length === 0}
                     ttsEngine={ttsEngine}
                     onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
                     minimaxVoice={minimaxVoice}
@@ -426,6 +452,9 @@ const Index = () => {
                     savedWords={savedWords}
                     onAddWord={handleAddWord}
                     onRemoveWord={removeWord}
+                    onRestoreWord={restoreWord}
+                    linkTarget={wordLinkTarget}
+                    onGoToParagraph={goToParagraph}
                     onOpenFlashcards={() => setShowFlashcards(true)}
                   />
                 </div>

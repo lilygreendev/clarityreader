@@ -27,7 +27,7 @@ interface ReadingDisplayProps {
   onToggleHighlight?: (text: string) => boolean;
   isHighlighted?: (text: string) => boolean;
   scrollContainerRef?: React.RefObject<HTMLDivElement>;
-  onAddToDictionary?: (word: string, definition: string) => void;
+  onAddToDictionary?: (word: string, definition: string, chunkId?: string | null) => boolean | void;
   ttsEngine?: TTSEngine;
   minimaxVoice?: string;
   sessionId?: string;
@@ -190,7 +190,7 @@ const ChunkItem = memo(function ChunkItem({
       {settings.showComplexIndicators && chunk.isComplex && !simplifiedContent && (
         <div className="flex items-center gap-1.5 mb-2 text-[10px] text-amber-600">
           <AlertTriangle className="w-3 h-3" />
-          <span>Complex section</span>
+          <span>Difficult passage</span>
         </div>
       )}
       {simplifiedContent && (
@@ -339,6 +339,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   const [isTranslatingAll, setIsTranslatingAll] = useState(false);
   const translateRun = useRef(0);
   const anchor = useRef<{ index: number; delta: number } | null>(null);
+  const correctedTo = useRef(-1);
+  const anchoredHeight = useRef(-1);
   const [simplifyingChunk, setSimplifyingChunk] = useState<string | null>(null);
   const [translatingChunk, setTranslatingChunk] = useState<string | null>(null);
   const [focusedChunkIndex, setFocusedChunkIndex] = useState<number>(0);
@@ -417,13 +419,25 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       const rect = scroller.getBoundingClientRect();
       let last = -1;
       let first = -1;
+      let held = -1;
       chunkRefs.current.forEach((el, i) => {
         if (!el) return;
         const b = el.getBoundingClientRect();
-        if (b.top < rect.bottom && b.bottom > rect.top) { last = i; if (first < 0) first = i; }
+        if (b.top < rect.bottom && b.bottom > rect.top) {
+          last = i;
+          if (first < 0) first = i;
+          // Hold on to the first paragraph with text still showing, not one whose last sliver is leaving the top.
+          if (held < 0 && b.bottom > rect.top + 48) held = i;
+        }
       });
-      if (first >= 0 && scroller.clientHeight > 0) {
-        anchor.current = { index: first, delta: chunkRefs.current[first]!.getBoundingClientRect().top - rect.top };
+      // Only a scroll the reader made moves the anchor. A scroll caused by our own correction, or by the
+      // browser clamping the position while a font or spacing change is still settling (the text height
+      // differs from when the anchor was taken), must not, or the place is lost.
+      const settled = scroller.scrollHeight === anchoredHeight.current || !anchor.current;
+      if (first >= 0 && scroller.clientHeight > 0 && settled && Math.abs(scroller.scrollTop - correctedTo.current) >= 1) {
+        anchoredHeight.current = scroller.scrollHeight;
+        const index = held >= 0 ? held : first;
+        anchor.current = { index, delta: chunkRefs.current[index]!.getBoundingClientRect().top - rect.top };
       }
       if (last >= 0) {
         onEncounter?.(key, chunkWordOffsets[last] + chunks[last].content.split(/\s+/).filter(Boolean).length);
@@ -445,11 +459,17 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
       const saved = anchor.current;
       const el = saved ? chunkRefs.current[saved.index] : null;
       if (!saved || !el || scroller.clientHeight === 0) return;
+      anchoredHeight.current = scroller.scrollHeight;
       const delta = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      if (Math.abs(delta - saved.delta) > 1) scroller.scrollTop += delta - saved.delta;
+      if (Math.abs(delta - saved.delta) > 0.5) {
+        scroller.scrollTop += delta - saved.delta;
+        correctedTo.current = scroller.scrollTop;
+      }
     });
+    // This effect is the one thing that keeps the place, so the browser's own anchoring is switched off here.
+    scroller.style.overflowAnchor = 'none';
     observer.observe(content);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); scroller.style.overflowAnchor = ''; };
   }, [scrollContainerRef, chunks.length > 0]);
 
   useEffect(() => {
@@ -872,7 +892,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
           onLanguageChange={(lang) => onUpdateSetting('lastTranslateLang', lang)}
           isHighlighted={isHighlighted ? isHighlighted(selection.text) : false}
           onToggleHighlight={onToggleHighlight}
-          onAddToDictionary={onAddToDictionary}
+          onAddToDictionary={onAddToDictionary ? (word, definition) => onAddToDictionary(word, definition, selectedChunkId) : undefined}
           onSpeakFromSelection={(selectedText, charOffset) => speakFromPosition(plainText, selectedText, settings.voiceId, speed, charOffset)}
           isSpeakingDocument={isSpeaking || isPaused}
           onStopSpeaking={stop}

@@ -144,7 +144,7 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
             <RotateCcw className="w-4 h-4" />
             <span className="hidden sm:inline">Reset</span>
           </Button>
-          <Button variant="ghost" size="icon" onClick={onClose}>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close flashcards" title="Close flashcards">
             <X className="w-5 h-5" />
           </Button>
         </div>
