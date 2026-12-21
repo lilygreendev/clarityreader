@@ -5,3 +5,4 @@
 - Whole-app backup settings use narrowly scoped database functions that validate administrator roles and schedule parameters server-side; users cannot edit role assignments or arbitrary jobs.- Unsaved drafts use tab-scoped sessionStorage, separate from durable saved sessions, to survive reload without creating a cloud copy.
 - Optional usage analytics require explicit consent and respect DNT/GPC, to avoid sending identifiers by default.
 - Extension selection handoff uses extension messaging and origin-scoped script injection, never URL text, to keep selected content out of address logs.
+- Catalog text is read only through the catalog module's loader, which refuses withdrawn records and any edition without rights evidence and a display permission; UI never reads edition text directly, so external-only records cannot reach the reader, cache or sharing.

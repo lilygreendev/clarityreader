@@ -7,3 +7,4 @@
 - [x] 6 Extension handoff and opt-in analytics.
 - [x] Regression checks and rollback notes.
 - [ ] Owner administrator role and signed-in cloud round trip (waits on account identification).
+- [x] Local book catalog ("Find a book") in preview; public sharing of catalog editions not started.

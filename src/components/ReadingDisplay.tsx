@@ -32,6 +32,7 @@ interface ReadingDisplayProps {
   initialProgress?: number;
   onPositionChange?: (progress: number) => void;
   onEncounter?: (key: string, extent: number) => void;
+  title?: string;
 }
 
 export interface ReadingDisplayRef {
@@ -313,7 +314,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
   onAddToDictionary,
   ttsEngine: ttsEngineProp,
   minimaxVoice: minimaxVoiceProp,
-  sessionId, initialProgress = 0, onPositionChange, onEncounter,
+  sessionId, initialProgress = 0, onPositionChange, onEncounter, title,
 }, ref) {
   const [selection, setSelection] = useState<SelectionPopupData | null>(null);
   const [simplifiedChunks, setSimplifiedChunks] = useState<Record<string, string>>({});
@@ -724,7 +725,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-between mb-3 gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">Reading View</h2>
+          <h2 className="text-base font-semibold">{title || 'Reading View'}</h2>
           <p className="text-xs text-muted-foreground truncate">
             {chunks.length > 0 ? (
               <span>{textWordCount} words • ~{formatTime(readingTimeEstimate)} at {speed.toFixed(1)}x</span>

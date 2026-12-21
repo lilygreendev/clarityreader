@@ -2,7 +2,7 @@ import { useState, useEffect, memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { FileText, Trash2, Link, Loader2, Upload } from 'lucide-react';
+import { FileText, Trash2, Link, Loader2, BookOpen } from 'lucide-react';
 import { FileUpload } from './FileUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -12,6 +12,9 @@ interface TextInputProps {
   hasContent: boolean;
   value: string;
   onChange: (text: string) => void;
+  /** Sample, file and link imports; replaces whatever the reader shows. */
+  onImport?: (text: string) => void;
+  onFindBook?: () => void;
 }
 const SAMPLE_TEXT = `Reading should be accessible to everyone, regardless of their learning differences or native language.
 
@@ -25,8 +28,11 @@ export const TextInput = memo(function TextInput({
   onClear,
   hasContent,
   value: text,
-  onChange: setText
+  onChange: setText,
+  onImport,
+  onFindBook
 }: TextInputProps) {
+  const importText = onImport ?? setText;
   const [url, setUrl] = useState('');
   const [isLoadingUrl, setIsLoadingUrl] = useState(false);
   useEffect(() => {
@@ -36,7 +42,7 @@ export const TextInput = memo(function TextInput({
     return () => clearTimeout(timer);
   }, [text, onSubmit]);
   const handleSampleText = () => {
-    setText(SAMPLE_TEXT);
+    importText(SAMPLE_TEXT);
   };
   const handleClear = () => {
     setText('');
@@ -44,7 +50,7 @@ export const TextInput = memo(function TextInput({
     onClear();
   };
   const handleFileExtracted = (extractedText: string) => {
-    setText(extractedText);
+    importText(extractedText);
   };
   const handleUrlExtract = async () => {
     if (!url.trim()) return;
@@ -84,7 +90,7 @@ export const TextInput = memo(function TextInput({
         throw new Error(serverMsg || 'Failed to extract content from URL');
       }
       if (data?.text) {
-        setText(data.text);
+        importText(data.text);
         setUrl('');
         toast.success('Content extracted successfully');
       } else {
@@ -113,6 +119,10 @@ export const TextInput = memo(function TextInput({
       {/* Prominent File Upload */}
       <div className="p-4 border-solid border-primary/30 rounded-xl bg-primary/5 hover:bg-primary/10 hover:border-primary/50 transition-all border">
         <FileUpload onTextExtracted={handleFileExtracted} />
+        {onFindBook && <Button variant="outline" size="sm" onClick={onFindBook} className="w-full min-h-11 mt-2 text-xs">
+            <BookOpen aria-hidden="true" className="w-3 h-3 mr-1.5" />
+            Find a book
+          </Button>}
       </div>
 
       {/* URL Input Card */}

@@ -24,6 +24,8 @@ import { ReadingStatsPanel } from "@/components/ReadingStatsPanel";
 import { ReadingToolbar } from "@/components/ReadingToolbar";
 import { ExportShare } from "@/components/ExportShare";
 import { CloudImport } from "@/components/CloudImport";
+import { FindBook } from "@/components/FindBook";
+import { EditionRecord, editionAllows, editionChunks, getEdition } from "@/lib/catalog";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { useReadingSettings } from "@/hooks/useReadingSettings";
 import { useSessions } from "@/hooks/useSessions";
@@ -37,7 +39,7 @@ import { chunkText, restoreSessionAnnotations } from "@/utils/textProcessor";
 import { TextChunk, READING_MODE_PRESETS, ReadingSettings } from "@/types/reading";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
-import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { Settings, Book, FileText, TrendingUp, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const ONBOARDING_KEY = "clearread-onboarding-shown";
@@ -74,7 +76,12 @@ const Index = () => {
   const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
   const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
-  const { sessions, currentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
+  const { sessions, currentSession, setCurrentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
+  // A catalog edition shown in the reader. The draft is left untouched while one is open.
+  const [book, setBook] = useState<EditionRecord | null>(null);
+  const bookRef = useRef<EditionRecord | null>(null);
+  bookRef.current = book;
+  const [showCatalog, setShowCatalog] = useState(false);
   const { savedWords, addWord, removeWord } = useDictionary();
   const { annotations, setAnnotationsFromSession, addAnnotation, removeAnnotation } = useAnnotations();
   const { stats, recordEncountered, recordWordAdded, resetStats } = useReadingStats();
@@ -142,6 +149,7 @@ const Index = () => {
   };
 
   const handleTextSubmit = useCallback((text: string) => {
+    setBook(null);
     setCurrentText(text);
     setDraft(text);
     const processedChunks = chunkText(text);
@@ -168,6 +176,37 @@ const Index = () => {
     }
   }, [handleTextSubmit]);
 
+  // Typing in the draft never replaces an open book.
+  const handleDraftSubmit = useCallback((text: string) => {
+    if (!bookRef.current) handleTextSubmit(text);
+  }, [handleTextSubmit]);
+
+  const handleReadEdition = useCallback((editionId: string) => {
+    const record = getEdition(editionId);
+    const editionParagraphs = editionChunks(editionId);
+    if (!record || !editionParagraphs) {
+      toast.error("This title can't be opened in Clarity.");
+      return;
+    }
+    setCurrentSession(null);
+    setBook(record);
+    setChunks(editionParagraphs);
+    setCurrentText(editionParagraphs.map(c => c.content).join("\n\n"));
+    setShowCatalog(false);
+    if (window.innerWidth < 768) setShowSidebar(false);
+  }, [setCurrentSession]);
+
+  const handleCloseBook = useCallback(() => {
+    handleTextSubmit(sessionStorage.getItem("clearread-draft") || "");
+  }, [handleTextSubmit]);
+
+  const handleOpenOwnFile = useCallback(() => {
+    setShowCatalog(false);
+    setShowSidebar(true);
+    setActiveTab("input");
+    document.getElementById("file-upload")?.click();
+  }, []);
+
   const handleClear = useCallback(() => {
     setChunks([]);
     setCurrentText("");
@@ -178,6 +217,7 @@ const Index = () => {
     (id: string) => {
       const session = loadSession(id);
       if (session) {
+        setBook(null);
         setCurrentText(session.text);
         setDraft(session.text);
         const restoredChunks = chunkText(session.text);
@@ -341,11 +381,13 @@ const Index = () => {
               {activeTab === "input" ? (
                 <div className="space-y-6" data-tour="text-input">
                   <TextInput
-                    onSubmit={handleTextSubmit}
+                    onSubmit={handleDraftSubmit}
                     onClear={handleClear}
-                    hasContent={chunks.length > 0}
+                    hasContent={!book && chunks.length > 0}
                     value={draft}
                     onChange={setDraft}
+                    onImport={handleTextSubmit}
+                    onFindBook={() => setShowCatalog(true)}
                   />
                   <CloudImport onTextExtracted={(text, name) => handleTextSubmit(text)} />
 
@@ -363,7 +405,7 @@ const Index = () => {
                         onLoad={handleLoadSession}
                         onDelete={deleteSession}
                         onRename={(id, name) => updateSession(id, { name })}
-                        currentText={currentText}
+                        currentText={book && !editionAllows(book, "offlineStorage") ? "" : currentText}
                         currentAnnotations={annotations}
                         currentHighlights={highlights}
                       />
@@ -456,7 +498,7 @@ const Index = () => {
                 <ExportShare
                   currentText={currentText}
                   settings={settings}
-                  hasContent={chunks.length > 0}
+                  hasContent={chunks.length > 0 && (!book || (editionAllows(book, "redistribution") && editionAllows(book, "downloadableFormats")))}
                   isMobile={isMobile}
                   annotations={annotations}
                   highlights={highlights}
@@ -477,7 +519,25 @@ const Index = () => {
                   )}
                   style={{ maxWidth: isMobile ? '100%' : `${settings.columnWidth}%` }}
                 >
+                  {book && (
+                    <section aria-label="About this book" className="mb-4 rounded-lg border border-border bg-muted/40 p-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-sm min-w-0">
+                        <p>{book.author} · {book.languageName}</p>
+                        {book.notice && <p>{book.notice}</p>}
+                        <p className="text-muted-foreground break-words">
+                          Source: {book.sourceUrl
+                            ? <a className="underline" href={book.sourceUrl} target="_blank" rel="noopener noreferrer">{book.provider}</a>
+                            : book.provider} · Edition {book.editionId}, revision {book.revision}
+                        </p>
+                      </div>
+                      <Button variant="outline" className="min-h-11" onClick={handleCloseBook}>
+                        <ArrowLeft aria-hidden="true" className="w-4 h-4 mr-1.5" />
+                        Back to my text
+                      </Button>
+                    </section>
+                  )}
                   <ReadingDisplay
+                    title={book?.title}
                     ref={readingDisplayRef}
                     chunks={chunks}
                     settings={settings}
@@ -490,8 +550,8 @@ const Index = () => {
                     isHighlighted={isHighlighted}
                     scrollContainerRef={readingContainerRef}
                     onAddToDictionary={handleAddWord}
-                    sessionId={currentSession?.id}
-                    initialProgress={currentSession?.progress || 0}
+                    sessionId={book ? undefined : currentSession?.id}
+                    initialProgress={book ? 0 : currentSession?.progress || 0}
                     onPositionChange={updateProgress}
                     onEncounter={recordEncountered}
                     ttsEngine={ttsEngine}
@@ -514,6 +574,8 @@ const Index = () => {
         onSelectPreset={handleSelectPreset}
         currentPreset={settings.readingMode}
       />
+
+      <FindBook open={showCatalog} onOpenChange={setShowCatalog} onRead={handleReadEdition} onOpenOwnFile={handleOpenOwnFile} />
 
       {showFlashcards && <FlashcardMode words={savedWords} onClose={() => setShowFlashcards(false)} />}
       <GuidedTour
