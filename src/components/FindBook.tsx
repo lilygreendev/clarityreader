@@ -6,12 +6,16 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   BOOKSHARE_URL, EditionRecord, canReadInClarity, catalogLanguages, effectivePermissions,
-  openLibraryUrl, safeOutboundQuery, searchCatalog, webSearchUrl, worldCatUrl,
+  safeOutboundQuery, searchCatalog, webSearchUrl, worldCatUrl,
 } from '@/lib/catalog';
 import {
   DISCOVERY_PROBLEM_TEXT, DiscoveryError, DiscoveryProblem, DiscoveryRecord, loadDiscoveryMeta, searchGutenberg,
 } from '@/lib/discovery/gutenbergIndex';
 import type { IndexMeta } from '@/lib/discovery/gutenbergImport';
+import {
+  OPEN_LIBRARY_PROBLEM_TEXT, OpenLibraryError, OpenLibraryProblem, OpenLibraryRecord,
+  openLibraryLanguage, searchOpenLibrary,
+} from '@/lib/discovery/openLibrary';
 import { languageName } from '@/lib/discovery/normalize';
 import { gutenbergDiscoveryOn } from '@/lib/discovery/sources';
 
@@ -123,6 +127,28 @@ function DiscoveryCard({ record }: { record: DiscoveryRecord }) {
   );
 }
 
+/** A pointer to Open Library. It has no "Read in Clarity" action and no rights fields to fill in. */
+function OpenLibraryCard({ record }: { record: OpenLibraryRecord }) {
+  const languages = record.languages.map(openLibraryLanguage).filter((l): l is string => l !== null);
+  return (
+    <li className="rounded-lg border border-border bg-card p-3 space-y-2" data-provider-id={`openlibrary-${record.providerId}`}>
+      <div>
+        <h4 className="font-semibold text-base break-words">{record.title}</h4>
+        <p className="text-sm text-muted-foreground break-words">
+          {record.authors || 'Author not recorded'}
+          {record.firstPublishYear ? ` · first published ${record.firstPublishYear}` : ''}
+          {languages.length ? ` · ${languages.join(', ')}` : ''}
+        </p>
+        <p className="text-sm mt-1">Not stored in Clarity. Opens on Open Library’s own site.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <OutLink href={record.url}>View at Open Library<span className="sr-only">: {record.title}</span></OutLink>
+        <OutLink href={worldCatUrl(`${record.title} ${record.authors}`)}>Check a library<span className="sr-only">: {record.title}</span></OutLink>
+      </div>
+    </li>
+  );
+}
+
 type Discovery =
   | { status: 'idle' }
   | { status: 'loading' }
@@ -132,12 +158,20 @@ type Discovery =
 const PAGE = 20;
 const NOT_CONFIRMED = 'We couldn’t confirm a copy. Try another title, author or ISBN.';
 
+type OpenLibraryState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; problem: OpenLibraryProblem }
+  | { status: 'done'; total: number; records: OpenLibraryRecord[]; page: number; loadingMore?: boolean };
+
 export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBookProps) {
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('all');
   const [discovery, setDiscovery] = useState<Discovery>({ status: 'idle' });
+  const [openLibrary, setOpenLibrary] = useState<OpenLibraryState>({ status: 'idle' });
   const [meta, setMeta] = useState<IndexMeta | null>(null);
   const run = useRef(0);
+  const olRun = useRef(0);
   const discoveryOn = useMemo(() => open && gutenbergDiscoveryOn(), [open]);
   const results = useMemo(() => searchCatalog(query, language), [query, language]);
   const ready = results.filter(canReadInClarity);
@@ -161,7 +195,12 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
   }, [discoveryOn]);
 
   // Results belong to the words and language they were searched with.
-  useEffect(() => { run.current++; setDiscovery({ status: 'idle' }); }, [query, language, open]);
+  useEffect(() => {
+    run.current++;
+    olRun.current++;
+    setDiscovery({ status: 'idle' });
+    setOpenLibrary({ status: 'idle' });
+  }, [query, language, open]);
 
   const searchOtherSources = async (more = false) => {
     if (!discoveryOn || !typed) return;
@@ -178,6 +217,24 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
 
   const otherCount = discovery.status === 'done' ? discovery.total : 0;
   const searchedOthers = discovery.status === 'done';
+
+  // A deliberate action: nothing reaches Open Library until the reader presses the button.
+  const searchOpenLibraryAction = async (more = false) => {
+    if (!typed) return;
+    const mine = ++olRun.current;
+    const previous = openLibrary.status === 'done' ? openLibrary : null;
+    const shown = more && previous ? previous.records : [];
+    const page = more && previous ? previous.page + 1 : 1;
+    setOpenLibrary(more && previous ? { ...previous, loadingMore: true } : { status: 'loading' });
+    try {
+      const found = await searchOpenLibrary(query, { page });
+      if (mine === olRun.current) {
+        setOpenLibrary({ status: 'done', total: found.total, records: [...shown, ...found.records], page: found.page });
+      }
+    } catch (e) {
+      if (mine === olRun.current) setOpenLibrary({ status: 'error', problem: e instanceof OpenLibraryError ? e.problem : 'unavailable' });
+    }
+  };
   let status: string;
   if (results.length > 0) status = `${results.length} ${results.length === 1 ? 'title' : 'titles'}${otherCount ? ` in this app, ${otherCount} in other sources` : ''}`;
   else if (!typed) status = 'No titles in this language.';
@@ -231,49 +288,89 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
           </section>
         )}
 
-        {(elsewhere.length > 0 || discoveryOn) && (
-          <section aria-labelledby="catalog-elsewhere" className="space-y-2">
-            <h3 id="catalog-elsewhere" className="font-semibold text-sm">Other sources</h3>
-            {elsewhere.length > 0 && (
-              <ul className="space-y-2">{elsewhere.map(r => <EditionCard key={r.editionId} record={r} onRead={onRead} />)}</ul>
-            )}
-            {discoveryOn && discovery.status === 'idle' && (
+        <section aria-labelledby="catalog-elsewhere" className="space-y-2">
+          <h3 id="catalog-elsewhere" className="font-semibold text-sm">Other sources</h3>
+          {elsewhere.length > 0 && (
+            <ul className="space-y-2">{elsewhere.map(r => <EditionCard key={r.editionId} record={r} onRead={onRead} />)}</ul>
+          )}
+          {discoveryOn && discovery.status === 'idle' && (
+            <p className="text-sm text-muted-foreground">
+              “Search other sources” also looks through a list of Project Gutenberg titles
+              {meta ? ` (${meta.records.toLocaleString('en')} titles, list dated ${meta.importedAt})` : ''}. The search runs on this device. Those titles open on gutenberg.org, not in Clarity.
+            </p>
+          )}
+          {discovery.status === 'error' && (
+            <div role="alert" className="text-sm space-y-2">
+              <p>{DISCOVERY_PROBLEM_TEXT[discovery.problem]}</p>
+              <Button variant="outline" size="sm" className="min-h-11" onClick={() => void searchOtherSources()}>Try again</Button>
+            </div>
+          )}
+          {discovery.status === 'done' && discovery.total === 0 && (
+            <p className="text-sm">No title in the Project Gutenberg list (dated {discovery.importedAt}) matches these words. That list is not complete, so this does not mean no copy exists.</p>
+          )}
+          {discovery.status === 'done' && discovery.total > 0 && (
+            <>
               <p className="text-sm text-muted-foreground">
-                “Search other sources” also looks through a list of Project Gutenberg titles
-                {meta ? ` (${meta.records.toLocaleString('en')} titles, list dated ${meta.importedAt})` : ''}. The search runs on this device. Those titles open on gutenberg.org, not in Clarity.
+                From Project Gutenberg’s catalog list dated {discovery.importedAt}. Each eBook number is a separate edition. Clarity does not hold their text and has not reviewed them.
               </p>
-            )}
-            {discovery.status === 'error' && (
+              <ul className="space-y-2" aria-label="Project Gutenberg titles">
+                {discovery.records.map(r => <DiscoveryCard key={r.providerId} record={r} />)}
+              </ul>
+              {discovery.total > discovery.records.length && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    Showing {discovery.records.length} of {discovery.total.toLocaleString('en')}. Add the author’s name to narrow the list.
+                  </p>
+                  <Button variant="outline" size="sm" className="min-h-11" disabled={discovery.loadingMore} onClick={() => void searchOtherSources(true)}>
+                    Show more
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3" data-open-library>
+            <h4 className="font-semibold text-sm">Open Library</h4>
+            <p className="text-sm text-muted-foreground">
+              “Search Open Library” sends only the title, author or ISBN you typed{safeQuery ? `: “${safeQuery}”` : ''} to Clarity’s own server, which then asks Open Library. Nothing else from Clarity is sent.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              disabled={!typed || openLibrary.status === 'loading'}
+              onClick={() => void searchOpenLibraryAction()}
+            >
+              {openLibrary.status === 'loading'
+                ? <Loader2 aria-hidden="true" className="w-4 h-4 mr-1.5 animate-spin" />
+                : <Search aria-hidden="true" className="w-4 h-4 mr-1.5" />}
+              Search Open Library
+            </Button>
+            {openLibrary.status === 'error' && (
               <div role="alert" className="text-sm space-y-2">
-                <p>{DISCOVERY_PROBLEM_TEXT[discovery.problem]}</p>
-                <Button variant="outline" size="sm" className="min-h-11" onClick={() => void searchOtherSources()}>Try again</Button>
+                <p>{OPEN_LIBRARY_PROBLEM_TEXT[openLibrary.problem]}</p>
+                <Button variant="outline" size="sm" className="min-h-11" onClick={() => void searchOpenLibraryAction()}>Try again</Button>
               </div>
             )}
-            {discovery.status === 'done' && discovery.total === 0 && (
-              <p className="text-sm">No title in the Project Gutenberg list (dated {discovery.importedAt}) matches these words. That list is not complete, so this does not mean no copy exists.</p>
-            )}
-            {discovery.status === 'done' && discovery.total > 0 && (
-              <>
+            {openLibrary.status === 'done' && (
+              <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  From Project Gutenberg’s catalog list dated {discovery.importedAt}. Each eBook number is a separate edition. Clarity does not hold their text and has not reviewed them.
+                  {openLibrary.total === 0
+                    ? 'Open Library has no title matching these words. That does not mean no copy exists.'
+                    : `${openLibrary.total.toLocaleString('en')} ${openLibrary.total === 1 ? 'title' : 'titles'} at Open Library, showing ${openLibrary.records.length}. Clarity has not checked them and does not hold their text.`}
                 </p>
-                <ul className="space-y-2" aria-label="Project Gutenberg titles">
-                  {discovery.records.map(r => <DiscoveryCard key={r.providerId} record={r} />)}
+                <ul className="space-y-2" aria-label="Open Library titles">
+                  {openLibrary.records.map(r => <OpenLibraryCard key={r.providerId} record={r} />)}
                 </ul>
-                {discovery.total > discovery.records.length && (
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      Showing {discovery.records.length} of {discovery.total.toLocaleString('en')}. Add the author’s name to narrow the list.
-                    </p>
-                    <Button variant="outline" size="sm" className="min-h-11" disabled={discovery.loadingMore} onClick={() => void searchOtherSources(true)}>
-                      Show more
-                    </Button>
-                  </div>
+                {openLibrary.total > openLibrary.records.length && (
+                  <Button variant="outline" size="sm" className="min-h-11" disabled={openLibrary.loadingMore} onClick={() => void searchOpenLibraryAction(true)}>
+                    Show more
+                  </Button>
                 )}
-              </>
+              </div>
             )}
-          </section>
-        )}
+          </div>
+        </section>
 
         <section aria-labelledby="catalog-more" className="space-y-2 rounded-lg border border-border bg-muted/40 p-3">
           <h3 id="catalog-more" className="font-semibold text-sm">
@@ -285,7 +382,6 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
           <div className="flex flex-wrap gap-2">
             <OutLink href={worldCatUrl(safeQuery)}>Check a library</OutLink>
             <OutLink href={BOOKSHARE_URL}>Accessible editions</OutLink>
-            <OutLink href={openLibraryUrl(safeQuery)}>Search Open Library</OutLink>
             {webUrl && <OutLink href={webUrl}>Search the web (external, unverified)</OutLink>}
             <Button variant="outline" size="sm" className="min-h-11" onClick={onOpenOwnFile}>
               <FolderOpen aria-hidden="true" className="w-4 h-4 mr-1.5" />
@@ -294,7 +390,6 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
           </div>
           <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1">
             <li>“Check a library” opens WorldCat{safeQuery ? ` and sends the title “${safeQuery}”` : ''}. It lists libraries that hold a title; it cannot tell you whether a copy is free to borrow.</li>
-            <li>“Search Open Library” opens openlibrary.org{safeQuery ? ` and sends only the title, author or ISBN you typed: “${safeQuery}”` : ''}. Nothing else from Clarity is sent. Clarity has not checked its results.</li>
             <li>“Accessible editions” opens Bookshare, which explains who can use its accessible books. Nothing you typed is sent.</li>
             {webUrl && <li>“Search the web” leaves Clarity for DuckDuckGo and sends only “{safeQuery}”. Web results are not checked by anyone, and finding a copy there does not show that it is legal to use.</li>}
           </ul>

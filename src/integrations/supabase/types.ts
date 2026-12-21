@@ -184,6 +184,22 @@ export type Database = {
         }
         Relationships: []
       }
+      service_rate_slots: {
+        Row: {
+          last_claim_at: string
+          service: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_claim_at?: string
+          service: string
+        }
+        Update: {
+          last_claim_at?: string
+          service?: string
+        }
+        Relationships: []
+      }
       shared_readings: {
         Row: {
           created_at: string
@@ -236,6 +252,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_open_library_slot: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       get_backup_schedules: {
         Args: Record<PropertyKey, never>
         Returns: {

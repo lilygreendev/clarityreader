@@ -36,6 +36,13 @@
       "when": 1797758050676,
       "tag": "0004_purge_orphaned_backup_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797848194449,
+      "tag": "0005_open_library_rate_slot",
+      "breakpoints": true
     }
   ]
 }
