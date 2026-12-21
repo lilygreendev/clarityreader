@@ -207,17 +207,52 @@ async function extractDocxText(bytes: Uint8Array): Promise<string> {
     throw new Error('No document.xml found');
   }
   
-  const compressed = bytes.slice(docEntry.dataOffset, docEntry.dataOffset + docEntry.compressedSize);
-  let xml: string;
-  
-  if (docEntry.compressionMethod === 0) {
-    xml = new TextDecoder().decode(compressed);
-  } else if (docEntry.compressionMethod === 8) {
-    const decompressed = await decompressDeflate(compressed);
-    xml = new TextDecoder().decode(decompressed);
-  } else {
+  const readEntry = async (entry: typeof docEntry): Promise<string> => {
+    const compressed = bytes.slice(entry.dataOffset, entry.dataOffset + entry.compressedSize);
+    if (entry.compressionMethod === 0) return new TextDecoder().decode(compressed);
+    if (entry.compressionMethod === 8) return new TextDecoder().decode(await decompressDeflate(compressed));
     throw new Error('Unsupported compression');
+  };
+  const xml = await readEntry(docEntry);
+
+  // List styles: which lists are bulleted and which are numbered.
+  const listFormat = new Map<string, string>(); // "numId:level" -> Word number format
+  const numberingEntry = entries.find(e => e.fileName === 'word/numbering.xml');
+  if (numberingEntry) {
+    try {
+      const numbering = await readEntry(numberingEntry);
+      const abstractFormats = new Map<string, Map<string, string>>();
+      for (const m of numbering.matchAll(/<w:abstractNum\b[^>]*w:abstractNumId="(\d+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/g)) {
+        const levels = new Map<string, string>();
+        for (const l of m[2].matchAll(/<w:lvl\b[^>]*w:ilvl="(\d+)"[^>]*>([\s\S]*?)<\/w:lvl>/g)) {
+          levels.set(l[1], l[2].match(/<w:numFmt\b[^>]*w:val="([^"]+)"/)?.[1] ?? 'bullet');
+        }
+        abstractFormats.set(m[1], levels);
+      }
+      for (const m of numbering.matchAll(/<w:num\b[^>]*w:numId="(\d+)"[^>]*>([\s\S]*?)<\/w:num>/g)) {
+        const abstractId = m[2].match(/<w:abstractNumId\b[^>]*w:val="(\d+)"/)?.[1];
+        for (const [level, format] of abstractFormats.get(abstractId ?? '') ?? []) listFormat.set(`${m[1]}:${level}`, format);
+      }
+    } catch { /* an unreadable list style falls back to bullets */ }
   }
+  const counters = new Map<string, number>();
+  /** The marker a list paragraph shows in Word ("• " or "3. "), or '' for ordinary paragraphs. */
+  const listMarker = (block: string): string => {
+    const numPr = block.match(/<w:numPr>([\s\S]*?)<\/w:numPr>/)?.[1];
+    if (!numPr) return '';
+    const numId = numPr.match(/<w:numId\b[^>]*w:val="(\d+)"/)?.[1] ?? '0';
+    if (numId === '0') return '';
+    const level = numPr.match(/<w:ilvl\b[^>]*w:val="(\d+)"/)?.[1] ?? '0';
+    const format = listFormat.get(`${numId}:${level}`) ?? 'bullet';
+    if (format === 'none') return '';
+    if (format === 'bullet') return '• ';
+    const key = `${numId}:${level}`;
+    const next = (counters.get(key) ?? 0) + 1;
+    counters.set(key, next);
+    // A new item restarts the numbering of the levels nested under it.
+    for (const k of counters.keys()) if (k.startsWith(`${numId}:`) && Number(k.split(':')[1]) > Number(level)) counters.delete(k);
+    return `${next}. `;
+  };
   
   const decodeXml = (value: string) => value
     .replace(/&lt;/g, '<')
@@ -240,7 +275,7 @@ async function extractDocxText(bytes: Uint8Array): Promise<string> {
       .replace(/\n[ \t]+/g, '\n')
       .trim();
     if (paraText.trim()) {
-      paragraphs.push(paraText);
+      paragraphs.push(listMarker(block) + paraText);
     }
   }
   

@@ -67,7 +67,7 @@ export function chunkText(text: string): TextChunk[] {
   
   // Preserve intentional single newlines for poems, PDFs, and copied text while
   // still using blank lines as paragraph/chunk boundaries.
-  let cleanedText = text
+  const cleanedText = text
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
     .replace(/^\s*[)\]]\s*:\s*/gm, '')
@@ -84,13 +84,13 @@ export function chunkText(text: string): TextChunk[] {
   
   for (const paragraph of paragraphs) {
     // Clean up horizontal whitespace, but keep single newlines visible in the reader.
-    let trimmedParagraph = paragraph
+    const trimmedParagraph = paragraph
       .replace(/[ \t]+/g, ' ')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
     
-    // Skip very short chunks
-    if (trimmedParagraph.length < 10) continue;
+    // Short paragraphs ("Yes.", "Chapter 2", a list item) are part of the text and stay.
+    if (!trimmedParagraph) continue;
     
     const isComplex = detectComplexity(trimmedParagraph);
     
@@ -98,18 +98,22 @@ export function chunkText(text: string): TextChunk[] {
     // Never split paragraphs containing LaTeX — periods inside math would break it.
     const containsMath = /\$|\\\(|\\\[/.test(trimmedParagraph);
     if (isComplex && trimmedParagraph.length > 400 && !containsMath) {
-      const sentences = trimmedParagraph.match(/[^.!?]+[.!?]+/g) || [trimmedParagraph];
-      
-      for (const sentence of sentences) {
+      // Every word is kept: text after the last full stop is its own piece, and a
+      // very short sentence joins the one before it instead of being dropped.
+      const sentences: string[] = [];
+      for (const sentence of trimmedParagraph.match(/[^.!?]+(?:[.!?]+|$)/g) || [trimmedParagraph]) {
         const trimmedSentence = sentence.trim();
-        if (trimmedSentence && trimmedSentence.length > 10) {
-          chunks.push({
-            id: generateId(),
-            content: trimmedSentence,
-            isComplex: detectComplexity(trimmedSentence),
-            keywords: extractKeywords(trimmedSentence),
-          });
-        }
+        if (!trimmedSentence) continue;
+        if (trimmedSentence.length <= 10 && sentences.length) sentences[sentences.length - 1] += ' ' + trimmedSentence;
+        else sentences.push(trimmedSentence);
+      }
+      for (const trimmedSentence of sentences) {
+        chunks.push({
+          id: generateId(),
+          content: trimmedSentence,
+          isComplex: detectComplexity(trimmedSentence),
+          keywords: extractKeywords(trimmedSentence),
+        });
       }
     } else {
       chunks.push({
@@ -136,6 +140,17 @@ export function restoreSessionAnnotations(annotations: Annotation[], chunks: Tex
   const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
   return annotations.map(annotation => {
     if (chunks.some(chunk => chunk.id === annotation.chunkId)) return annotation;
+    // Same paragraph at a new position (paragraphs were added or removed before it): the
+    // content part of the ID still matches. Of identical paragraphs, the nearest one wins.
+    const parts = /^chunk-(\d+)-([0-9a-z]+)$/.exec(annotation.chunkId);
+    if (parts) {
+      const oldIndex = Number(parts[1]);
+      const sameContent = chunks
+        .map((chunk, index) => ({ chunk, index }))
+        .filter(({ chunk }) => chunk.id.endsWith(`-${parts[2]}`) && /^chunk-\d+-/.test(chunk.id))
+        .sort((a, b) => Math.abs(a.index - oldIndex) - Math.abs(b.index - oldIndex))[0];
+      if (sameContent) return { ...annotation, chunkId: sameContent.chunk.id };
+    }
     const excerpt = normalize(annotation.highlightedText);
     if (!excerpt) return annotation;
     const chunk = chunks.find(candidate => normalize(candidate.content).includes(excerpt));
@@ -185,55 +200,54 @@ export function simplifyText(text: string): string {
   return simplified;
 }
 
-export function highlightKeywords(text: string, keywords: string[]): string {
-  let highlighted = text;
-  
-  for (const keyword of keywords) {
-    const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
-    highlighted = highlighted.replace(regex, '<span class="keyword-highlight">$1</span>');
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Turns a paragraph of plain text into the HTML the reader shows. The text itself is always
+ * escaped, so characters such as < and & are shown as written and never read as markup;
+ * highlights, key words and bionic bolding are placed by position in the original text.
+ */
+export function renderChunkHtml(
+  text: string,
+  options: { highlights?: string[]; keywords?: string[]; bionic?: boolean } = {},
+): string {
+  const HIGHLIGHT = 1, KEYWORD = 2, PROTECTED = 4;
+  const flags = new Uint8Array(text.length);
+  // Formula placeholders are left exactly as they are.
+  for (const m of text.matchAll(/\uE000\d+\uE001/g)) flags.fill(PROTECTED, m.index, m.index! + m[0].length);
+  const markAll = (pattern: RegExp, flag: number) => {
+    for (const m of text.matchAll(pattern)) {
+      if (!m[0]) continue;
+      const start = m.index!, end = start + m[0].length;
+      let isProtected = false;
+      for (let i = start; i < end; i++) if (flags[i] & PROTECTED) { isProtected = true; break; }
+      if (!isProtected) for (let i = start; i < end; i++) flags[i] |= flag;
+    }
+  };
+  for (const highlight of options.highlights ?? []) {
+    const term = highlight?.trim();
+    if (term) markAll(new RegExp(escapeRegex(term), 'gi'), HIGHLIGHT);
   }
-  
-  return highlighted;
+  for (const keyword of options.keywords ?? []) {
+    if (keyword?.trim()) markAll(new RegExp(`\\b${escapeRegex(keyword.trim())}\\b`, 'gi'), KEYWORD);
+  }
+  const body = (piece: string) => !options.bionic ? escapeHtml(piece) : piece.replace(/[a-zA-Z]+|[^a-zA-Z]+/g, token => {
+    if (!/^[a-zA-Z]{2,}$/.test(token)) return escapeHtml(token);
+    const boldLength = Math.ceil(token.length / 2);
+    return `<strong class="bionic-bold">${token.slice(0, boldLength)}</strong>${token.slice(boldLength)}`;
+  });
+  let html = '';
+  for (let start = 0; start < text.length;) {
+    let end = start + 1;
+    while (end < text.length && flags[end] === flags[start]) end++;
+    const piece = text.slice(start, end);
+    let part = flags[start] & PROTECTED ? piece : body(piece);
+    if (flags[start] & KEYWORD) part = `<span class="keyword-highlight">${part}</span>`;
+    if (flags[start] & HIGHLIGHT) part = `<mark class="user-highlight">${part}</mark>`;
+    html += part;
+    start = end;
+  }
+  return html;
 }
 
-export function applyBionicReading(text: string): string {
-  // Split by HTML tags to preserve them
-  const parts = text.split(/(<[^>]+>)/);
-  
-  return parts.map(part => {
-    // If it's an HTML tag, leave it as is
-    if (part.startsWith('<')) return part;
-    
-    // Process words
-    return part.replace(/\b([a-zA-Z]+)\b/g, (word) => {
-      if (word.length <= 1) return word;
-      
-      const boldLength = Math.ceil(word.length / 2);
-      const boldPart = word.slice(0, boldLength);
-      const normalPart = word.slice(boldLength);
-      
-      return `<strong class="bionic-bold">${boldPart}</strong>${normalPart}`;
-    });
-  }).join('');
-}
-
-export function applyUserHighlights(text: string, highlights: string[]): string {
-  if (!highlights || highlights.length === 0) return text;
-  
-  let result = text;
-  
-  // Sort highlights by length (longest first) to avoid partial matches
-  const sortedHighlights = [...highlights].sort((a, b) => b.length - a.length);
-  
-  for (const highlight of sortedHighlights) {
-    if (!highlight || highlight.trim().length === 0) continue;
-    
-    // Escape special regex characters
-    const escaped = highlight.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Match the highlight text (case insensitive) with word boundaries when possible
-    const regex = new RegExp(`(${escaped})`, 'gi');
-    result = result.replace(regex, '<mark class="user-highlight">$1</mark>');
-  }
-  
-  return result;
-}

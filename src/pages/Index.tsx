@@ -67,8 +67,19 @@ const Index = () => {
   const isMobile = useIsMobile() || window.innerWidth < 768;
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authReason, setAuthReason] = useState<string | null>(null);
+  // The control that had focus when the sign-in prompt opened, so closing the prompt returns there.
+  const authReturnFocus = useRef<HTMLElement | null>(null);
+  const rememberAuthFocus = () => { authReturnFocus.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null; };
+  const findAuthReturnFocus = () => {
+    const usable = (el: HTMLElement | null) => !!el && el.isConnected && !el.closest('[inert]') && el.getClientRects().length > 0 && !(el as HTMLButtonElement).disabled;
+    const candidates = [authReturnFocus.current, document.getElementById('upload-button'), document.querySelector<HTMLElement>('button[aria-label="Expand sidebar"]'), document.getElementById('reading-text')];
+    return candidates.find(usable) ?? null;
+  };
+  // The tour, shortcuts list and videos open from the Help window, which is gone by the time they close, so focus returns to the Help button.
+  const focusHelpButton = () => window.setTimeout(() => { if (!document.querySelector('[role="dialog"][data-state="open"]')) document.getElementById('help-button')?.focus(); }, 250);
   useEffect(() => {
     const onRequire = (e: Event) => {
+      rememberAuthFocus();
       setAuthReason((e as CustomEvent<{ feature: string }>).detail?.feature ?? null);
       setShowAuthModal(true);
     };
@@ -484,7 +495,7 @@ const Index = () => {
         onShowHelpMenu={() => setShowHelpMenu(true)}
         user={user}
         profile={profile}
-        onSignIn={() => { setAuthReason(null); setShowAuthModal(true); }}
+        onSignIn={() => { rememberAuthFocus(); setAuthReason(null); setShowAuthModal(true); }}
         onSignOut={signOut}
       />
 
@@ -863,10 +874,10 @@ const Index = () => {
       )}
       <FindBook open={showCatalog} onOpenChange={setShowCatalog} onRead={handleReadEdition} onOpenOwnFile={handleOpenOwnFile} />
 
-      {showFlashcards && <FlashcardMode words={savedWords} onClose={() => setShowFlashcards(false)} />}
+      {showFlashcards && <FlashcardMode words={savedWords} onClose={() => { setShowFlashcards(false); window.setTimeout(() => document.getElementById('open-flashcards')?.focus(), 50); }} />}
       <GuidedTour
         isOpen={showTour}
-        onClose={() => setShowTour(false)}
+        onClose={() => { setShowTour(false); focusHelpButton(); }}
         onOpenSidebar={() => setShowSidebar(true)}
         onSetActiveTab={setActiveTab}
       />
@@ -879,16 +890,17 @@ const Index = () => {
       />
       <KeyboardShortcutsModal
         isOpen={showShortcuts}
-        onClose={() => setShowShortcuts(false)}
+        onClose={() => { setShowShortcuts(false); focusHelpButton(); }}
       />
       <VideoTutorials
         isOpen={showVideoTutorials}
-        onClose={() => setShowVideoTutorials(false)}
+        onClose={() => { setShowVideoTutorials(false); focusHelpButton(); }}
       />
       <AuthModal
         isOpen={showAuthModal}
         onClose={() => { setShowAuthModal(false); setAuthReason(null); }}
         reason={authReason}
+        returnFocus={findAuthReturnFocus}
         onMagicLink={signInWithMagicLink}
       />
       </div>

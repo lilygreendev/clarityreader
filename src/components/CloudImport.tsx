@@ -153,7 +153,7 @@ export function CloudImport({ onTextExtracted }: CloudImportProps) {
           />
 
           {detectedProvider && (
-            <div className="flex items-center gap-1.5 text-xs text-green-600 dark:text-green-400">
+            <div className="flex items-center gap-1.5 text-xs text-foreground">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Detected: {detectedProvider.label}
             </div>

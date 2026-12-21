@@ -93,6 +93,8 @@ async def main():
                     if abs(await top_offset(page, 3)) <= 4: break
                     await page.mouse.wheel(0, 120)
                     await page.wait_for_timeout(60)
+                # Paragraph heights vary with the layout, so finish with an exact scroll to the paragraph's top edge.
+                await page.evaluate("""([sel, off]) => { document.querySelector(sel).closest('.h-full.overflow-y-auto').scrollTop += off; }""", [P(3), await top_offset(page, 3)])
                 await page.wait_for_timeout(300)
                 before = await top_offset(page, 3)
                 await page.get_by_title("Increase font size").click(); await page.get_by_title("Increase font size").click()

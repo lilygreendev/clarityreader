@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { ReadingSession, Annotation, SessionHighlight } from '@/types/reading';
 import { 
   Save, 
@@ -34,6 +35,9 @@ export function SessionManager({
   currentHighlights
 }: SessionManagerProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const handleSave = () => {
     if (!currentText.trim()) {
@@ -89,29 +93,46 @@ export function SessionManager({
                   : 'bg-muted/50 hover:bg-muted'
               }`}
             >
-              <button
-                onClick={() => onLoad(session.id)}
-                className="flex-1 min-h-11 text-left truncate pr-2"
-              >
-                <span className="font-medium block truncate">{session.name}</span>
-                <span className="text-muted-foreground flex items-center gap-1">
-                  <Clock className="w-2.5 h-2.5" />
-                  {formatDate(session.updatedAt)}
-                </span>
-              </button>
-              <Button variant="ghost" size="sm" className="min-h-11" aria-label={`Rename ${session.name}`} onClick={() => {
-                const name = window.prompt('Session name', session.name)?.trim();
-                if (name) onRename(session.id, name);
-              }}>Rename</Button>
-              <Button
-                aria-label={`Delete ${session.name}`}
-                variant="ghost"
-                size="sm"
-                onClick={() => onDelete(session.id)}
-                className="h-11 w-11 p-0 text-destructive hover:text-destructive shrink-0"
-              >
-                <Trash2 className="w-3 h-3" />
-              </Button>
+              {editingId === session.id ? (
+                <form
+                  className="flex flex-1 flex-wrap items-center gap-1"
+                  onSubmit={e => { e.preventDefault(); const name = editingName.trim(); if (name) onRename(session.id, name); setEditingId(null); }}
+                  onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setEditingId(null); } }}
+                >
+                  <Input autoFocus aria-label="Session name" value={editingName} maxLength={120} onChange={e => setEditingName(e.target.value)} className="h-11 flex-1 min-w-[8rem] text-xs" />
+                  <Button type="submit" size="sm" className="min-h-11" disabled={!editingName.trim()}>Save name</Button>
+                  <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setEditingId(null)}>Cancel</Button>
+                </form>
+              ) : confirmId === session.id ? (
+                <div role="alertdialog" aria-label={`Delete ${session.name}?`} className="flex flex-1 flex-wrap items-center gap-1">
+                  <span className="flex-1 min-w-[8rem] font-medium">Delete this saved reading and its notes?</span>
+                  <Button autoFocus variant="destructive" size="sm" className="min-h-11" onClick={() => { setConfirmId(null); onDelete(session.id); toast.success('Saved reading deleted'); }}>Delete</Button>
+                  <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setConfirmId(null)}>Keep</Button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={() => onLoad(session.id)}
+                    className="flex-1 min-w-0 min-h-11 text-left truncate pr-2"
+                  >
+                    <span className="font-medium block truncate">{session.name}</span>
+                    <span className="text-muted-foreground flex items-center gap-1">
+                      <Clock className="w-2.5 h-2.5" />
+                      {formatDate(session.updatedAt)}
+                    </span>
+                  </button>
+                  <Button variant="ghost" size="sm" className="min-h-11" aria-label={`Rename ${session.name}`} onClick={() => { setConfirmId(null); setEditingName(session.name); setEditingId(session.id); }}>Rename</Button>
+                  <Button
+                    aria-label={`Delete ${session.name}`}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => { setEditingId(null); setConfirmId(session.id); }}
+                    className="h-11 w-11 p-0 text-destructive hover:text-destructive shrink-0"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                </>
+              )}
             </div>
           ))}
         </div>

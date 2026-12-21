@@ -10,3 +10,5 @@
 - Browser storage is read and written only through `src/lib/safeStorage.ts` (memory fallback when blocked or full); never touch `localStorage`/`sessionStorage` directly, so a refused write cannot blank the app.
 - Speech goes through `getSynth()` in `useSpeech.ts`, which returns null when the browser has no speech engine; never dereference `window.speechSynthesis` directly.
 - PDFs and .txt files are read in the browser (`src/lib/pdfText.ts`, pdfjs-dist legacy build, worker imported with `?url`); only DOCX, EPUB and scans that need text recognition are sent to `parse-document`, to keep documents on the device where possible.
+- Paragraph text reaches the page only through `renderChunkHtml` in `src/utils/textProcessor.ts`, which escapes the text and places highlights by position; never build paragraph HTML with string replaces, so characters like `<` are not read as markup.
+- Theme colours of text on coloured surfaces come from the `--*-foreground` tokens per theme, and the root also carries `dark` for the dark and high-contrast themes so `dark:` variants apply; fixed Tailwind palette colours are not used for text.

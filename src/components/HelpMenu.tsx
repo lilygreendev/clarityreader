@@ -45,28 +45,27 @@ export function HelpMenu({ isOpen, onClose, onStartTour, onShowVideos, onShowSho
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle className="text-center">How can we help?</DialogTitle>
         </DialogHeader>
-        <a className="underline text-sm" href="/clarity-reader-extension.zip" download>Download browser extension</a>
-        <Link className="underline text-sm" to="/privacy">Privacy and data use</Link>
-        <label className="text-sm flex gap-2 items-center"><input type="checkbox" checked={analytics} onChange={e => {
+        <a className="underline text-sm min-h-11 flex items-center" href="/clarity-reader-extension.zip" download>Download browser extension</a>
+        <Link className="underline text-sm min-h-11 flex items-center" to="/privacy">Privacy and data use</Link>
+        <label className="text-sm flex gap-2 items-center min-h-11"><input type="checkbox" checked={analytics} onChange={e => {
           setAnalytics(e.target.checked); safeLocal.setItem('clearread-analytics-consent', e.target.checked ? 'yes' : 'no');
         }} />Allow optional extension usage analytics</label>
-        <div className="grid gap-3 pt-2" role="list">
+        <div className="grid gap-3 pt-2">
           {items.map((item, i) => (
             <button
               key={i}
-              role="listitem"
               onClick={() => { onClose(); item.action(); }}
               className={`flex items-center gap-4 p-4 rounded-xl border-2 border-border bg-card 
-                hover:border-${item.color} hover:bg-${item.color}/5 
-                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-${item.color} focus-visible:ring-offset-2 focus-visible:ring-offset-background
+                hover:border-primary hover:bg-primary/5 
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
                 transition-colors text-left`}
             >
-              <div className={`w-11 h-11 rounded-lg bg-${item.color}/10 flex items-center justify-center flex-shrink-0`}>
-                <item.icon className={`w-5 h-5 text-${item.color}`} />
+              <div className={`w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0`}>
+                <item.icon className="w-5 h-5 text-primary-strong" />
               </div>
               <div>
                 <p className="font-semibold text-sm">{item.title}</p>

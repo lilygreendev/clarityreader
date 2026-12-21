@@ -4,7 +4,7 @@ import { requireAuth, invokeAiText } from '@/lib/requireAuth';
 import { translateText, translationProblemText } from '@/lib/freeLookup';
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
-import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
+import { renderChunkHtml, sanitizeHtml } from '@/utils/textProcessor';
 import { extractMath, restoreMath } from '@/utils/math';
 import { SelectionPopup } from './SelectionPopup';
 import { AlertTriangle, Sparkles, Loader2, Languages, X, MessageSquarePlus, Mic, MicOff } from 'lucide-react';
@@ -157,26 +157,11 @@ const ChunkItem = memo(function ChunkItem({
     [chunk.content, simplifiedContent, translatedContent]
   );
 
-  const displayContent = useMemo(() => {
-    let content = mathParts.text;
-    
-    // Apply user highlights
-    if (userHighlights && userHighlights.length > 0) {
-      content = applyUserHighlights(content, userHighlights);
-    }
-    
-    // Apply keyword highlights
-    if (settings.highlightKeywords && chunk.keywords.length > 0) {
-      content = highlightKeywords(content, chunk.keywords);
-    }
-    
-    // Apply bionic reading last
-    if (settings.bionicReading) {
-      content = applyBionicReading(content);
-    }
-    
-    return content;
-  }, [chunk, settings.highlightKeywords, settings.bionicReading, simplifiedContent, translatedContent, userHighlights]);
+  const displayContent = useMemo(() => renderChunkHtml(mathParts.text, {
+    highlights: userHighlights,
+    keywords: settings.highlightKeywords ? chunk.keywords : [],
+    bionic: settings.bionicReading,
+  }), [chunk, mathParts.text, settings.highlightKeywords, settings.bionicReading, userHighlights]);
 
   return (
     <div 
@@ -190,7 +175,7 @@ const ChunkItem = memo(function ChunkItem({
       )}
     >
       {settings.showComplexIndicators && chunk.isComplex && !simplifiedContent && (
-        <div className="flex items-center gap-1.5 mb-2 text-[10px] text-amber-600">
+        <div className="flex items-center gap-1.5 mb-2 text-xs text-primary-strong">
           <AlertTriangle className="w-3 h-3" />
           <span>Complex section</span>
         </div>
@@ -207,14 +192,14 @@ const ChunkItem = memo(function ChunkItem({
           <span>{translationLabel}</span>
         </div>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-col md:flex-row gap-2">
         <p className="flex-1 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: restoreMath(sanitizeHtml(displayContent), mathParts.math) }} />
-        <div className="flex flex-col gap-1 shrink-0">
+        <div className="flex flex-row justify-end md:flex-col md:justify-start gap-1 shrink-0">
           {allowAdaptation && <button
             onClick={onSimplify}
             disabled={isSimplifying}
             className={cn(
-              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-primary/10",
+              "chunk-action p-1.5 rounded hover:bg-primary/10",
               simplifiedContent && 'opacity-100 text-primary-strong bg-primary/10'
             )}
             aria-label={simplifiedContent ? "Show original simplification" : "Simplify text"}
@@ -230,8 +215,8 @@ const ChunkItem = memo(function ChunkItem({
             onClick={onTranslate}
             disabled={isTranslating}
             className={cn(
-              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-blue-500/10",
-              translatedContent && 'opacity-100 text-blue-600 bg-blue-500/10'
+              "chunk-action p-1.5 rounded hover:bg-blue-500/10",
+              translatedContent && 'opacity-100 text-blue-700 dark:text-blue-300 bg-blue-500/10'
             )}
             aria-label={translatedContent ? "Show original translation" : "Translate"}
             title={translatedContent ? 'Show original' : 'Translate'}
@@ -246,8 +231,8 @@ const ChunkItem = memo(function ChunkItem({
             ref={noteTriggerRef}
             onClick={() => setShowNoteInput(!showNoteInput)}
             className={cn(
-              "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-amber-500/10",
-              showNoteInput && 'opacity-100 text-amber-600 bg-amber-500/10'
+              "chunk-action p-1.5 rounded hover:bg-amber-500/10",
+              showNoteInput && 'opacity-100 text-primary-strong bg-amber-500/10'
             )}
             aria-label="Add note"
             title="Add note"
@@ -297,12 +282,12 @@ const ChunkItem = memo(function ChunkItem({
           {annotations.map(ann => (
             <div key={ann.id} className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/30 rounded border border-amber-200 dark:border-amber-800 text-xs">
               <div className="flex-1">
-                <p className="text-amber-600 dark:text-amber-400 text-[10px] mb-0.5">"{ann.highlightedText.slice(0, 30)}..."</p>
+                <p className="text-primary-strong text-xs mb-0.5">"{ann.highlightedText.slice(0, 30)}..."</p>
                 <p className="text-amber-800 dark:text-amber-200">{ann.note}</p>
               </div>
               <button
                 onClick={() => onRemoveAnnotation(ann.id)}
-                aria-label="Delete note" className="p-0.5 hover:bg-amber-200 dark:hover:bg-amber-800 rounded"
+                aria-label="Delete note" className="h-6 w-6 shrink-0 inline-flex items-center justify-center hover:bg-amber-200 dark:hover:bg-amber-800 rounded"
               >
                 <X className="w-3 h-3" />
               </button>

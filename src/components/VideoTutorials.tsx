@@ -71,7 +71,7 @@ export function VideoTutorials({ isOpen, onClose }: VideoTutorialsProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
           {activeVideo ? (
             <div className="flex items-center gap-2">

@@ -213,21 +213,21 @@ export function ExportShare({
             {/* Content toggles */}
             <div className="space-y-2 border rounded-lg p-3 bg-muted/30">
               <p className="text-xs font-medium text-muted-foreground mb-1.5">Include in link:</p>
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <label className="flex items-center gap-2 text-xs cursor-pointer min-h-6">
                 <Checkbox
                   checked={includeSettings}
                   onCheckedChange={(v) => setIncludeSettings(!!v)}
                 />
                 Reading settings (font, spacing, theme)
               </label>
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <label className="flex items-center gap-2 text-xs cursor-pointer min-h-6">
                 <Checkbox
                   checked={includeHighlights}
                   onCheckedChange={(v) => setIncludeHighlights(!!v)}
                 />
                 Highlights ({highlights.length})
               </label>
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <label className="flex items-center gap-2 text-xs cursor-pointer min-h-6">
                 <Checkbox
                   checked={includeAnnotations}
                   onCheckedChange={(v) => setIncludeAnnotations(!!v)}

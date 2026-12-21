@@ -1,6 +1,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 const SHORTCUTS = [
   { keys: ["Space"], description: "Play / Pause speech" },
-  { keys: ["Escape"], description: "Stop speech" },
+  { keys: ["Escape"], description: "Close selection tools / Stop speech" },
   { keys: ["→"], description: "Skip forward in TTS" },
   { keys: ["←"], description: "Skip backward in TTS" },
   { keys: ["↓", "J"], description: "Next paragraph" },
@@ -25,13 +26,13 @@ interface KeyboardShortcutsModalProps {
 export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md" aria-describedby="shortcuts-desc">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Keyboard Shortcuts</DialogTitle>
         </DialogHeader>
-        <p id="shortcuts-desc" className="sr-only">
+        <DialogDescription className="sr-only">
           List of keyboard shortcuts available in the reading view.
-        </p>
+        </DialogDescription>
         <div className="space-y-1 pt-2" role="list" aria-label="Keyboard shortcuts">
           {SHORTCUTS.map((shortcut, i) => (
             <div

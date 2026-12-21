@@ -36,29 +36,29 @@ const WordItem = memo(function WordItem({
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <div className="bg-muted/50 rounded-lg overflow-hidden group">
-      <button
-        onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full p-2.5 flex items-center justify-between gap-2 hover:bg-muted/70 transition-colors text-left"
-      >
-        <div className="flex items-center gap-2">
+    <div className="bg-muted/50 rounded-lg overflow-hidden">
+      <div className="flex items-center">
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
+          className="flex-1 min-w-0 p-2.5 flex items-center gap-2 hover:bg-muted/70 transition-colors text-left"
+        >
           {isExpanded ? (
             <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
           ) : (
             <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
           )}
-          <span className="font-medium text-sm">{item.word}</span>
-        </div>
+          <span className="font-medium text-sm break-words min-w-0">{item.word}</span>
+        </button>
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-          className="opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity p-1 hover:bg-destructive/10 rounded"
+          onClick={onRemove}
+          aria-label={`Remove ${item.word}`}
+          title="Remove word"
+          className="shrink-0 h-8 w-8 mr-1 inline-flex items-center justify-center rounded hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Trash2 className="w-3.5 h-3.5 text-destructive" />
         </button>
-      </button>
+      </div>
       
       {isExpanded && (
         <div className="px-3 pb-3 pt-1 border-t border-border/50">
@@ -125,6 +125,7 @@ export const DictionaryPanel = memo(function DictionaryPanel({
           <Button
             variant="outline"
             size="sm"
+            id="open-flashcards"
             onClick={onOpenFlashcards}
             className="h-7 text-xs"
           >
@@ -142,6 +143,7 @@ export const DictionaryPanel = memo(function DictionaryPanel({
             value={newWord}
             onChange={(e) => setNewWord(e.target.value)}
             placeholder="Enter word..."
+            aria-label="Look up a word"
             className="h-8 text-sm"
             onKeyDown={(e) => e.key === 'Enter' && handleLookup()}
           />
@@ -149,6 +151,7 @@ export const DictionaryPanel = memo(function DictionaryPanel({
             size="sm" 
             onClick={handleLookup}
             disabled={isLookingUp || !newWord.trim()}
+            aria-label="Look up word"
             className="h-8 px-2"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -166,6 +169,7 @@ export const DictionaryPanel = memo(function DictionaryPanel({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search..."
+              aria-label="Search saved words"
               className="h-8 text-sm pl-7"
             />
           </div>

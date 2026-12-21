@@ -48,6 +48,8 @@ export function useReadingSettings() {
     if (settings.theme !== 'light') {
       root.classList.add(`theme-${settings.theme}`);
     }
+    // Lets the "dark:" colour variants follow the app's own dark and high-contrast themes.
+    root.classList.toggle('dark', settings.theme === 'dark' || settings.theme === 'high-contrast');
     
     // Set font family via data attribute for CSS to pick up
     document.body.setAttribute('data-font', settings.fontFamily);

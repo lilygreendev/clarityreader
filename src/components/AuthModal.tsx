@@ -19,9 +19,11 @@ interface AuthModalProps {
   onClose: () => void;
   onMagicLink: (email: string) => Promise<{ error: any }>;
   reason?: string | null;
+  /** Where keyboard focus goes when the prompt closes. */
+  returnFocus?: () => HTMLElement | null;
 }
 
-export function AuthModal({ isOpen, onClose, onMagicLink, reason }: AuthModalProps) {
+export function AuthModal({ isOpen, onClose, onMagicLink, reason, returnFocus }: AuthModalProps) {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
@@ -87,7 +89,7 @@ export function AuthModal({ isOpen, onClose, onMagicLink, reason }: AuthModalPro
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[400px]">
+      <DialogContent className="sm:max-w-[400px]" onCloseAutoFocus={e => { const target = returnFocus?.(); if (target) { e.preventDefault(); target.focus(); } }}>
         <DialogHeader>
           <DialogTitle className="text-xl">
             {reason ? 'Create a free account to continue' : 'Sign in or create an account'}

@@ -120,6 +120,7 @@ export function ReadingToolbar({
               <span className="font-medium tabular-nums">{speed.toFixed(1)}x</span>
             </div>
             <Slider
+              aria-label="Reading speed"
               value={[speed * 10]}
               onValueChange={([v]) => onSpeedChange(v / 10)}
               min={5}

@@ -196,6 +196,7 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
         id="file-upload"
       />
       <Button
+        id="upload-button"
         ref={buttonRef}
         variant="outline"
         size="sm"

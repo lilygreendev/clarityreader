@@ -120,6 +120,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
               <button
                 key={preset.id}
                 onClick={() => handlePresetChange(preset.id)}
+                aria-pressed={isActive}
                 className={cn(
                   "p-3 rounded-lg border-2 text-left transition-all hover:shadow-md",
                   isActive 
@@ -173,7 +174,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             <label className="text-xs text-muted-foreground">Font</label>
           </div>
           <Select value={settings.fontFamily} onValueChange={(v) => onUpdateSetting('fontFamily', v)}>
-            <SelectTrigger className="h-9 text-sm">
+            <SelectTrigger aria-label="Font" className="h-9 text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -200,6 +201,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             <span className="text-xs font-medium tabular-nums bg-muted px-2 py-0.5 rounded">{settings.fontSize}px</span>
           </div>
           <Slider
+            aria-label="Font size"
             value={[settings.fontSize]}
             onValueChange={([value]) => onUpdateSetting('fontSize', value)}
             min={14}
@@ -219,6 +221,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             <span className="text-xs font-medium tabular-nums bg-muted px-2 py-0.5 rounded">{settings.lineHeight.toFixed(1)}</span>
           </div>
           <Slider
+            aria-label="Line spacing"
             value={[settings.lineHeight * 10]}
             onValueChange={([value]) => onUpdateSetting('lineHeight', value / 10)}
             min={15}
@@ -238,6 +241,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             <span className="text-xs font-medium tabular-nums bg-muted px-2 py-0.5 rounded">{settings.letterSpacing.toFixed(2)}em</span>
           </div>
           <Slider
+            aria-label="Letter spacing"
             value={[settings.letterSpacing * 100]}
             onValueChange={([value]) => onUpdateSetting('letterSpacing', value / 100)}
             min={0}
@@ -257,6 +261,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             <span className="text-xs font-medium tabular-nums bg-muted px-2 py-0.5 rounded">{settings.columnWidth}%</span>
           </div>
           <Slider
+            aria-label="Column width"
             value={[settings.columnWidth]}
             onValueChange={([value]) => onUpdateSetting('columnWidth', value)}
             min={50}
@@ -303,7 +308,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
           <div className="space-y-1.5">
             <label className="text-xs text-muted-foreground">MiniMax Voice</label>
             <Select value={minimaxVoice} onValueChange={(v) => onMinimaxVoiceChange?.(v)}>
-              <SelectTrigger className="h-9 text-sm">
+              <SelectTrigger aria-label="MiniMax voice" className="h-9 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -327,7 +332,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
               <div className="flex gap-1.5">
                 <div className="flex-1">
                   <Select value={settings.voiceId} onValueChange={(v) => onUpdateSetting('voiceId', v)}>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger aria-label="Browser voice" className="h-9 text-sm">
                       <SelectValue placeholder="Select a voice" />
                     </SelectTrigger>
                     <SelectContent>
@@ -413,6 +418,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             </div>
           </div>
           <Switch
+            aria-label="Complex indicators"
             checked={settings.showComplexIndicators}
             onCheckedChange={(checked) => onUpdateSetting('showComplexIndicators', checked)}
           />
@@ -430,6 +436,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             </div>
           </div>
           <Switch
+            aria-label="Keyword highlights"
             checked={settings.highlightKeywords}
             onCheckedChange={(checked) => onUpdateSetting('highlightKeywords', checked)}
           />
@@ -454,6 +461,8 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
                   }`}
                   style={{ backgroundColor: color.color }}
                   title={color.label}
+                  aria-label={`${color.label} highlight`}
+                  aria-pressed={settings.highlightColor === color.value}
                 />
               ))}
             </div>
@@ -472,6 +481,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             </div>
           </div>
           <Switch
+            aria-label="Focus mode"
             checked={settings.focusMode}
             onCheckedChange={(checked) => onUpdateSetting('focusMode', checked)}
           />
@@ -489,6 +499,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
             </div>
           </div>
           <Switch
+            aria-label="Bionic reading"
             checked={settings.bionicReading}
             onCheckedChange={(checked) => onUpdateSetting('bionicReading', checked)}
           />

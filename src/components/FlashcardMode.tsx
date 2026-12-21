@@ -1,4 +1,5 @@
 import { useState, memo, useCallback } from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { SavedWord } from '@/types/reading';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, RotateCcw, Shuffle, X, Check, Sparkles, Brain } from 'lucide-react';
@@ -72,13 +73,14 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
 
   if (words.length === 0) {
     return (
-      <div className="fixed inset-0 z-50 bg-background flex items-center justify-center">
+      <DialogPrimitive.Root open onOpenChange={open => !open && onClose()}><DialogPrimitive.Portal>
+      <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-0 z-50 bg-background flex items-center justify-center">
         <div className="text-center space-y-6 p-8 max-w-md bg-card rounded-xl border border-border">
           <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center">
             <Brain className="w-10 h-10 text-muted-foreground" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold mb-2">No Flashcards Yet</h2>
+            <DialogPrimitive.Title className="text-2xl font-bold mb-2">No Flashcards Yet</DialogPrimitive.Title>
             <p className="text-muted-foreground">
               Add words to your dictionary while reading to create flashcards for practice.
             </p>
@@ -87,7 +89,8 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
             Start Reading
           </Button>
         </div>
-      </div>
+      </DialogPrimitive.Content>
+      </DialogPrimitive.Portal></DialogPrimitive.Root>
     );
   }
 
@@ -105,16 +108,17 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
   const cardStatus = getCardStatus();
 
   return (
-    <div className="fixed inset-0 z-50 bg-background flex flex-col">
+    <DialogPrimitive.Root open onOpenChange={open => !open && onClose()}><DialogPrimitive.Portal>
+    <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-0 z-50 bg-background flex flex-col overflow-y-auto">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-border/50 bg-card/50 backdrop-blur-sm">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center">
+      <header className="flex items-center justify-between gap-2 px-3 sm:px-6 py-4 border-b border-border/50 bg-card/50 backdrop-blur-sm">
+        <div className="flex items-center gap-6 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="hidden sm:flex w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-primary to-primary/70 items-center justify-center">
               <Sparkles className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-bold">Flashcards</h1>
+              <DialogPrimitive.Title className="text-lg font-bold">Flashcards</DialogPrimitive.Title>
               <p className="text-xs text-muted-foreground">
                 Card {currentIndex + 1} of {shuffledWords.length}
               </p>
@@ -123,10 +127,10 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
           
           {/* Stats pills */}
           <div className="hidden sm:flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-green-500/10 text-green-600 text-xs font-medium">
+            <span className="px-3 py-1 rounded-full bg-green-500/15 text-foreground text-xs font-medium">
               {knownCount} mastered
             </span>
-            <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs font-medium">
+            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-foreground text-xs font-medium">
               {learningCount} learning
             </span>
             <span className="px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs font-medium">
@@ -135,39 +139,44 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
           </div>
         </div>
         
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleShuffle} className="gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <Button variant="outline" size="sm" onClick={handleShuffle} aria-label="Shuffle" className="gap-2 min-h-11">
             <Shuffle className="w-4 h-4" />
             <span className="hidden sm:inline">Shuffle</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={handleReset} className="gap-2">
+          <Button variant="outline" size="sm" onClick={handleReset} aria-label="Reset" className="gap-2 min-h-11">
             <RotateCcw className="w-4 h-4" />
             <span className="hidden sm:inline">Reset</span>
           </Button>
-          <Button variant="ghost" size="icon" onClick={onClose}>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close flashcards" className="h-11 w-11">
             <X className="w-5 h-5" />
           </Button>
         </div>
       </header>
 
       {/* Progress bar */}
-      <div className="px-6 py-3">
+      <div className="px-3 sm:px-6 py-3">
         <Progress value={progress} className="h-2" />
       </div>
 
       {/* Flashcard area */}
-      <div className="flex-1 flex items-center justify-center p-6">
+      <div className="flex-1 flex items-center justify-center p-3 sm:p-6">
         <div
-          className="w-full max-w-2xl cursor-pointer"
+          role="button"
+          tabIndex={0}
+          aria-pressed={isFlipped}
+          aria-label={isFlipped ? undefined : `${currentWord.word}. Show the definition`}
+          className="w-full max-w-2xl cursor-pointer rounded-3xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
           onClick={() => setIsFlipped(!isFlipped)}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsFlipped(!isFlipped); } }}
         >
           <div className="perspective-1000">
             <div className={cn(
-              "relative w-full aspect-[16/10] transition-transform duration-500 transform-style-preserve-3d",
+              "relative w-full aspect-[4/5] sm:aspect-[16/10] transition-transform duration-500 transform-style-preserve-3d",
               isFlipped && "rotate-y-180"
             )}>
               {/* Front */}
-              <div className={cn(
+              <div aria-hidden={isFlipped} className={cn(
                 "absolute inset-0 backface-hidden rounded-3xl shadow-2xl flex flex-col items-center justify-center p-10",
                 "bg-gradient-to-br from-card via-card to-card/90 border-2",
                 cardStatus === 'known' && "border-green-500/50",
@@ -177,8 +186,8 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
                 {cardStatus !== 'new' && (
                   <div className={cn(
                     "absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-medium",
-                    cardStatus === 'known' && "bg-green-500/10 text-green-600",
-                    cardStatus === 'learning' && "bg-amber-500/10 text-amber-600"
+                    cardStatus === 'known' && "bg-green-500/15 text-foreground",
+                    cardStatus === 'learning' && "bg-amber-500/15 text-foreground"
                   )}>
                     {cardStatus === 'known' ? 'Mastered' : 'Learning'}
                   </div>
@@ -196,8 +205,8 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
               </div>
               
               {/* Back */}
-              <div className={cn(
-                "absolute inset-0 backface-hidden rounded-3xl shadow-2xl flex flex-col items-center justify-center p-10 rotate-y-180",
+              <div aria-hidden={!isFlipped} className={cn(
+                "absolute inset-0 backface-hidden rounded-3xl shadow-2xl flex flex-col items-center justify-center p-4 sm:p-10 rotate-y-180 overflow-y-auto",
                 "bg-gradient-to-br from-primary/5 via-card to-card border-2 border-primary/30"
               )}>
                 <div className="text-center max-w-md">
@@ -221,14 +230,14 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
       </div>
 
       {/* Controls */}
-      <footer className="px-6 py-6 border-t border-border/50 bg-card/50 backdrop-blur-sm">
-        <div className="flex items-center justify-center gap-3 max-w-2xl mx-auto">
+      <footer className="px-3 sm:px-6 py-4 sm:py-6 border-t border-border/50 bg-card/50 backdrop-blur-sm">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-2xl mx-auto">
           <Button 
             variant="outline" 
             size="lg"
             onClick={handlePrev}
             disabled={currentIndex === 0}
-            className="px-6"
+            className="px-3 sm:px-6"
           >
             <ChevronLeft className="w-5 h-5 mr-1" />
             Back
@@ -238,7 +247,7 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
             variant="outline"
             size="lg"
             onClick={handleMarkLearning}
-            className="px-6 border-amber-500/50 text-amber-600 hover:bg-amber-500/10 hover:text-amber-600"
+            className="px-3 sm:px-6 border-amber-500/60 hover:bg-amber-500/10 hover:text-foreground"
           >
             <Brain className="w-5 h-5 mr-2" />
             Still Learning
@@ -247,7 +256,7 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
           <Button 
             size="lg"
             onClick={handleMarkKnown}
-            className="px-6 bg-green-600 hover:bg-green-700"
+            className="px-3 sm:px-6 bg-green-700 text-white hover:bg-green-800"
           >
             <Check className="w-5 h-5 mr-2" />
             Got It!
@@ -258,13 +267,14 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
             size="lg"
             onClick={handleNext}
             disabled={currentIndex === shuffledWords.length - 1}
-            className="px-6"
+            className="px-3 sm:px-6"
           >
             Skip
             <ChevronRight className="w-5 h-5 ml-1" />
           </Button>
         </div>
       </footer>
-    </div>
+    </DialogPrimitive.Content>
+    </DialogPrimitive.Portal></DialogPrimitive.Root>
   );
 });

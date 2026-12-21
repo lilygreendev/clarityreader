@@ -65,7 +65,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
           {/* Logo */}
           <div className="flex min-w-0 items-center gap-2">
             <div className="w-9 h-9 shrink-0 rounded-lg bg-primary flex items-center justify-center">
-              <BookOpen className="w-5 h-5 text-primary-foreground" />
+              <BookOpen className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
               <p className="text-sm sm:text-lg font-bold font-display leading-tight">Clarity Reader</p>
@@ -94,7 +94,7 @@ export function Header({ translateLang, onTranslateLangChange, onShowHelpMenu, u
             </div>
 
             {/* Help / Tour Button */}
-            <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-11 w-11 shrink-0 p-0" title="Help & Tour" aria-label="Help and tour">
+            <Button variant="ghost" size="sm" onClick={onShowHelpMenu} className="h-11 w-11 shrink-0 p-0" title="Help & Tour" aria-label="Help and tour" id="help-button">
               <HelpCircle className="w-4 h-4" />
             </Button>
             {/* Auth */}

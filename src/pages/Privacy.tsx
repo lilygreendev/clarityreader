@@ -60,13 +60,13 @@ export default function Privacy() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card sticky top-0 z-40">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3">
+          <Link to="/" className="flex items-center gap-3 min-h-11">
             <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-              <BookOpen className="w-5 h-5 text-primary-foreground" />
+              <BookOpen className="w-5 h-5 text-white" />
             </div>
             <p className="text-lg font-bold font-display leading-none">Clarity Reader</p>
           </Link>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" className="min-h-11" asChild>
             <Link to="/">Back to reader</Link>
           </Button>
         </div>

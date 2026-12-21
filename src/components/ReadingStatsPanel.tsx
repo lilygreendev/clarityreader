@@ -117,7 +117,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
             
             <button
               onClick={() => setShowGoalSetup(false)}
-              className="text-xs text-muted-foreground hover:underline"
+              className="text-xs text-muted-foreground hover:underline min-h-6 px-2"
             >
               Skip for now
             </button>
@@ -159,7 +159,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
             <div className="flex items-center justify-between text-xs">
               <span>{todayEncountered.toLocaleString()} / {dailyGoal.toLocaleString()} words</span>
               {goalProgress >= 100 && (
-                <span className="flex items-center gap-1 text-green-600 font-medium">
+                <span className="flex items-center gap-1 text-foreground font-medium">
                   <Check className="w-3 h-3" />
                   Complete!
                 </span>
@@ -194,7 +194,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
         </div>
         <div className="bg-green-500/10 rounded-lg p-2.5 text-center">
           <Library className="w-4 h-4 mx-auto mb-1 text-green-600" />
-          <p className="text-lg font-bold text-green-600">{stats.totalWordsAdded}</p>
+          <p className="text-lg font-bold text-foreground">{stats.totalWordsAdded}</p>
           <p className="text-[10px] text-muted-foreground">Vocabulary</p>
         </div>
       </div>

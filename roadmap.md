@@ -13,4 +13,4 @@
 - [x] "Find my place" button and panel removed; readers use the browser's own find.
 - [x] Regression-review fixes: safe storage, speech guards and messages, crash screen, on-device PDF/TXT reading, translation time limit with Try again, phone focus and touch targets, text resizing, contrast, Clear with Undo.
 - [ ] Signed-in check of AI text recognition for scanned PDFs (label and "Correct the text"); waits on a test account.
-
+- [x] Second error sweep: button and label contrast in all three themes, 44px controls on phones, named controls, visible paragraph tools on phones, short paragraphs and symbols kept, Word list markers, flashcards with keyboard, rename and delete confirmation for saved readings, focus return after prompts.

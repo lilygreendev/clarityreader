@@ -1,9 +1,9 @@
+/* Dyslexia-friendly fonts */
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Georgia&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Dyslexia-friendly fonts */
-@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Georgia&display=swap");
 
 /* OpenDyslexic font */
 @font-face {
@@ -37,7 +37,8 @@
     --primary: 25 80% 55%;
     /* Orange dark enough to read as text on the light surfaces (at least 4.5:1). */
     --primary-strong: 22 85% 33%;
-    --primary-foreground: 0 0% 100%;
+    /* Dark text on the orange buttons: white measured 2.8:1, this is over 6:1. */
+    --primary-foreground: 25 45% 10%;
 
     --secondary: 40 20% 92%;
     --secondary-foreground: 30 20% 25%;
@@ -45,7 +46,8 @@
     --muted: 40 15% 90%;
     --muted-foreground: 30 14% 36%;
 
-    --accent: 210 65% 55%;
+    /* Dark enough for white text on hovered buttons and menu rows (over 4.5:1). */
+    --accent: 210 65% 42%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 60% 50%;
@@ -78,8 +80,11 @@
     --secondary: 220 14% 22%;
     --secondary-foreground: 40 20% 88%;
     --muted: 220 14% 24%;
-    --muted-foreground: 40 12% 58%;
+    --muted-foreground: 40 12% 70%;
     --accent: 200 60% 55%;
+    --accent-foreground: 220 18% 12%;
+    --destructive: 0 75% 70%;
+    --destructive-foreground: 220 18% 12%;
     --border: 220 14% 26%;
     --input: 220 14% 22%;
     --ring: 30 75% 55%;
@@ -103,6 +108,9 @@
     --muted: 60 6% 20%;
     --muted-foreground: 55 50% 68%;
     --accent: 175 100% 45%;
+    --accent-foreground: 60 8% 8%;
+    --destructive: 0 100% 74%;
+    --destructive-foreground: 60 8% 8%;
     --border: 55 40% 28%;
     --input: 60 6% 18%;
     --ring: 50 100% 50%;
@@ -334,4 +342,58 @@
 @media print {
   body:has([data-print-passage]) > *:not(#root) { display: none !important; }
   body:has([data-print-passage]), body:has([data-print-passage]) #root { height: auto !important; overflow: visible !important; background: #fff !important; }
+}
+
+/* Phones: every control is at least 44px to tap. Small switches, checkboxes and slider handles keep their look and get a larger invisible tap area. */
+@media (max-width: 767px) {
+  button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+  [role="button"],
+  [role="menuitem"],
+  [role="option"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  summary,
+  label:has(> input[type="checkbox"]) {
+    min-height: 44px;
+  }
+  button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+  [role="button"] {
+    min-width: 44px;
+  }
+  [role="switch"],
+  [role="checkbox"],
+  [role="slider"] {
+    position: relative;
+  }
+  [role="switch"]::after,
+  [role="checkbox"]::after,
+  [role="slider"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@layer components {
+  /* Paragraph tools (simplify, translate, note): shown on hover with a mouse, on keyboard focus, and always on touch screens and phones, where nothing can hover. */
+  .chunk-action {
+    opacity: 0;
+    transition: opacity 150ms;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .group:hover .chunk-action,
+  .chunk-action:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none), (max-width: 767px) {
+    .chunk-action {
+      opacity: 0.8;
+    }
+  }
 }

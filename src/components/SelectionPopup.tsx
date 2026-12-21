@@ -1,6 +1,6 @@
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
 import { translateText, translationProblemText, lookupDefinition } from '@/lib/freeLookup';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { sanitizeHtml } from '@/utils/textProcessor';
 import { Button } from '@/components/ui/button';
 import { SelectionPopupData, SUPPORTED_LANGUAGES } from '@/types/reading';
@@ -63,6 +63,17 @@ export function SelectionPopup({
   const [result, setResult] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Escape closes the tools first; an open menu (the language list) keeps its own Escape.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('[role="listbox"],[role="dialog"]')) return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
 
   const handleSpeak = () => {
     if (isSpeakingDocument && onStopSpeaking) {
