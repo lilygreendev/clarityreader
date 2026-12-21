@@ -2,10 +2,11 @@ import { safeLocal } from '@/lib/safeStorage';
 
 /**
  * Master switch for the imported Project Gutenberg discovery list in "Find a book".
- * Off until the owner approves it. Turning it on only adds outbound links: discovery
- * records have no permissions and no text, and nothing here can change that.
+ * Turned on in preview on 2026-12-21 on the owner's answer. Turning it on only adds
+ * outbound links: discovery records have no permissions and no text, and nothing here
+ * can change that.
  */
-export const GUTENBERG_DISCOVERY_ENABLED = false;
+export const GUTENBERG_DISCOVERY_ENABLED = true;
 
 const PREVIEW_KEY = 'clarity-preview-gutenberg';
 

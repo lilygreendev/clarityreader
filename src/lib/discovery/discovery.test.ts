@@ -126,8 +126,8 @@ describe('other sources search', () => {
   test('an index that cannot be loaded reports a problem instead of results', async () => {
     await expect(searchGutenberg('pride', { loader: async () => { throw new Error('offline'); } })).rejects.toBeInstanceOf(DiscoveryError);
   });
-  test('the new source ships switched off', () => {
-    expect(GUTENBERG_DISCOVERY_ENABLED).toBe(false);
+  test('the new source is switched on, and only ever adds outbound links', () => {
+    expect(GUTENBERG_DISCOVERY_ENABLED).toBe(true);
   });
 });
 

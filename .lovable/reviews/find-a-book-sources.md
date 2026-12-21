@@ -21,7 +21,7 @@ No saved reading, database table or server function was touched.
 
 ## Status
 
-- The Project Gutenberg list is built and tested but **switched off** (`GUTENBERG_DISCOVERY_ENABLED = false` in `src/lib/discovery/sources.ts`). Readers see no change from it.
+- The Project Gutenberg list is **switched on in preview** (`GUTENBERG_DISCOVERY_ENABLED = true` in `src/lib/discovery/sources.ts`), on the owner's answer on 2026-12-21. It adds only outbound links to gutenberg.org.
 - Live now in preview: the "Ready in Clarity" / "Other sources" headings, the "We couldn’t confirm a copy" wording, the new Bookshare address, the Open Library explanation and the optional web search link.
 
 ## Refreshing the list
@@ -55,5 +55,5 @@ The command never goes online. It checks the column headings, reads quoted field
 
 ## Rollback
 
-- The new list is already off, so readers are unaffected.
+- To switch the list off again: set `GUTENBERG_DISCOVERY_ENABLED = false` in `src/lib/discovery/sources.ts`.
 - Full undo of this change: `git revert 7809138`, or restore the version before this message in the editor history.

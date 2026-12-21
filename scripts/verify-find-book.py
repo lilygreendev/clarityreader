@@ -37,17 +37,23 @@ async def session(b,width,height,on):
 async def main():
  async with async_playwright() as p:
   b=await p.chromium.launch(headless=True)
-  # 1. The new source is off by default: nothing new is fetched or offered.
+   # 1. The new source is on by default: the button is offered, and a search fetches only index files.
   c,page,dlg,log=await session(b,390,844,False)
   try:
    search=dlg.get_by_role('searchbox',name='Title, author or ISBN')
    await expect(dlg.get_by_role('heading',name='Ready in Clarity',exact=True)).to_be_visible()
    await expect(dlg.get_by_role('heading',name='Other sources',exact=True)).to_be_visible()
-   await expect(dlg.get_by_role('button',name='Search other sources')).to_have_count(0)
-   await search.fill('Moby Dick'); await page.keyboard.press('Enter')
-   await expect(dlg.get_by_role('status')).to_have_text(NOT_CONFIRMED)
-   assert not log['index'] and not log['external'], log
-   print('PASS source off by default')
+   go=dlg.get_by_role('button',name='Search other sources',exact=True)
+   await expect(go).to_be_visible()
+   await expect(dlg.get_by_text(re.compile(r'78,572 titles, list dated \d{4}-\d{2}-\d{2}'))).to_be_visible()
+   seen=[]; page.on('request',lambda r: seen.append(r.url))
+   await search.press_sequentially('Moby Dick',delay=20)
+   assert seen==[], seen
+   await page.keyboard.press('Enter')
+   await expect(dlg.get_by_role('list',name='Project Gutenberg titles').get_by_role('listitem').first).to_be_visible()
+   assert log['index'] and all('/book-index/gutenberg/' in u for u in log['index']), log['index']
+   assert not log['external'], log['external']
+   print('PASS source on by default')
   except Exception:
    print(await page.locator('body').aria_snapshot());raise
   await c.close()
