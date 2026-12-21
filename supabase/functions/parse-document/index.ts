@@ -317,6 +317,9 @@ async function extractEpubText(bytes: Uint8Array): Promise<string> {
     
     // Strip HTML tags but preserve structure
     const text = html
+      // The page title, styles and scripts are not part of the reading text.
+      .replace(/<head\b[\s\S]*?<\/head>/gi, '')
+      .replace(/<(script|style|title)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<(br|hr)\s*\/?>/gi, '\n')
       .replace(/<\/(p|div|h[1-6]|li|blockquote|tr)>/gi, '\n\n')
       .replace(/<(li)[^>]*>/gi, '• ')
@@ -606,9 +609,12 @@ serve(async (req) => {
     }
     
     let fileData: string;
+    let recognise = false;
     try {
       const parsed = JSON.parse(bodyText);
       fileData = parsed.fileData;
+      // Set by the app when it has already found no selectable text in a PDF.
+      recognise = parsed.recognise === true;
       fileName = parsed.fileName || 'unknown';
     } catch (parseError) {
       console.error('JSON parse error:', parseError);
@@ -642,6 +648,21 @@ serve(async (req) => {
     if (fileName.toLowerCase().endsWith('.txt')) {
       text = new TextDecoder().decode(bytes);
     } 
+    else if (fileName.toLowerCase().endsWith('.pdf') && recognise) {
+      // The app read this PDF on the device and found a scan: go straight to
+      // text recognition instead of scanning megabytes of image data for text.
+      const userId = await getAuthedUserId(req);
+      if (!userId) {
+        return new Response(JSON.stringify({ requiresAuth: true, error: 'Sign in to use AI text recognition.' }), {
+          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const ocrText = await attemptOcr(fileData);
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, Boolean(ocrText));
+      return new Response(JSON.stringify(ocrText ? { text: ocrText, fileName, recognised: true } : { unreadable: true, fileName }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     else if (fileName.toLowerCase().endsWith('.pdf')) {
       text = extractPdfText(bytes);
       
@@ -685,6 +706,14 @@ serve(async (req) => {
         console.error('EPUB error:', e);
         text = "Could not extract text from this EPUB. Please try converting to PDF or TXT.";
       }
+    }
+
+    // A file with no readable text is reported as such, never loaded as if it were the document.
+    if (text.startsWith('Could not extract text')) {
+      logRequest(clientIP, fileName, fileSize, Date.now() - startTime, false);
+      return new Response(JSON.stringify({ unreadable: true, error: text, fileName }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     console.log(`Extracted ${text.length} characters`);

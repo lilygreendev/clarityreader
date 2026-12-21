@@ -59,7 +59,8 @@ export function SessionManager({
       <div className="flex items-center justify-between">
         <button 
           onClick={() => setIsExpanded(!isExpanded)}
-          className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          aria-expanded={isExpanded}
+          className="flex items-center gap-1.5 min-h-11 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           <FolderOpen className="w-3.5 h-3.5" />
           Sessions ({sessions.length})
@@ -70,7 +71,7 @@ export function SessionManager({
           size="sm"
           onClick={handleSave}
           disabled={!currentText.trim()}
-          className="h-6 px-2 text-xs"
+          className="min-h-11 px-3 text-xs"
         >
           <Save className="w-3 h-3 mr-1" />
           Save
@@ -78,7 +79,7 @@ export function SessionManager({
       </div>
 
       {isExpanded && sessions.length > 0 && (
-        <div className="space-y-1 max-h-32 overflow-y-auto">
+        <div className="space-y-1 max-h-60 overflow-y-auto">
           {sessions.map(session => (
             <div 
               key={session.id}
@@ -90,7 +91,7 @@ export function SessionManager({
             >
               <button
                 onClick={() => onLoad(session.id)}
-                className="flex-1 text-left truncate pr-2"
+                className="flex-1 min-h-11 text-left truncate pr-2"
               >
                 <span className="font-medium block truncate">{session.name}</span>
                 <span className="text-muted-foreground flex items-center gap-1">
@@ -98,7 +99,7 @@ export function SessionManager({
                   {formatDate(session.updatedAt)}
                 </span>
               </button>
-              <Button variant="ghost" size="sm" aria-label={`Rename ${session.name}`} onClick={() => {
+              <Button variant="ghost" size="sm" className="min-h-11" aria-label={`Rename ${session.name}`} onClick={() => {
                 const name = window.prompt('Session name', session.name)?.trim();
                 if (name) onRename(session.id, name);
               }}>Rename</Button>
@@ -107,7 +108,7 @@ export function SessionManager({
                 variant="ghost"
                 size="sm"
                 onClick={() => onDelete(session.id)}
-                className="h-5 w-5 p-0 text-destructive hover:text-destructive shrink-0"
+                className="h-11 w-11 p-0 text-destructive hover:text-destructive shrink-0"
               >
                 <Trash2 className="w-3 h-3" />
               </Button>

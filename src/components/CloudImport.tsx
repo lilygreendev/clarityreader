@@ -118,7 +118,7 @@ export function CloudImport({ onTextExtracted }: CloudImportProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5">
+        <Button variant="outline" size="sm" className="w-full min-h-11 text-xs gap-1.5">
           <Cloud className="w-3 h-3" />
           Import from Cloud
         </Button>

@@ -5,16 +5,60 @@ import { Upload, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { readFunctionError } from '@/lib/functionError';
+import { looksScanned } from '@/lib/pdfLayout';
+import { readPdfText } from '@/lib/pdfText';
+
+export interface ImportInfo {
+  /** The text came from AI text recognition of a scan and may contain mistakes. */
+  recognised?: boolean;
+}
 
 interface FileUploadProps {
-  onTextExtracted: (text: string, fileName: string) => void;
+  onTextExtracted: (text: string, fileName: string, info?: ImportInfo) => void;
 }
+
+const UNREADABLE = 'This file could not be read. Try again, or copy the text and paste it instead.';
 
 export function FileUpload({ onTextExtracted }: FileUploadProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // Each import gets a number; cancelling or starting another makes older ones stale.
+  const runRef = useRef(0);
+
+  const cancel = () => {
+    runRef.current++;
+    setIsLoading(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    toast.info('Import cancelled. Your text is unchanged.');
+    buttonRef.current?.focus();
+  };
+
+  const readOnServer = async (file: File, data: ArrayBuffer, recognise: boolean) => {
+    const base64 = btoa(
+      new Uint8Array(data).reduce((acc, byte) => acc + String.fromCharCode(byte), '')
+    );
+    const { data: reply, error } = await supabase.functions.invoke('parse-document', {
+      body: { fileData: base64, fileName: file.name, fileType: file.type, recognise },
+    });
+    if (error) {
+      const { status, message } = await readFunctionError(error);
+      if (status === 429) throw new Error('Too many files were opened in a short time. Please wait a minute and try again.');
+      if (status === 413) throw new Error('File too large. Maximum size is 10MB.');
+      throw new Error(recognise
+        ? 'Text recognition did not work for this file. Try a smaller or clearer scan, or paste the text instead.'
+        : (status && status < 500 && message) || UNREADABLE);
+    }
+    return reply as { text?: string; fileName?: string; requiresAuth?: boolean; recognised?: boolean; unreadable?: boolean } | null;
+  };
+
+  const askForAccount = () => {
+    toast.info('This PDF is a scan with no selectable text. Reading it needs AI text recognition, which requires a free account.');
+    promptSignIn('AI text recognition for scanned PDFs');
+  };
 
   const processFile = async (file: File) => {
     // Check file size (max 10MB)
@@ -24,52 +68,68 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
     }
 
     // Check file type
+    const name = file.name.toLowerCase();
     const allowedExtensions = ['.pdf', '.docx', '.txt', '.epub'];
-    const isAllowedType = allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
-    
-    if (!isAllowedType) {
+    if (!allowedExtensions.some(ext => name.endsWith(ext))) {
       toast.error('Please upload a PDF, Word (.docx), EPUB, or text file.');
       return;
     }
 
+    const run = ++runRef.current;
+    const stale = () => runRef.current !== run;
     setIsLoading(true);
-    
+
     try {
-      // Convert file to base64
-      const arrayBuffer = await file.arrayBuffer();
-      const base64 = btoa(
-        new Uint8Array(arrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
-      );
+      const data = await file.arrayBuffer();
+      let text = '';
+      let recognised = false;
 
-      const { data, error } = await supabase.functions.invoke('parse-document', {
-        body: {
-          fileData: base64,
-          fileName: file.name,
-          fileType: file.type,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.requiresAuth) {
-        toast.info('Scanned PDFs need AI text recognition. Create a free account to use it.');
-        promptSignIn('AI text recognition for scanned PDFs');
-        return;
-      }
-      
-      if (data?.text) {
-        onTextExtracted(data.text, data.fileName || file.name);
-        toast.success(`Loaded: ${file.name}`);
+      if (name.endsWith('.txt')) {
+        // Plain text is read on this device and never uploaded.
+        text = new TextDecoder().decode(data);
+      } else if (name.endsWith('.pdf')) {
+        // Selectable PDFs are read on this device; only scans need the server.
+        let local = '';
+        try {
+          local = await readPdfText(data.slice(0), stale);
+        } catch (err) {
+          console.error('PDF could not be read on this device:', (err as Error)?.name);
+        }
+        if (stale()) return;
+        if (!looksScanned(local)) {
+          text = local;
+        } else {
+          const { data: auth } = await supabase.auth.getSession();
+          if (stale()) return;
+          if (!auth.session) { askForAccount(); return; }
+          const reply = await readOnServer(file, data, true);
+          if (stale()) return;
+          if (reply?.requiresAuth) { askForAccount(); return; }
+          if (!reply?.text || reply.unreadable) {
+            throw new Error('No text could be recognised in this scan. Try a clearer copy, or paste the text instead.');
+          }
+          text = reply.text;
+          recognised = true;
+        }
       } else {
-        throw new Error('No text extracted');
+        const reply = await readOnServer(file, data, false);
+        if (stale()) return;
+        if (!reply?.text || reply.unreadable) throw new Error(UNREADABLE);
+        text = reply.text;
       }
+
+      if (!text.trim()) throw new Error('This file has no text in it.');
+      // Announced first, so the reader's own notice (with Undo) stays on top.
+      if (!recognised) toast.success(`Loaded: ${file.name}`);
+      onTextExtracted(text, file.name, { recognised });
     } catch (error: any) {
-      console.error('File upload error:', error);
-      toast.error(error.message || 'Failed to extract text from file.');
+      if (stale()) return;
+      console.error('File upload error:', error?.name);
+      toast.error(error instanceof Error && error.message && !/non-2xx|Failed to (fetch|send)/i.test(error.message) ? error.message : UNREADABLE);
     } finally {
-      setIsLoading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+      if (!stale()) {
+        setIsLoading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
       }
     }
   };
@@ -133,32 +193,38 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
         id="file-upload"
       />
       <Button
+        ref={buttonRef}
         variant="outline"
         size="sm"
         onClick={() => fileInputRef.current?.click()}
         disabled={isLoading}
         className={cn(
-          "w-full h-8 text-xs",
+          "w-full min-h-11 text-xs",
           isDragging && "pointer-events-none"
         )}
       >
         {isLoading ? (
           <>
-            <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
-            Processing...
+            <Loader2 aria-hidden="true" className="w-3 h-3 mr-1.5 animate-spin" />
+            Reading file…
           </>
         ) : isDragging ? (
           <>
-            <Upload className="w-3 h-3 mr-1.5" />
+            <Upload aria-hidden="true" className="w-3 h-3 mr-1.5" />
             Drop file here
           </>
         ) : (
           <>
-            <Upload className="w-3 h-3 mr-1.5" />
+            <Upload aria-hidden="true" className="w-3 h-3 mr-1.5" />
             Upload or Drop PDF/DOCX/EPUB
           </>
         )}
       </Button>
+      {isLoading && (
+        <Button variant="ghost" size="sm" onClick={cancel} className="w-full min-h-11 mt-1 text-xs">
+          Cancel
+        </Button>
+      )}
     </div>
   );
 }

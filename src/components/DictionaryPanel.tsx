@@ -118,7 +118,7 @@ export const DictionaryPanel = memo(function DictionaryPanel({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Book className="w-4 h-4 text-primary" />
+          <Book className="w-4 h-4 text-primary-strong" />
           <h2 className="text-base font-semibold">Dictionary</h2>
         </div>
         {savedWords.length > 0 && (

@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ export const PWAInstallPrompt = () => {
     setIsIOS(iOS);
 
     // Check if dismissed recently
-    const dismissed = localStorage.getItem("pwa-prompt-dismissed");
+    const dismissed = safeLocal.getItem("pwa-prompt-dismissed");
     if (dismissed) {
       const dismissedTime = parseInt(dismissed, 10);
       const daysPassed = (Date.now() - dismissedTime) / (1000 * 60 * 60 * 24);
@@ -63,7 +64,7 @@ export const PWAInstallPrompt = () => {
 
   const handleDismiss = () => {
     setShowPrompt(false);
-    localStorage.setItem("pwa-prompt-dismissed", Date.now().toString());
+    safeLocal.setItem("pwa-prompt-dismissed", Date.now().toString());
   };
 
   if (!showPrompt || isStandalone || onSharedPassage) return null;
@@ -73,7 +74,7 @@ export const PWAInstallPrompt = () => {
       <div className="bg-card border border-border rounded-xl shadow-lg p-4">
         <div className="flex items-start gap-3">
           <div className="p-2 bg-primary/10 rounded-lg shrink-0">
-            <Smartphone className="h-6 w-6 text-primary" />
+            <Smartphone className="h-6 w-6 text-primary-strong" />
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-foreground">Install Clarity Reader</h3>

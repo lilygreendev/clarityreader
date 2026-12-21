@@ -72,7 +72,7 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
         <div className="p-8 pt-12">
           {/* Icon */}
           <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <CurrentIcon className="w-10 h-10 text-primary" />
+            <CurrentIcon className="w-10 h-10 text-primary-strong" />
           </div>
 
           {/* Text */}

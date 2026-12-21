@@ -35,13 +35,15 @@
     --popover-foreground: 30 20% 20%;
 
     --primary: 25 80% 55%;
+    /* Orange dark enough to read as text on the light surfaces (at least 4.5:1). */
+    --primary-strong: 22 85% 33%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 40 20% 92%;
     --secondary-foreground: 30 20% 25%;
 
     --muted: 40 15% 90%;
-    --muted-foreground: 30 12% 45%;
+    --muted-foreground: 30 14% 36%;
 
     --accent: 210 65% 55%;
     --accent-foreground: 0 0% 100%;
@@ -71,6 +73,7 @@
     --popover: 220 16% 18%;
     --popover-foreground: 40 20% 92%;
     --primary: 30 75% 55%;
+    --primary-strong: var(--primary);
     --primary-foreground: 220 18% 12%;
     --secondary: 220 14% 22%;
     --secondary-foreground: 40 20% 88%;
@@ -93,6 +96,7 @@
     --popover: 60 6% 14%;
     --popover-foreground: 55 100% 94%;
     --primary: 50 100% 50%;
+    --primary-strong: var(--primary);
     --primary-foreground: 60 8% 8%;
     --secondary: 60 6% 18%;
     --secondary-foreground: 55 100% 94%;

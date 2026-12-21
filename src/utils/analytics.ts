@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -5,14 +6,14 @@ let sessionId: string | null = null;
 
 function getSessionId(): string {
   if (!sessionId) {
-    sessionId = localStorage.getItem("clarity-analytics-session") || crypto.randomUUID();
-    localStorage.setItem("clarity-analytics-session", sessionId);
+    sessionId = safeLocal.getItem("clarity-analytics-session") || crypto.randomUUID();
+    safeLocal.setItem("clarity-analytics-session", sessionId);
   }
   return sessionId;
 }
 
 export function trackEvent(eventName: string, properties: Record<string, unknown> = {}) {
-  if (localStorage.getItem("clearread-analytics-consent") !== "yes" || navigator.doNotTrack === "1" || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
+  if (safeLocal.getItem("clearread-analytics-consent") !== "yes" || navigator.doNotTrack === "1" || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
   try {
     supabase
       .from("analytics_events")

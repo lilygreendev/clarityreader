@@ -1,3 +1,4 @@
+import { safeLocal, safeSession } from '@/lib/safeStorage';
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { REQUIRE_AUTH_EVENT } from "@/lib/requireAuth";
@@ -47,6 +48,9 @@ import { Button } from "@/components/ui/button";
 const ONBOARDING_KEY = "clearread-onboarding-shown";
 const INITIAL_SETUP_KEY = "clearread-initial-setup-shown";
 
+// Keeps keyboard focus and screen readers out of a part of the page that is covered or closed.
+const inertWhen = (hidden: boolean) => (hidden ? { inert: "" } : {}) as Record<string, string>;
+
 const Index = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -79,12 +83,12 @@ const Index = () => {
   const [showVideoTutorials, setShowVideoTutorials] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [activeTab, setActiveTab] = useState<"input" | "settings" | "dictionary" | "stats">("input");
-  const [chunks, setChunks] = useState<TextChunk[]>(() => chunkText(sessionStorage.getItem("clearread-draft") || ""));
-  const [currentText, setCurrentText] = useState(() => sessionStorage.getItem("clearread-draft") || "");
-  const [draft, setDraft] = useState(() => sessionStorage.getItem("clearread-draft") || "");
+  const [chunks, setChunks] = useState<TextChunk[]>(() => chunkText(safeSession.getItem("clearread-draft") || ""));
+  const [currentText, setCurrentText] = useState(() => safeSession.getItem("clearread-draft") || "");
+  const [draft, setDraft] = useState(() => safeSession.getItem("clearread-draft") || "");
   const [ttsState, setTtsState] = useState({ isSpeaking: false, isPaused: false, speed: 1, isLoading: false, browserVoices: [] as SpeechSynthesisVoice[] });
-  const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (localStorage.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
-  const [minimaxVoice, setMinimaxVoice] = useState(() => localStorage.getItem('clearread-minimax-voice') || 'female-chengshu');
+  const [ttsEngine, setTtsEngine] = useState<TTSEngine>(() => (safeLocal.getItem('clearread-tts-engine') as TTSEngine) || 'minimax');
+  const [minimaxVoice, setMinimaxVoice] = useState(() => safeLocal.getItem('clearread-minimax-voice') || 'female-chengshu');
   const { settings, updateSetting, resetSettings } = useReadingSettings();
   const { sessions, currentSession, setCurrentSession, createSession, loadSession, deleteSession, updateSession, updateProgress } = useSessions();
   // A catalog edition shown in the reader. The draft is left untouched while one is open.
@@ -131,8 +135,8 @@ const Index = () => {
   useEffect(() => {
     // A shared passage opens straight on the text; first-visit setup waits for a normal visit.
     if (window.location.pathname.startsWith("/read/")) return;
-    const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
-    const hasSeenInitialSetup = localStorage.getItem(INITIAL_SETUP_KEY);
+    const hasSeenOnboarding = safeLocal.getItem(ONBOARDING_KEY);
+    const hasSeenInitialSetup = safeLocal.getItem(INITIAL_SETUP_KEY);
     
     if (!hasSeenOnboarding) {
       setShowInitialSetup(true);
@@ -142,14 +146,14 @@ const Index = () => {
   }, []);
 
 
-  useEffect(() => { sessionStorage.setItem("clearread-draft", draft); }, [draft]);
+  useEffect(() => { safeSession.setItem("clearread-draft", draft); }, [draft]);
 
   const handleCloseOnboarding = () => {
     setShowOnboarding(false);
-    localStorage.setItem(ONBOARDING_KEY, "true");
+    safeLocal.setItem(ONBOARDING_KEY, "true");
     
     // Show initial setup after onboarding
-    const hasSeenInitialSetup = localStorage.getItem(INITIAL_SETUP_KEY);
+    const hasSeenInitialSetup = safeLocal.getItem(INITIAL_SETUP_KEY);
     if (!hasSeenInitialSetup) {
       setShowInitialSetup(true);
     }
@@ -157,8 +161,8 @@ const Index = () => {
 
   const handleCloseInitialSetup = () => {
     setShowInitialSetup(false);
-    localStorage.setItem(INITIAL_SETUP_KEY, "true");
-    localStorage.setItem(ONBOARDING_KEY, "true");
+    safeLocal.setItem(INITIAL_SETUP_KEY, "true");
+    safeLocal.setItem(ONBOARDING_KEY, "true");
   };
 
   const handleSelectPreset = (presetId: string) => {
@@ -201,6 +205,51 @@ const Index = () => {
     }
   }, [handleTextSubmit]);
 
+  // Imports, Clear and Undo need the reader's latest state without re-creating their callbacks.
+  const latest = useRef({ draft, currentText, annotations, highlights, currentSession, book });
+  latest.current = { draft, currentText, annotations, highlights, currentSession, book };
+  // Set when the text on screen came from AI text recognition of a scan.
+  const [recognised, setRecognised] = useState(false);
+  // Only the newest Undo offer stays on screen, so an old one cannot bring back older text.
+  const undoToast = useRef<string | number | undefined>();
+
+  const restoreSnapshot = useCallback((snap: typeof latest.current) => {
+    setBook(null);
+    setCurrentText(snap.currentText);
+    setDraft(snap.draft);
+    const restored = chunkText(snap.currentText);
+    setChunks(restored);
+    setAnnotationsFromSession(restoreSessionAnnotations(snap.annotations, restored));
+    setHighlightsFromSession(snap.highlights);
+    setCurrentSession(snap.currentSession);
+  }, [setAnnotationsFromSession, setHighlightsFromSession, setCurrentSession]);
+
+  // A sample, file, link or cloud import: replaces the reader's text, and can be undone.
+  const handleImport = useCallback((text: string, info?: { recognised?: boolean }) => {
+    const snap = latest.current;
+    const replaced = !snap.book && snap.currentText.trim() && snap.currentText !== text;
+    // New text is not the saved reading that was open, so later notes must not be written into it.
+    setCurrentSession(null);
+    handleTextSubmit(text);
+    setRecognised(Boolean(info?.recognised));
+    if (info?.recognised) {
+      toast.warning('This text was recognised by AI from a scan and may contain mistakes. You can correct it in the text box.', { duration: 12000 });
+    }
+    if (replaced) {
+      if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+      undoToast.current = toast('Your previous text was replaced.', {
+        duration: 12000,
+        action: { label: 'Undo', onClick: () => { restoreSnapshot(snap); setRecognised(false); } },
+      });
+    }
+  }, [handleTextSubmit, restoreSnapshot, setCurrentSession]);
+
+  const handleCorrectText = useCallback(() => {
+    setShowSidebar(true);
+    setActiveTab("input");
+    window.setTimeout(() => document.getElementById("reading-text")?.focus(), 50);
+  }, []);
+
   // Typing in the draft never replaces an open book.
   const handleDraftSubmit = useCallback((text: string) => {
     if (!bookRef.current) handleTextSubmit(text);
@@ -217,7 +266,7 @@ const Index = () => {
     setPassage(range);
     setShowShare(false);
     // A shared link wins over a remembered place: the place is only offered when no range was asked for.
-    const remembered = readPlace(localStorage, editionId, loadEditionText(editionId) ?? []);
+    const remembered = readPlace(safeLocal, editionId, loadEditionText(editionId) ?? []);
     const start = startingParagraph(range ? editionParagraphs[range.fromIndex].id : null, remembered);
     setSavedPlace(remembered);
     setPlaceOffered(start.source === "resume");
@@ -239,7 +288,7 @@ const Index = () => {
 
   const handleCloseBook = useCallback(() => {
     if (routeEdition) navigate("/");
-    else handleTextSubmit(sessionStorage.getItem("clearread-draft") || "");
+    else handleTextSubmit(safeSession.getItem("clearread-draft") || "");
   }, [handleTextSubmit, routeEdition, navigate]);
 
   // Follow the address: open the linked passage, show why it can't be opened, or
@@ -248,7 +297,7 @@ const Index = () => {
     if (!link) {
       if (openedFromLink.current) {
         openedFromLink.current = false;
-        handleTextSubmit(sessionStorage.getItem("clearread-draft") || "");
+        handleTextSubmit(safeSession.getItem("clearread-draft") || "");
       }
       return;
     }
@@ -277,13 +326,13 @@ const Index = () => {
     const paragraphId = chunkId.slice(book.editionId.length + 1);
     // The top of the book is not a place worth remembering; an earlier place stays until the reader forgets it.
     if (index > 0 && paragraphId !== savedPlace) {
-      savePlace(localStorage, book.editionId, paragraphId);
+      savePlace(safeLocal, book.editionId, paragraphId);
       setSavedPlace(paragraphId);
     }
   };
 
   const handleForgetPlace = () => {
-    if (book) forgetPlace(localStorage, book.editionId);
+    if (book) forgetPlace(safeLocal, book.editionId);
     setSavedPlace(null);
     setPlaceOffered(false);
   };
@@ -318,16 +367,29 @@ const Index = () => {
     document.getElementById("file-upload")?.click();
   }, []);
 
+  // Clear removes the text and the notes and highlights made on it, on this
+  // device. A saved reading keeps its own copy, and Undo brings everything back.
   const handleClear = useCallback(() => {
+    const snap = latest.current;
+    setCurrentSession(null);
     setChunks([]);
     setCurrentText("");
     setDraft("");
-  }, []);
+    setAnnotationsFromSession([]);
+    setHighlightsFromSession([]);
+    setRecognised(false);
+    if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+    undoToast.current = toast('Text, notes and highlights cleared.', {
+      duration: 12000,
+      action: { label: 'Undo', onClick: () => restoreSnapshot(snap) },
+    });
+  }, [restoreSnapshot, setAnnotationsFromSession, setHighlightsFromSession, setCurrentSession]);
 
   const handleLoadSession = useCallback(
     (id: string) => {
       const session = loadSession(id);
       if (session) {
+        setRecognised(false);
         setBook(null);
         setCurrentText(session.text);
         setDraft(session.text);
@@ -434,6 +496,7 @@ const Index = () => {
         
         {/* Sidebar */}
         <aside
+          {...inertWhen(!showSidebar)}
           className={cn(
             "bg-card border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
             isMobile 
@@ -463,7 +526,7 @@ const Index = () => {
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "input"
-                    ? "text-primary border-b-2 border-primary bg-background"
+                    ? "text-primary-strong border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
@@ -475,7 +538,7 @@ const Index = () => {
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "settings"
-                    ? "text-primary border-b-2 border-primary bg-background"
+                    ? "text-primary-strong border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
@@ -487,7 +550,7 @@ const Index = () => {
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "dictionary"
-                    ? "text-primary border-b-2 border-primary bg-background"
+                    ? "text-primary-strong border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
@@ -499,7 +562,7 @@ const Index = () => {
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
                   activeTab === "stats"
-                    ? "text-primary border-b-2 border-primary bg-background"
+                    ? "text-primary-strong border-b-2 border-primary bg-background"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
@@ -518,10 +581,10 @@ const Index = () => {
                     hasContent={!book && chunks.length > 0}
                     value={draft}
                     onChange={setDraft}
-                    onImport={handleTextSubmit}
+                    onImport={handleImport}
                     onFindBook={() => setShowCatalog(true)}
                   />
-                  <CloudImport onTextExtracted={(text, name) => handleTextSubmit(text)} />
+                  <CloudImport onTextExtracted={(text) => handleImport(text)} />
 
                   {/* Sessions Section */}
                   <div className="space-y-3">
@@ -551,9 +614,9 @@ const Index = () => {
                     onUpdateSetting={updateSetting} 
                     onReset={resetSettings}
                     ttsEngine={ttsEngine}
-                    onTtsEngineChange={(e) => { setTtsEngine(e); localStorage.setItem('clearread-tts-engine', e); }}
+                    onTtsEngineChange={(e) => { setTtsEngine(e); safeLocal.setItem('clearread-tts-engine', e); }}
                     minimaxVoice={minimaxVoice}
-                    onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); localStorage.setItem('clearread-minimax-voice', v); }}
+                    onMinimaxVoiceChange={(v) => { setMinimaxVoice(v); safeLocal.setItem('clearread-minimax-voice', v); }}
                     browserVoices={ttsState.browserVoices}
                   />
                 </div>
@@ -581,8 +644,8 @@ const Index = () => {
           size="icon"
           onClick={() => setShowSidebar(!showSidebar)}
           className={cn(
-            "absolute z-30 w-8 h-8 rounded-full bg-card border shadow-md hover:bg-muted transition-colors",
-            isMobile ? "left-2 bottom-2" : "left-[328px] top-1/2 -translate-y-1/2",
+            "absolute z-30 w-11 h-11 rounded-full bg-card border shadow-md hover:bg-muted transition-colors",
+            isMobile ? "left-2 bottom-2" : "left-[318px] top-1/2 -translate-y-1/2",
             !showSidebar && !isMobile && "left-2"
           )}
           title={showSidebar ? "Collapse sidebar" : "Expand sidebar"}
@@ -596,7 +659,7 @@ const Index = () => {
         </Button>
 
         {/* Reading View */}
-        <section className={cn(
+        <section {...inertWhen(isMobile && showSidebar)} className={cn(
           "flex-1 overflow-hidden",
           isMobile ? "p-2" : "p-6"
         )}>
@@ -673,6 +736,12 @@ const Index = () => {
                           Back to my text
                         </Button>
                       </div>
+                    </section>
+                  )}
+                  {recognised && !book && chunks.length > 0 && (
+                    <section aria-label="Recognised text" className="mb-4 rounded-lg border border-border bg-muted/40 p-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                      <p>This text was recognised by AI from a scanned file and may contain mistakes.</p>
+                      <Button variant="outline" className="min-h-11" onClick={handleCorrectText}>Correct the text</Button>
                     </section>
                   )}
                   {book && (

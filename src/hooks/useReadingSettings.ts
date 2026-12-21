@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { useState, useEffect, useCallback } from 'react';
 import { ReadingSettings } from '@/types/reading';
 
@@ -25,7 +26,7 @@ const STORAGE_KEY = 'clearread-settings';
 export function useReadingSettings() {
   const [settings, setSettings] = useState<ReadingSettings>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = safeLocal.getItem(STORAGE_KEY);
       if (stored) {
         try {
           return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
@@ -38,7 +39,7 @@ export function useReadingSettings() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    safeLocal.setItem(STORAGE_KEY, JSON.stringify(settings));
   }, [settings]);
 
   useEffect(() => {

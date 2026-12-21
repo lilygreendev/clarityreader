@@ -116,7 +116,7 @@ export function SecuritySettings({ isOpen, onClose }: SecuritySettingsProps) {
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle className="text-xl flex items-center gap-2">
-            <Shield className="w-5 h-5 text-primary" />
+            <Shield className="w-5 h-5 text-primary-strong" />
             Account security
           </DialogTitle>
           <DialogDescription>

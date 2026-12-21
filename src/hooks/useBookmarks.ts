@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { useState, useEffect, useCallback } from 'react';
 import { Bookmark } from '@/types/reading';
 
@@ -6,7 +7,7 @@ const STORAGE_KEY = 'clearread-bookmarks';
 export function useBookmarks() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = safeLocal.getItem(STORAGE_KEY);
       if (stored) {
         try {
           return JSON.parse(stored);
@@ -19,7 +20,7 @@ export function useBookmarks() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
+    safeLocal.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
   }, [bookmarks]);
 
   const addBookmark = useCallback((chunkId: string, text: string) => {

@@ -60,7 +60,7 @@ export function InitialSetupModal({ isOpen, onClose, onSelectPreset, currentPres
         {/* Header */}
         <div className="p-8 pb-4 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <Sparkles className="w-8 h-8 text-primary" />
+            <Sparkles className="w-8 h-8 text-primary-strong" />
           </div>
           <DialogTitle className="text-2xl font-bold font-display mb-2">Welcome to Clarity Reader</DialogTitle>
           <p className="text-muted-foreground font-reading">
@@ -73,7 +73,7 @@ export function InitialSetupModal({ isOpen, onClose, onSelectPreset, currentPres
           <div className="grid grid-cols-2 gap-3">
             {READING_MODE_PRESETS.map((preset) => {
               const Icon = presetIcons[preset.id] || Sun;
-              const colorClasses = presetColors[preset.id] || 'text-primary bg-primary/20';
+              const colorClasses = presetColors[preset.id] || 'text-primary-strong bg-primary/20';
               const isSelected = selectedPreset === preset.id;
               
               return (

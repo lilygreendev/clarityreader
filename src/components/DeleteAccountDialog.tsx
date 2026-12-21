@@ -1,3 +1,4 @@
+import { safeLocal, safeSession } from '@/lib/safeStorage';
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -30,8 +31,8 @@ export function DeleteAccountDialog({ isOpen, onClose }: DeleteAccountDialogProp
       }
       // Account and all cloud data are gone — clear the local session too.
       await supabase.auth.signOut();
-      localStorage.clear();
-      sessionStorage.removeItem("clearread-draft");
+      safeLocal.clear();
+      safeSession.removeItem("clearread-draft");
       toast.success("Your account and all data have been deleted.");
       onClose();
       window.location.href = '/';

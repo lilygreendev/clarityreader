@@ -152,6 +152,8 @@ function isPrivateIp(ip: string): boolean {
 }
 
 class BlockedDestinationError extends Error {}
+// The address does not exist (or cannot be looked up); still never fetched.
+class UnknownHostError extends Error {}
 
 // Resolve hostname and ensure every address is public
 async function assertPublicHost(hostname: string): Promise<void> {
@@ -165,7 +167,8 @@ async function assertPublicHost(hostname: string): Promise<void> {
   for (const type of ['A', 'AAAA'] as const) {
     try { ips.push(...(await Deno.resolveDns(h, type))); } catch { /* ignore */ }
   }
-  if (ips.length === 0 || ips.some(isPrivateIp)) throw new BlockedDestinationError('blocked');
+  if (ips.length === 0) throw new UnknownHostError('not found');
+  if (ips.some(isPrivateIp)) throw new BlockedDestinationError('blocked');
 }
 
 // Fetch following redirects manually, validating every hop
@@ -313,6 +316,12 @@ serve(async (req) => {
             { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
+        if (e instanceof UnknownHostError) {
+          return new Response(
+            JSON.stringify({ error: 'This address could not be found. Check the link and try again.' }),
+            { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
         lastError = e instanceof Error ? e.message : 'Fetch failed';
       }
     }
@@ -326,7 +335,7 @@ serve(async (req) => {
       }
       console.error(`Failed to fetch URL: ${lastError}`);
       return new Response(
-        JSON.stringify({ error: 'Failed to extract content from the provided URL.' }),
+        JSON.stringify({ error: 'This page could not be opened. Check the link, or copy the text and paste it instead.' }),
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

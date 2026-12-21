@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { useState, useEffect, useCallback } from 'react';
 import { Annotation } from '@/types/reading';
 
@@ -6,7 +7,7 @@ const STORAGE_KEY = 'clearread-annotations';
 export function useAnnotations() {
   const [annotations, setAnnotations] = useState<Annotation[]>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = safeLocal.getItem(STORAGE_KEY);
       if (stored) {
         try {
           return JSON.parse(stored);
@@ -19,7 +20,7 @@ export function useAnnotations() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(annotations));
+    safeLocal.setItem(STORAGE_KEY, JSON.stringify(annotations));
   }, [annotations]);
 
   const setAnnotationsFromSession = useCallback((sessionAnnotations: Annotation[]) => {

@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { useState, useEffect, useCallback } from 'react';
 import { SavedWord } from '@/types/reading';
 
@@ -6,7 +7,7 @@ const STORAGE_KEY = 'clearread-dictionary';
 export function useDictionary() {
   const [savedWords, setSavedWords] = useState<SavedWord[]>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = safeLocal.getItem(STORAGE_KEY);
       if (stored) {
         try {
           return JSON.parse(stored);
@@ -19,7 +20,7 @@ export function useDictionary() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedWords));
+    safeLocal.setItem(STORAGE_KEY, JSON.stringify(savedWords));
   }, [savedWords]);
 
   const addWord = useCallback((word: string, definition: string) => {

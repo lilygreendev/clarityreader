@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { reconcileCreatedSession } from "@/lib/sessionReconcile";
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ReadingSession, Bookmark, Annotation, SessionHighlight } from '@/types/reading';
@@ -8,7 +9,7 @@ const STORAGE_KEY = 'clearread-sessions';
 
 function getLocalSessions(): ReadingSession[] {
   if (typeof window === 'undefined') return [];
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = safeLocal.getItem(STORAGE_KEY);
   if (stored) {
     try { return JSON.parse(stored); } catch { return []; }
   }
@@ -16,7 +17,7 @@ function getLocalSessions(): ReadingSession[] {
 }
 
 function saveLocalSessions(sessions: ReadingSession[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  safeLocal.setItem(STORAGE_KEY, JSON.stringify(sessions));
 }
 
 // Convert DB row to ReadingSession

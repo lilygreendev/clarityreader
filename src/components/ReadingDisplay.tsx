@@ -1,7 +1,7 @@
 import { positionPercent } from "@/lib/readingMetrics";
 import { keepForParagraphs } from '@/lib/passage';
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
-import { translateText } from '@/lib/freeLookup';
+import { translateText, translationProblemText } from '@/lib/freeLookup';
 import { useState, useCallback, useEffect, useRef, memo, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { TextChunk, ReadingSettings, SelectionPopupData, Annotation } from '@/types/reading';
 import { highlightKeywords, applyBionicReading, applyUserHighlights, sanitizeHtml } from '@/utils/textProcessor';
@@ -196,7 +196,7 @@ const ChunkItem = memo(function ChunkItem({
         </div>
       )}
       {simplifiedContent && (
-        <div className="flex items-center gap-1.5 mb-2 text-[10px] text-primary">
+        <div className="flex items-center gap-1.5 mb-2 text-[10px] text-primary-strong">
           <Sparkles className="w-3 h-3" />
           <span>Simplified</span>
         </div>
@@ -215,7 +215,7 @@ const ChunkItem = memo(function ChunkItem({
             disabled={isSimplifying}
             className={cn(
               "opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-primary/10",
-              simplifiedContent && 'opacity-100 text-primary bg-primary/10'
+              simplifiedContent && 'opacity-100 text-primary-strong bg-primary/10'
             )}
             aria-label={simplifiedContent ? "Show original simplification" : "Simplify text"}
             title={simplifiedContent ? 'Show original' : 'Simplify text'}
@@ -750,6 +750,7 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
     }
   }, [simplifiedChunks]);
 
+  const retryTranslate = useRef<(chunk: TextChunk) => void>(() => undefined);
   const handleTranslateChunk = useCallback(async (chunk: TextChunk) => {
     if (translatedChunks[chunk.id]) {
       latestRequest.current[chunk.id] = ++requestSeq.current;
@@ -772,11 +773,18 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         [chunk.id]: data.result
       }));
     } catch (err) {
-      toast.error('Failed to translate text');
+      if (!stillWanted()) return;
+      toast.error(translationProblemText(err), {
+        id: `translate-${chunk.id}`,
+        duration: 15000,
+        action: { label: 'Try again', onClick: () => retryTranslate.current(chunk) },
+      });
     } finally {
       setTranslatingChunk(current => (current === chunk.id ? null : current));
     }
   }, [translatedChunks, settings.lastTranslateLang]);
+
+  retryTranslate.current = handleTranslateChunk;
 
   const getAnnotationsForChunk = useCallback((chunkId: string) => {
     return annotations.filter(a => a.chunkId === chunkId);
@@ -864,7 +872,8 @@ export const ReadingDisplay = memo(forwardRef<ReadingDisplayRef, ReadingDisplayP
         onMouseUp={handleMouseUp}
         onTouchEnd={() => window.setTimeout(handleMouseUp, 0)}
         style={{
-          fontSize: `${settings.fontSize}px`,
+          // rem, so the browser's own text-size setting scales the reading text too.
+          fontSize: `${settings.fontSize / 16}rem`,
           letterSpacing: `${settings.letterSpacing}em`,
           lineHeight: settings.lineHeight,
           wordSpacing: `${settings.wordSpacing || 0.15}em`,

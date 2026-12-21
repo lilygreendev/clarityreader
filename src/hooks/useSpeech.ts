@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -99,6 +100,19 @@ function getVoiceQualityScore(voice: SpeechSynthesisVoice): number {
   return 30;
 }
 
+export const NO_VOICE_MESSAGE = 'No voice is available on this device';
+
+/** The browser's speech engine, or null when this browser has none. */
+export function getSynth(): SpeechSynthesis | null {
+  if (typeof window === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return null;
+  const synth = (window as Window & { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
+  return synth && typeof synth.speak === 'function' ? synth : null;
+}
+
+const safeVoices = (): SpeechSynthesisVoice[] => {
+  try { return getSynth()?.getVoices() ?? []; } catch { return []; }
+};
+
 function getBestEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const englishVoices = voices.filter(v => v.lang.startsWith('en'));
   if (englishVoices.length === 0) return null;
@@ -176,6 +190,8 @@ export function useSpeech() {
   const isStoppedRef = useRef(false);
   const bestVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const voicesLoadedRef = useRef(false);
+  const startWatchRef = useRef<number | null>(null);
+  const languageWarnedRef = useRef(false);
   
   // MiniMax audio refs
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -188,10 +204,11 @@ export function useSpeech() {
 
   // Load browser voices
   useEffect(() => {
-    if (!('speechSynthesis' in window)) return;
+    const synth = getSynth();
+    if (!synth) return;
     
     const loadVoices = () => {
-      const availableVoices = window.speechSynthesis.getVoices();
+      const availableVoices = safeVoices();
       if (availableVoices.length === 0) return;
       const englishVoices = availableVoices.filter(v => v.lang.startsWith('en') && !isNoveltyOrRoboticVoice(v));
       // Sort: Premium > Enhanced > Siri > others, then by quality score
@@ -211,7 +228,7 @@ export function useSpeech() {
     };
     
     loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
+    synth.onvoiceschanged = loadVoices;
     const timeoutId = setTimeout(loadVoices, 500);
     return () => clearTimeout(timeoutId);
   }, []);
@@ -224,7 +241,7 @@ export function useSpeech() {
   }, []);
 
   const getVoiceForUtterance = useCallback((voiceId?: string): SpeechSynthesisVoice | null => {
-    const availableVoices = window.speechSynthesis.getVoices();
+    const availableVoices = safeVoices();
     if (voiceId && voiceId !== 'default') {
       // Match by exact name first, then by partial match
       const selectedVoice = availableVoices.find(v => v.name === voiceId) 
@@ -331,9 +348,26 @@ export function useSpeech() {
   }, [minimaxVoice]);
 
   // ─── Browser TTS ────────────────────────────────────────────
+  // Speech could not start or carry on: reset the controls and say why.
+  const failSpeech = useCallback((message: string) => {
+    if (startWatchRef.current) { clearTimeout(startWatchRef.current); startWatchRef.current = null; }
+    isStoppedRef.current = true;
+    try { getSynth()?.cancel(); } catch { /* nothing to cancel */ }
+    setIsSpeaking(false);
+    isSpeakingRef.current = false;
+    setIsPaused(false);
+    isPausedRef.current = false;
+    setIsLoading(false);
+    setCurrentWordIndex(-1);
+    setEstimatedWordIndex(-1);
+    setSmoothProgress(0);
+    toast.error(message, { id: 'speech-problem', duration: 8000 });
+  }, []);
+
   const speakBrowserChunk = useCallback((chunkIndex: number) => {
-    if (!('speechSynthesis' in window)) return;
     if (isStoppedRef.current) return;
+    const synth = getSynth();
+    if (!synth) { failSpeech(NO_VOICE_MESSAGE); return; }
     
     const chunks = chunksRef.current;
     if (chunkIndex >= chunks.length) {
@@ -362,7 +396,23 @@ export function useSpeech() {
       utterance.lang = voice.lang || 'en-US';
     }
 
+    const installed = safeVoices();
+    if (installed.length > 0 && !voice && !languageWarnedRef.current) {
+      // Voices exist, but none of them reads English.
+      languageWarnedRef.current = true;
+      toast.warning('No English voice is available on this device, so listening may sound wrong or stay silent.', { id: 'speech-language', duration: 8000 });
+    }
+    if (startWatchRef.current) clearTimeout(startWatchRef.current);
+    if (installed.length === 0) {
+      // Some browsers list no voices and still speak, so give this one a moment to start.
+      startWatchRef.current = window.setTimeout(() => {
+        startWatchRef.current = null;
+        if (!isSpeakingRef.current && !isStoppedRef.current && safeVoices().length === 0) failSpeech(NO_VOICE_MESSAGE);
+      }, 2500);
+    }
+
     utterance.onstart = () => {
+      if (startWatchRef.current) { clearTimeout(startWatchRef.current); startWatchRef.current = null; }
       chunkStartTimeRef.current = Date.now();
       if (chunkIndex === 0) {
         startTimeRef.current = Date.now();
@@ -390,17 +440,18 @@ export function useSpeech() {
     utterance.onerror = (e) => {
       if (e.error !== 'interrupted' && e.error !== 'canceled') {
         console.error('Speech error:', e.error);
-        setIsSpeaking(false);
-        isSpeakingRef.current = false;
-        setIsPaused(false);
-        isPausedRef.current = false;
-        setCurrentWordIndex(-1);
-        setSmoothProgress(0);
+        failSpeech(/unavailable/.test(e.error) || safeVoices().length === 0
+          ? NO_VOICE_MESSAGE
+          : 'Listening stopped because of a speech problem. Please try again.');
       }
     };
 
-    window.speechSynthesis.speak(utterance);
-  }, [getVoiceForUtterance]);
+    try {
+      synth.speak(utterance);
+    } catch {
+      failSpeech(NO_VOICE_MESSAGE);
+    }
+  }, [getVoiceForUtterance, failSpeech]);
 
   // Progress update loop
   const updateProgress = useCallback(() => {
@@ -445,9 +496,10 @@ export function useSpeech() {
       audioRef.current.pause();
       audioRef.current = null;
     }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    getSynth()?.cancel();
     
     isStoppedRef.current = false;
+    languageWarnedRef.current = false;
     fullTextRef.current = text;
     currentVoiceRef.current = voiceId;
     currentRateRef.current = rate;
@@ -502,8 +554,8 @@ export function useSpeech() {
       audioRef.current.pause();
       // Mute to clear the browser tab audio indicator
       audioRef.current.muted = true;
-    } else if ('speechSynthesis' in window) {
-      window.speechSynthesis.pause();
+    } else {
+      getSynth()?.pause();
     }
     
     setIsPaused(true);
@@ -517,8 +569,8 @@ export function useSpeech() {
     if (ttsEngine === 'minimax' && audioRef.current) {
       audioRef.current.muted = false;
       audioRef.current.play();
-    } else if ('speechSynthesis' in window) {
-      window.speechSynthesis.resume();
+    } else {
+      getSynth()?.resume();
     }
     
     setIsPaused(false);
@@ -535,9 +587,8 @@ export function useSpeech() {
       audioRef.current = null;
     }
     
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    if (startWatchRef.current) { clearTimeout(startWatchRef.current); startWatchRef.current = null; }
+    getSynth()?.cancel();
     
     // Revoke all blob URLs
     audioBlobUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
@@ -712,9 +763,10 @@ export function useSpeech() {
     
     // Stop existing
     if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    getSynth()?.cancel();
     
     isStoppedRef.current = false;
+    languageWarnedRef.current = false;
     fullTextRef.current = fullText;
     currentVoiceRef.current = voiceId;
     currentRateRef.current = rate;

@@ -229,7 +229,7 @@ export function GuidedTour({ isOpen, onClose, onOpenSidebar, onSetActiveTab }: G
         </button>
 
         <div className="pr-6">
-          <p className="text-xs text-primary font-medium mb-1">
+          <p className="text-xs text-primary-strong font-medium mb-1">
             Step {currentStep + 1} of {TOUR_STEPS.length}
           </p>
           <h3 className="text-base font-bold mb-1.5">{step.title}</h3>

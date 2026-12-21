@@ -11,3 +11,6 @@
 - [x] Passage sharing for approved local editions, "Find my place", print copy and remembered place in preview (not published; no QR code).
 - [x] Independent review of passage sharing fixed: /read links ignore text=/url=, paragraph jumps are one-shot, shared precedence helper used by the page.
 - [x] "Find my place" button and panel removed; readers use the browser's own find.
+- [x] Regression-review fixes: safe storage, speech guards and messages, crash screen, on-device PDF/TXT reading, translation time limit with Try again, phone focus and touch targets, text resizing, contrast, Clear with Undo.
+- [ ] Signed-in check of AI text recognition for scanned PDFs (label and "Correct the text"); waits on a test account.
+

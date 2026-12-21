@@ -201,7 +201,7 @@ export const FlashcardMode = memo(function FlashcardMode({ words, onClose }: Fla
                 "bg-gradient-to-br from-primary/5 via-card to-card border-2 border-primary/30"
               )}>
                 <div className="text-center max-w-md">
-                  <p className="text-xl font-semibold text-primary mb-4">{currentWord.word}</p>
+                  <p className="text-xl font-semibold text-primary-strong mb-4">{currentWord.word}</p>
                   <div className="h-[1px] w-16 bg-gradient-to-r from-transparent via-primary/50 to-transparent mx-auto mb-4"></div>
                   <p 
                     className="text-base leading-relaxed text-foreground/80"

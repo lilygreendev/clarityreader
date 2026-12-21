@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+import { getSynth, NO_VOICE_MESSAGE } from '@/hooks/useSpeech';
 import { memo, useState } from 'react';
 import { ReadingSettings, FONT_OPTIONS, READING_MODE_PRESETS } from '@/types/reading';
 import { Button } from '@/components/ui/button';
@@ -108,7 +110,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
       {/* Reading Mode Presets */}
       <div className="space-y-2">
         <h2 className="text-base font-semibold flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary" />
+          <Sparkles className="w-4 h-4 text-primary-strong" />
           Quick Presets
         </h2>
         <div className="grid grid-cols-2 gap-2">
@@ -354,13 +356,16 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
                     onMouseEnter={() => setShowPreviewTooltip(true)}
                     onMouseLeave={() => setShowPreviewTooltip(false)}
                     onClick={() => {
-                      if ('speechSynthesis' in window) {
-                        window.speechSynthesis.cancel();
+                      const synth = getSynth();
+                      if (!synth) {
+                        toast.error(NO_VOICE_MESSAGE, { id: 'speech-problem' });
+                      } else {
+                        synth.cancel();
                         const utterance = new SpeechSynthesisUtterance('Hello, this is how I sound when reading to you.');
                         utterance.lang = 'en-US';
                         const voiceId = settings.voiceId;
                         if (voiceId && voiceId !== 'default') {
-                          const match = window.speechSynthesis.getVoices().find(v => v.name === voiceId);
+                          const match = synth.getVoices().find(v => v.name === voiceId);
                           if (match) {
                             utterance.voice = match;
                             utterance.lang = match.lang || 'en-US';
@@ -372,7 +377,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
                             utterance.lang = best.lang || 'en-US';
                           }
                         }
-                        window.speechSynthesis.speak(utterance);
+                        synth.speak(utterance);
                       }
                     }}
                   >
@@ -459,7 +464,7 @@ export const SettingsPanel = memo(function SettingsPanel({ settings, onUpdateSet
         <div className="flex items-center justify-between py-2 px-3 bg-muted/50 rounded-lg">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
-              <Focus className="w-4 h-4 text-primary" />
+              <Focus className="w-4 h-4 text-primary-strong" />
             </div>
             <div>
               <p className="font-medium text-sm">Focus Mode</p>

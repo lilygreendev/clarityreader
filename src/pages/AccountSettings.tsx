@@ -129,7 +129,7 @@ export default function AccountSettings() {
           <div className="space-y-4"><p>Sign in to change your account settings.</p><Button asChild><Link to="/app">Return to sign in</Link></Button></div>
         ) : <div className="space-y-8">
           <section className="border-b border-border pb-8">
-            <h2 className="text-xl font-semibold flex items-center gap-2 mb-4"><Mail className="w-5 h-5 text-primary" />Email address</h2>
+            <h2 className="text-xl font-semibold flex items-center gap-2 mb-4"><Mail className="w-5 h-5 text-primary-strong" />Email address</h2>
             <form onSubmit={changeEmail} className="space-y-4">
               <div className="space-y-2"><Label htmlFor="account-email">Email address</Label><Input id="account-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></div>
               <Button disabled={busy !== null || email.trim() === user.email}><Save className="w-4 h-4 mr-2" />Change email</Button>
@@ -137,7 +137,7 @@ export default function AccountSettings() {
             </form>
           </section>
           <section className="border-b border-border pb-8">
-            <h2 className="text-xl font-semibold flex items-center gap-2 mb-4"><KeyRound className="w-5 h-5 text-primary" />Password</h2>
+            <h2 className="text-xl font-semibold flex items-center gap-2 mb-4"><KeyRound className="w-5 h-5 text-primary-strong" />Password</h2>
             <form onSubmit={changePassword} className="space-y-4">
               <div className="space-y-2"><Label htmlFor="current-password">Current password (if you have one)</Label><Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} /></div>
               <div className="space-y-2"><Label htmlFor="new-password">New password</Label><Input id="new-password" type="password" autoComplete="new-password" required value={password} onChange={event => setPassword(event.target.value)} /></div>
@@ -147,7 +147,7 @@ export default function AccountSettings() {
             </form>
           </section>
           <section>
-            <h2 className="text-xl font-semibold flex items-center gap-2 mb-4"><Database className="w-5 h-5 text-primary" />Backup schedule</h2>
+            <h2 className="text-xl font-semibold flex items-center gap-2 mb-4"><Database className="w-5 h-5 text-primary-strong" />Backup schedule</h2>
             {backupLoading ? <Loader2 className="animate-spin" aria-label="Loading backups" /> : backupError ? <p role="alert" className="text-destructive">{backupError}</p> : !admin ? <p className="text-muted-foreground">Whole-app backup schedules can only be changed by an administrator.</p> : <>
               <p className="text-sm text-muted-foreground mb-6">All times are UTC. These schedules cover everyone’s saved readings and usage events, separately from Lovable Cloud’s automatic daily database backups. Weekly copies can be up to seven days old.</p>
               {jobs.length === 0 && <p role="alert">No backup jobs are available.</p>}

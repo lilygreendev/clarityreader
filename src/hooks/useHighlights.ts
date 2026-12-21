@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { useState, useEffect, useCallback } from 'react';
 import { SessionHighlight } from '@/types/reading';
 
@@ -8,7 +9,7 @@ export type Highlight = SessionHighlight;
 export function useHighlights() {
   const [highlights, setHighlights] = useState<Highlight[]>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = safeLocal.getItem(STORAGE_KEY);
       if (stored) {
         try {
           return JSON.parse(stored);
@@ -21,7 +22,7 @@ export function useHighlights() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(highlights));
+    safeLocal.setItem(STORAGE_KEY, JSON.stringify(highlights));
   }, [highlights]);
 
   const setHighlightsFromSession = useCallback((sessionHighlights: Highlight[]) => {

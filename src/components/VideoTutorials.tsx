@@ -112,7 +112,7 @@ export function VideoTutorials({ isOpen, onClose }: VideoTutorialsProps) {
                 className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors text-left group"
               >
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <Play className="w-4 h-4 text-primary" />
+                  <Play className="w-4 h-4 text-primary-strong" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{video.title}</p>

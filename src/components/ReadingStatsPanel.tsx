@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { localDay } from "@/lib/readingMetrics";
 import { memo, useMemo, useState, useEffect } from 'react';
 import { ReadingStats } from '@/hooks/useReadingStats';
@@ -17,7 +18,7 @@ const GOAL_STORAGE_KEY = 'clearread-reading-goal';
 export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onReset }: ReadingStatsPanelProps) {
   const [dailyGoal, setDailyGoal] = useState<number | null>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(GOAL_STORAGE_KEY);
+      const stored = safeLocal.getItem(GOAL_STORAGE_KEY);
       return stored ? parseInt(stored, 10) : null;
     }
     return null;
@@ -36,7 +37,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
     const goal = parseInt(goalInput, 10);
     if (goal > 0) {
       setDailyGoal(goal);
-      localStorage.setItem(GOAL_STORAGE_KEY, goal.toString());
+      safeLocal.setItem(GOAL_STORAGE_KEY, goal.toString());
       setShowGoalSetup(false);
     }
   };
@@ -76,7 +77,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
       <div className="space-y-4">
         <div className="text-center py-4">
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
-            <Target className="w-6 h-6 text-primary" />
+            <Target className="w-6 h-6 text-primary-strong" />
           </div>
           <h3 className="font-semibold text-base mb-1">Set Your Reading Goal</h3>
           <p className="text-xs text-muted-foreground mb-4">
@@ -144,7 +145,7 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Target className="w-4 h-4 text-primary" />
+              <Target className="w-4 h-4 text-primary-strong" />
               <span className="text-xs font-medium">Daily Encounter Goal</span>
             </div>
             <button
@@ -182,8 +183,8 @@ export const ReadingStatsPanel = memo(function ReadingStatsPanel({ stats, onRese
       {/* Summary cards */}
       <div className="grid grid-cols-3 gap-2">
         <div className="bg-primary/10 rounded-lg p-2.5 text-center">
-          <BookOpen className="w-4 h-4 mx-auto mb-1 text-primary" />
-          <p className="text-lg font-bold text-primary">{stats.totalWordsRead.toLocaleString()}</p>
+          <BookOpen className="w-4 h-4 mx-auto mb-1 text-primary-strong" />
+          <p className="text-lg font-bold text-primary-strong">{stats.totalWordsRead.toLocaleString()}</p>
           <p className="text-[10px] text-muted-foreground">Words Loaded (legacy)</p>
         </div>
         <div className="bg-accent/10 rounded-lg p-2.5 text-center">

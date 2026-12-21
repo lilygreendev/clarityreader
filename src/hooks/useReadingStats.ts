@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/safeStorage';
 import { localDay, newEncounteredWords } from "@/lib/readingMetrics";
 import { useState, useEffect, useCallback, useRef } from 'react';
 
@@ -35,7 +36,7 @@ const getTodayKey = localDay;
 export function useReadingStats() {
   const [stats, setStats] = useState<ReadingStats>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = safeLocal.getItem(STORAGE_KEY);
       if (stored) {
         try {
           return JSON.parse(stored);
@@ -48,7 +49,7 @@ export function useReadingStats() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+    safeLocal.setItem(STORAGE_KEY, JSON.stringify(stats));
   }, [stats]);
 
   const recordEncountered = useCallback((documentKey: string, extent: number) => {

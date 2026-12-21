@@ -1,5 +1,5 @@
 import { requireAuth, invokeAiText } from '@/lib/requireAuth';
-import { translateText, lookupDefinition } from '@/lib/freeLookup';
+import { translateText, translationProblemText, lookupDefinition } from '@/lib/freeLookup';
 import { useState } from 'react';
 import { sanitizeHtml } from '@/utils/textProcessor';
 import { Button } from '@/components/ui/button';
@@ -92,8 +92,12 @@ export function SelectionPopup({
     try {
       setResult(await translateText(data.text, lastTranslateLang));
     } catch (error: any) {
-      console.error('Translation error:', error);
-      toast.error('Translation failed. Please try again.');
+      setActiveAction(null);
+      toast.error(translationProblemText(error), {
+        id: 'translate-selection',
+        duration: 15000,
+        action: { label: 'Try again', onClick: () => { void handleTranslate(); } },
+      });
     } finally {
       setIsLoading(false);
     }

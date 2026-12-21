@@ -82,7 +82,7 @@ export function ReadingToolbar({
             isLoading && "animate-pulse",
             isPlaying && "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
           )}
-          title={isLoading ? "Loading audio..." : isPlaying ? "Pause" : "Listen"}
+          title={isLoading ? "Loading audio..." : isPlaying ? "Pause" : isPaused ? "Resume" : "Listen"}
         >
           {isLoading ? (
             <Loader2 className={cn("animate-spin", isMobile ? "w-4 h-4" : "w-5 h-5")} />

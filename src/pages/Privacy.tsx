@@ -26,7 +26,7 @@ const SECTIONS = [
     title: "Local storage stays on your device",
     body: [
       "Clarity Reader works without an account. Saved guest sessions, words, highlights, annotations, goals and settings use browser local storage. Your unsaved draft uses tab storage and survives a reload, but is not a cloud backup.",
-      "Pasting and typing alone do not send text to our servers. Importing a file sends the entire file to Lovable Cloud for extraction; importing a link sends the URL. Signing in automatically uploads locally saved sessions for sync. Browser storage can be read by anyone using the same browser profile; clearing it removes your local copies.",
+      "Pasting and typing alone do not send text to our servers. Text files and PDFs with selectable text are read on your device and are not uploaded. Word and EPUB files, and scanned PDFs (which need an account), are sent whole to Lovable Cloud for extraction; importing a link sends the URL. Signing in automatically uploads locally saved sessions for sync. Browser storage can be read by anyone using the same browser profile; clearing it removes your local copies.",
     ],
   },
   {
@@ -84,7 +84,7 @@ export default function Privacy() {
             <section key={title} className="rounded-xl border border-border bg-card p-6">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  <Icon className="w-5 h-5 text-primary" />
+                  <Icon className="w-5 h-5 text-primary-strong" />
                 </div>
                 <h2 className="text-xl font-semibold">{title}</h2>
               </div>
