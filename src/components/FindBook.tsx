@@ -1,13 +1,19 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, ExternalLink, FolderOpen } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, BookOpen, ExternalLink, FolderOpen, Loader2, Search } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  BOOKSHARE_ELIGIBILITY_URL, EditionRecord, canReadInClarity, catalogLanguages, effectivePermissions,
-  openLibraryUrl, safeOutboundQuery, searchCatalog, worldCatUrl,
+  BOOKSHARE_URL, EditionRecord, canReadInClarity, catalogLanguages, effectivePermissions,
+  openLibraryUrl, safeOutboundQuery, searchCatalog, webSearchUrl, worldCatUrl,
 } from '@/lib/catalog';
+import {
+  DISCOVERY_PROBLEM_TEXT, DiscoveryError, DiscoveryProblem, DiscoveryRecord, loadDiscoveryMeta, searchGutenberg,
+} from '@/lib/discovery/gutenbergIndex';
+import type { IndexMeta } from '@/lib/discovery/gutenbergImport';
+import { languageName } from '@/lib/discovery/normalize';
+import { gutenbergDiscoveryOn } from '@/lib/discovery/sources';
 
 interface FindBookProps {
   open: boolean;
@@ -92,15 +98,93 @@ function EditionCard({ record, onRead }: { record: EditionRecord; onRead: (id: s
   );
 }
 
+/** A pointer to another site. It has no "Read in Clarity" action and no rights fields to fill in. */
+function DiscoveryCard({ record }: { record: DiscoveryRecord }) {
+  return (
+    <li className="rounded-lg border border-border bg-card p-3 space-y-2" data-provider-id={`gutenberg-${record.providerId}`}>
+      <div>
+        <h4 className="font-semibold text-base break-words">{record.title}</h4>
+        {record.subtitle && <p className="text-sm break-words">{record.subtitle}</p>}
+        <p className="text-sm text-muted-foreground break-words">
+          {record.authors || 'Author not recorded'} · {record.languages.map(languageName).join(', ')}
+          {record.translator ? ` · Translated by ${record.translator}` : ''}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Project Gutenberg eBook #{record.providerId}
+          {record.addedYear ? ` · added to Project Gutenberg in ${record.addedYear}` : ''}
+        </p>
+        <p className="text-sm mt-1">Not stored in Clarity. Opens on Project Gutenberg’s own site.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <OutLink href={record.url}>View at Project Gutenberg<span className="sr-only">: {record.title}, eBook #{record.providerId}</span></OutLink>
+        <OutLink href={worldCatUrl(`${record.title} ${record.authors}`)}>Check a library<span className="sr-only">: {record.title}</span></OutLink>
+      </div>
+    </li>
+  );
+}
+
+type Discovery =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; problem: DiscoveryProblem }
+  | { status: 'done'; total: number; records: DiscoveryRecord[]; importedAt: string; loadingMore?: boolean };
+
+const PAGE = 20;
+const NOT_CONFIRMED = 'We couldn’t confirm a copy. Try another title, author or ISBN.';
+
 export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBookProps) {
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('all');
-  const languages = useMemo(() => catalogLanguages(), []);
+  const [discovery, setDiscovery] = useState<Discovery>({ status: 'idle' });
+  const [meta, setMeta] = useState<IndexMeta | null>(null);
+  const run = useRef(0);
+  const discoveryOn = useMemo(() => open && gutenbergDiscoveryOn(), [open]);
   const results = useMemo(() => searchCatalog(query, language), [query, language]);
   const ready = results.filter(canReadInClarity);
   const elsewhere = results.filter(r => !canReadInClarity(r));
   const typed = query.trim();
   const safeQuery = safeOutboundQuery(query);
+  const webUrl = webSearchUrl(query);
+
+  const languages = useMemo(() => {
+    const seen = new Map(catalogLanguages().map(l => [l.code, l.name]));
+    if (meta) Object.keys(meta.languages).slice(0, 12).forEach(code => { if (!seen.has(code)) seen.set(code, languageName(code)); });
+    return [...seen].map(([code, name]) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [meta]);
+
+  // The list's size and date, fetched only once the finder is open. Nothing typed is involved.
+  useEffect(() => {
+    if (!discoveryOn) return;
+    let live = true;
+    loadDiscoveryMeta().then(m => { if (live) setMeta(m); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [discoveryOn]);
+
+  // Results belong to the words and language they were searched with.
+  useEffect(() => { run.current++; setDiscovery({ status: 'idle' }); }, [query, language, open]);
+
+  const searchOtherSources = async (more = false) => {
+    if (!discoveryOn || !typed) return;
+    const mine = ++run.current;
+    const shown = more && discovery.status === 'done' ? discovery.records : [];
+    setDiscovery(more && discovery.status === 'done' ? { ...discovery, loadingMore: true } : { status: 'loading' });
+    try {
+      const found = await searchGutenberg(query, { language, offset: shown.length, limit: PAGE });
+      if (mine === run.current) setDiscovery({ status: 'done', total: found.total, records: [...shown, ...found.records], importedAt: found.importedAt });
+    } catch (e) {
+      if (mine === run.current) setDiscovery({ status: 'error', problem: e instanceof DiscoveryError ? e.problem : 'unavailable' });
+    }
+  };
+
+  const otherCount = discovery.status === 'done' ? discovery.total : 0;
+  const searchedOthers = discovery.status === 'done';
+  let status: string;
+  if (results.length > 0) status = `${results.length} ${results.length === 1 ? 'title' : 'titles'}${otherCount ? ` in this app, ${otherCount} in other sources` : ''}`;
+  else if (!typed) status = 'No titles in this language.';
+  else if (discovery.status === 'loading') status = 'Searching other sources…';
+  else if (otherCount) status = `No match in the list kept in this app. ${otherCount} in other sources.`;
+  else if (discoveryOn && !searchedOthers && discovery.status !== 'error') status = 'No match in the list kept in this app. Choose “Search other sources” to look further.';
+  else status = NOT_CONFIRMED;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,11 +192,11 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
         <DialogHeader>
           <DialogTitle>Find a book</DialogTitle>
           <DialogDescription>
-            Searches a small list kept inside this app. What you type stays on this device unless you choose a link that says otherwise.
+            Searches lists kept inside this app. What you type stays on this device unless you choose a link that says otherwise.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <form className="flex flex-col sm:flex-row sm:items-end gap-3" onSubmit={e => { e.preventDefault(); void searchOtherSources(); }}>
           <div className="flex-1 space-y-1">
             <label htmlFor="catalog-search" className="text-sm font-medium">Title, author or ISBN</label>
             <Input id="catalog-search" type="search" autoComplete="off" maxLength={100} value={query}
@@ -128,39 +212,81 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
               </SelectContent>
             </Select>
           </div>
-        </div>
+          {discoveryOn && (
+            <Button type="submit" variant="outline" className="min-h-11" disabled={!typed || discovery.status === 'loading'}>
+              {discovery.status === 'loading'
+                ? <Loader2 aria-hidden="true" className="w-4 h-4 mr-1.5 animate-spin" />
+                : <Search aria-hidden="true" className="w-4 h-4 mr-1.5" />}
+              Search other sources
+            </Button>
+          )}
+        </form>
 
-        <p role="status" className="text-sm text-muted-foreground">
-          {results.length === 0
-            ? (typed ? `No match in this list for “${typed}”.` : 'No titles in this language.')
-            : `${results.length} ${results.length === 1 ? 'title' : 'titles'}`}
-        </p>
+        <p role="status" className="text-sm text-muted-foreground">{status}</p>
 
         {ready.length > 0 && (
           <section aria-labelledby="catalog-ready" className="space-y-2">
-            <h3 id="catalog-ready" className="font-semibold text-sm">Ready to read</h3>
+            <h3 id="catalog-ready" className="font-semibold text-sm">Ready in Clarity</h3>
             <ul className="space-y-2">{ready.map(r => <EditionCard key={r.editionId} record={r} onRead={onRead} />)}</ul>
           </section>
         )}
 
-        {elsewhere.length > 0 && (
+        {(elsewhere.length > 0 || discoveryOn) && (
           <section aria-labelledby="catalog-elsewhere" className="space-y-2">
-            <h3 id="catalog-elsewhere" className="font-semibold text-sm">On other sites</h3>
-            <ul className="space-y-2">{elsewhere.map(r => <EditionCard key={r.editionId} record={r} onRead={onRead} />)}</ul>
+            <h3 id="catalog-elsewhere" className="font-semibold text-sm">Other sources</h3>
+            {elsewhere.length > 0 && (
+              <ul className="space-y-2">{elsewhere.map(r => <EditionCard key={r.editionId} record={r} onRead={onRead} />)}</ul>
+            )}
+            {discoveryOn && discovery.status === 'idle' && (
+              <p className="text-sm text-muted-foreground">
+                “Search other sources” also looks through a list of Project Gutenberg titles
+                {meta ? ` (${meta.records.toLocaleString('en')} titles, list dated ${meta.importedAt})` : ''}. The search runs on this device. Those titles open on gutenberg.org, not in Clarity.
+              </p>
+            )}
+            {discovery.status === 'error' && (
+              <div role="alert" className="text-sm space-y-2">
+                <p>{DISCOVERY_PROBLEM_TEXT[discovery.problem]}</p>
+                <Button variant="outline" size="sm" className="min-h-11" onClick={() => void searchOtherSources()}>Try again</Button>
+              </div>
+            )}
+            {discovery.status === 'done' && discovery.total === 0 && (
+              <p className="text-sm">No title in the Project Gutenberg list (dated {discovery.importedAt}) matches these words. That list is not complete, so this does not mean no copy exists.</p>
+            )}
+            {discovery.status === 'done' && discovery.total > 0 && (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  From Project Gutenberg’s catalog list dated {discovery.importedAt}. Each eBook number is a separate edition. Clarity does not hold their text and has not reviewed them.
+                </p>
+                <ul className="space-y-2" aria-label="Project Gutenberg titles">
+                  {discovery.records.map(r => <DiscoveryCard key={r.providerId} record={r} />)}
+                </ul>
+                {discovery.total > discovery.records.length && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      Showing {discovery.records.length} of {discovery.total.toLocaleString('en')}. Add the author’s name to narrow the list.
+                    </p>
+                    <Button variant="outline" size="sm" className="min-h-11" disabled={discovery.loadingMore} onClick={() => void searchOtherSources(true)}>
+                      Show more
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
           </section>
         )}
 
         <section aria-labelledby="catalog-more" className="space-y-2 rounded-lg border border-border bg-muted/40 p-3">
           <h3 id="catalog-more" className="font-semibold text-sm">
-            {results.length === 0 ? 'Other ways to get this book' : 'Looking for something else?'}
+            {results.length === 0 && !otherCount ? 'Other ways to get this book' : 'Looking for something else?'}
           </h3>
           {typed && !safeQuery && (
             <p className="text-sm">Your search looks like a passage, file name or link, so it will not be sent. These links open each site’s front page.</p>
           )}
           <div className="flex flex-wrap gap-2">
             <OutLink href={worldCatUrl(safeQuery)}>Check a library</OutLink>
-            <OutLink href={BOOKSHARE_ELIGIBILITY_URL}>Accessible editions</OutLink>
+            <OutLink href={BOOKSHARE_URL}>Accessible editions</OutLink>
             <OutLink href={openLibraryUrl(safeQuery)}>Search Open Library</OutLink>
+            {webUrl && <OutLink href={webUrl}>Search the web (external, unverified)</OutLink>}
             <Button variant="outline" size="sm" className="min-h-11" onClick={onOpenOwnFile}>
               <FolderOpen aria-hidden="true" className="w-4 h-4 mr-1.5" />
               Open my own file
@@ -168,6 +294,9 @@ export function FindBook({ open, onOpenChange, onRead, onOpenOwnFile }: FindBook
           </div>
           <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1">
             <li>“Check a library” opens WorldCat{safeQuery ? ` and sends the title “${safeQuery}”` : ''}. It lists libraries that hold a title; it cannot tell you whether a copy is free to borrow.</li>
+            <li>“Search Open Library” opens openlibrary.org{safeQuery ? ` and sends only the title, author or ISBN you typed: “${safeQuery}”` : ''}. Nothing else from Clarity is sent. Clarity has not checked its results.</li>
+            <li>“Accessible editions” opens Bookshare, which explains who can use its accessible books. Nothing you typed is sent.</li>
+            {webUrl && <li>“Search the web” leaves Clarity for DuckDuckGo and sends only “{safeQuery}”. Web results are not checked by anyone, and finding a copy there does not show that it is legal to use.</li>}
           </ul>
         </section>
 

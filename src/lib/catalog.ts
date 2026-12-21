@@ -1,5 +1,6 @@
 import { TextChunk } from '@/types/reading';
 import { detectComplexity, extractKeywords } from '@/utils/textProcessor';
+import { fold } from '@/lib/discovery/normalize';
 
 /**
  * Local, hand-maintained book catalog. Nothing here is fetched at runtime.
@@ -161,7 +162,6 @@ export function editionChunks(editionId: string): TextChunk[] | null {
   }));
 }
 
-const fold = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /** An ISBN-10 or ISBN-13 with hyphens and spaces removed, or null. */
 export function asIsbn(query: string): string | null {
@@ -201,7 +201,7 @@ export function safeOutboundQuery(query: string): string | null {
   return q;
 }
 
-export const BOOKSHARE_ELIGIBILITY_URL = 'https://www.bookshare.org/help-and-learning-articles/who-qualifies-for-bookshare';
+export const BOOKSHARE_URL = 'https://www.bookshare.org/parents-and-students';
 
 export function worldCatUrl(query: string | null): string {
   const safe = query ? safeOutboundQuery(query) : null;
@@ -211,4 +211,10 @@ export function worldCatUrl(query: string | null): string {
 export function openLibraryUrl(query: string | null): string {
   const safe = query ? safeOutboundQuery(query) : null;
   return safe ? `https://openlibrary.org/search?q=${encodeURIComponent(safe)}` : 'https://openlibrary.org/';
+}
+
+/** A general web search for the typed title only. Nothing is added to the words the reader typed. */
+export function webSearchUrl(query: string | null): string | null {
+  const safe = query ? safeOutboundQuery(query) : null;
+  return safe ? `https://duckduckgo.com/?q=${encodeURIComponent(safe)}` : null;
 }

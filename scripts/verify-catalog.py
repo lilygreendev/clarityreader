@@ -29,7 +29,7 @@ async def main():
     await find.focus();await page.keyboard.press('Enter')
     dlg=page.get_by_role('dialog',name='Find a book');await expect(dlg).to_be_visible()
     search=dlg.get_by_role('searchbox',name='Title, author or ISBN');await expect(search).to_be_focused()
-    await expect(dlg.get_by_role('heading',name='Ready to read',exact=True)).to_be_visible()
+    await expect(dlg.get_by_role('heading',name='Ready in Clarity',exact=True)).to_be_visible()
     await expect(dlg.get_by_role('button',name=re.compile('^Read in Clarity'))).to_have_count(1)
     # external title stays external
     await page.keyboard.type('pride')
@@ -49,9 +49,9 @@ async def main():
     await expect(dlg).to_be_visible()
     # missing title has next steps
     await search.fill('Moby Dick')
-    await expect(dlg.get_by_role('status')).to_have_text('No match in this list for “Moby Dick”.')
+    await expect(dlg.get_by_role('status')).to_have_text('We couldn’t confirm a copy. Try another title, author or ISBN.')
     await expect(dlg.get_by_role('link',name=re.compile('^Check a library'))).to_have_attribute('href','https://search.worldcat.org/search?q=Moby%20Dick')
-    await expect(dlg.get_by_role('link',name=re.compile('^Accessible editions'))).to_have_attribute('href',re.compile('bookshare.org/.*who-qualifies'))
+    await expect(dlg.get_by_role('link',name=re.compile('^Accessible editions'))).to_have_attribute('href',re.compile('bookshare.org/parents-and-students$'))
     await expect(dlg.get_by_role('link',name=re.compile('^Search Open Library'))).to_have_attribute('href','https://openlibrary.org/search?q=Moby%20Dick')
     await expect(dlg.get_by_role('button',name='Open my own file',exact=True)).to_be_visible()
     await search.fill('my-private-notes.pdf')

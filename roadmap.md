@@ -14,3 +14,6 @@
 - [x] Regression-review fixes: safe storage, speech guards and messages, crash screen, on-device PDF/TXT reading, translation time limit with Try again, phone focus and touch targets, text resizing, contrast, Clear with Undo.
 - [ ] Signed-in check of AI text recognition for scanned PDFs (label and "Correct the text"); waits on a test account.
 - [x] Second error sweep: button and label contrast in all three themes, 44px controls on phones, named controls, visible paragraph tools on phones, short paragraphs and symbols kept, Word list markers, flashcards with keyboard, rename and delete confirmation for saved readings, focus return after prompts.
+- [x] Find a book: separate "Other sources" record type, offline Project Gutenberg metadata importer and index (built, tested, switched off), new labels and not-confirmed wording.
+- [ ] Turn the Project Gutenberg list on in preview (waits on the owner's answer).
+- [ ] In-app Open Library search with a service-wide request limit (waits on the owner's answer; plain link until then).
