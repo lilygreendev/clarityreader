@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { safeLocal, safeSession } from '@/lib/safeStorage';
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -226,8 +227,11 @@ const Index = () => {
 
   // A sample, file, link or cloud import: replaces the reader's text, and can be undone.
   const handleImport = useCallback((text: string, info?: { recognised?: boolean }) => {
-    const snap = latest.current;
-    const replaced = !snap.book && snap.currentText.trim() && snap.currentText !== text;
+    // While a book is open the reader's own text is the hidden draft, and that is what an import replaces.
+    const snap = latest.current.book
+      ? { ...latest.current, book: null, currentText: latest.current.draft, currentSession: null }
+      : latest.current;
+    const replaced = snap.currentText.trim() && snap.currentText !== text;
     // New text is not the saved reading that was open, so later notes must not be written into it.
     setCurrentSession(null);
     handleTextSubmit(text);
@@ -361,9 +365,12 @@ const Index = () => {
   }, [printRequest]);
 
   const handleOpenOwnFile = useCallback(() => {
-    setShowCatalog(false);
-    setShowSidebar(true);
-    setActiveTab("input");
+    // The panel must be open (and no longer inert) before its file picker is clicked.
+    flushSync(() => {
+      setShowCatalog(false);
+      setShowSidebar(true);
+      setActiveTab("input");
+    });
     document.getElementById("file-upload")?.click();
   }, []);
 

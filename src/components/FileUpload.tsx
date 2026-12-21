@@ -93,7 +93,10 @@ export function FileUpload({ onTextExtracted }: FileUploadProps) {
         try {
           local = await readPdfText(data.slice(0), stale);
         } catch (err) {
+          // Never fall back to uploading: a PDF that cannot be opened here is not known to be a scan.
           console.error('PDF could not be read on this device:', (err as Error)?.name);
+          if (stale()) return;
+          throw new Error('This PDF could not be opened. It may be damaged or password-protected, or the PDF reader could not load. Try again, or paste the text instead.');
         }
         if (stale()) return;
         if (!looksScanned(local)) {

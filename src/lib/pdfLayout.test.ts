@@ -28,6 +28,21 @@ describe('PDF reading order', () => {
     ]);
   });
 
+  test('a narrow 18pt gutter between justified columns still separates them', () => {
+    const wide = (text: string, x: number, y: number): PdfFragment => ({ text, x, y, width: 225, height: 10 });
+    const page = [0, 1, 2, 3].flatMap(i => [wide(`L${i}`, 72, 700 - 12 * i), wide(`R${i}`, 315, 700 - 12 * i)]);
+    expect(pageParagraphs(page, 612)).toEqual(['L0 L1 L2 L3', 'R0 R1 R2 R3']);
+  });
+
+  test('a wide gap inside one column does not split its line into paragraphs', () => {
+    const page: PdfFragment[] = [
+      line('Left one', 72, 700), line('Right one', 330, 700),
+      line('Left', 72, 688), line('two', 110, 688), line('Right two', 330, 688),
+      line('Left three', 72, 676), line('Right three', 330, 676),
+    ];
+    expect(pageParagraphs(page, 612)).toEqual(['Left one Left two Left three', 'Right one Right two Right three']);
+  });
+
   test('pieces of one line are joined without stray gaps', () => {
     const page: PdfFragment[] = [
       { text: 'Hel', x: 72, y: 700, width: 15, height: 10 },

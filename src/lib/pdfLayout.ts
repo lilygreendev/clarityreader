@@ -24,7 +24,10 @@ const median = (values: number[]) => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
-/** Groups fragments on one baseline, then splits a row wherever there is a wide horizontal gap. */
+/**
+ * Groups fragments on one baseline, then splits a row wherever the gap is wider than a word space.
+ * Column gutters can be as narrow as 18pt, so the split has to be well under that.
+ */
 function toRows(fragments: PdfFragment[]): Segment[][] {
   const usable = fragments.filter(f => f.text.trim() && f.height > 0);
   const sorted = [...usable].sort((a, b) => b.y - a.y || a.x - b.x);
@@ -40,7 +43,7 @@ function toRows(fragments: PdfFragment[]): Segment[][] {
     for (const f of row) {
       const last = segments[segments.length - 1];
       const gap = last ? f.x - last.right : 0;
-      if (last && gap <= Math.max(f.height * 2.5, 18)) {
+      if (last && gap <= Math.max(f.height, 10)) {
         const needsSpace = gap > f.height * 0.15 && !last.text.endsWith(' ') && !f.text.startsWith(' ');
         last.text += (needsSpace ? ' ' : '') + f.text;
         last.right = Math.max(last.right, f.x + f.width);
@@ -53,6 +56,11 @@ function toRows(fragments: PdfFragment[]): Segment[][] {
   });
 }
 
+/** Joins the pieces of one row that sit on the same side of a gutter (or the whole row) into one line. */
+const asLine = (segments: Segment[]): Segment => ({
+  ...segments[0], text: segments.map(s => s.text).join(' '), right: segments[segments.length - 1].right,
+});
+
 /** The x position of a column gutter, or null when the page is one column. */
 function findGutter(rows: Segment[][], pageWidth: number): number | null {
   const mids: number[] = [];
@@ -62,7 +70,12 @@ function findGutter(rows: Segment[][], pageWidth: number): number | null {
       if (mid > pageWidth * 0.25 && mid < pageWidth * 0.75) mids.push(mid);
     }
   }
-  return mids.length >= 3 ? median(mids) : null;
+  if (mids.length < 3) return null;
+  const gutter = median(mids);
+  // A real gutter is an empty strip: several rows have text on both sides and nothing across it.
+  const split = rows.filter(row =>
+    row.some(s => s.right <= gutter) && row.some(s => s.x >= gutter) && !row.some(s => s.x < gutter && s.right > gutter));
+  return split.length >= 3 ? gutter : null;
 }
 
 function joinParagraphs(lines: Segment[]): string[] {
@@ -91,18 +104,17 @@ export function pageParagraphs(fragments: PdfFragment[], pageWidth: number): str
   const rows = toRows(fragments);
   const gutter = findGutter(rows, pageWidth);
   if (gutter === null) {
-    return joinParagraphs(rows.map(row => ({
-      ...row[0], text: row.map(s => s.text).join(' '), right: row[row.length - 1].right,
-    })));
+    return joinParagraphs(rows.map(asLine));
   }
 
   const out: string[] = [];
   let band: Segment[][] = [];
   const flushBand = () => {
     if (!band.length) return;
-    const all = band.flat();
-    const left = all.filter(s => (s.x + s.right) / 2 < gutter);
-    const right = all.filter(s => (s.x + s.right) / 2 >= gutter);
+    const side = (keep: (s: Segment) => boolean) =>
+      band.map(row => row.filter(keep)).filter(parts => parts.length).map(asLine);
+    const left = side(s => (s.x + s.right) / 2 < gutter);
+    const right = side(s => (s.x + s.right) / 2 >= gutter);
     out.push(...joinParagraphs(left), ...joinParagraphs(right));
     band = [];
   };
@@ -112,7 +124,7 @@ export function pageParagraphs(fragments: PdfFragment[], pageWidth: number): str
     const crosses = row.some(s => s.x < gutter && s.right > gutter);
     if (crosses) {
       flushBand();
-      single.push({ ...row[0], text: row.map(s => s.text).join(' '), right: row[row.length - 1].right });
+      single.push(asLine(row));
     } else {
       flushSingle();
       band.push(row);
