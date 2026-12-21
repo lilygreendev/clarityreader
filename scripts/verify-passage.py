@@ -86,28 +86,14 @@ async def main():
                 await expect(page.locator(P(2))).to_be_in_viewport()
                 print("4 ok full text, p2 offset", await top_offset(page, 2))
 
-                # 5 find my place
-                await page.get_by_role("button", name="Find my place", exact=True).click()
-                box = page.get_by_label("A few words you remember from this text")
-                panel = page.get_by_role("region", name="Find my place")
-                await box.fill('EVERY   thursday,'); await box.press("Enter")
-                await expect(panel.get_by_role("status")).to_contain_text("Found in 2 places")
-                await expect(panel.get_by_role("button", name=re.compile("^Place"))).to_have_count(2)
-                await box.fill("page 12"); await box.press("Enter")
-                await expect(panel.get_by_role("status")).to_contain_text("Those words are not in this text. Try fewer words, or check that this is the same edition")
-                await box.fill('"does THAT thing'); await box.press("Enter")
-                await expect(panel.get_by_role("status")).to_have_text("Found in paragraph 3.")
-                await expect(page.locator(P(3))).to_be_focused()
-                stored = await page.evaluate("JSON.stringify({...localStorage,...sessionStorage})")
-                assert "does THAT" not in stored and "thursday" not in stored.lower(), stored
-                assert not external, external
-                await page.screenshot(path=str(OUT / f"find-{width}.png"))
-                await panel.get_by_role("button", name="Close").click()
-                print("5 ok find my place")
-
                 # 6 the paragraph stays put when layout changes
                 if width >= 768: await page.set_viewport_size({"width": width, "height": 560})
-                await page.locator(P(3)).evaluate("e=>e.scrollIntoView({block:'start'})")
+                await page.mouse.move(width // 2, 300)
+                for _ in range(30):
+                    if abs(await top_offset(page, 3)) <= 4: break
+                    await page.mouse.wheel(0, 120)
+                    await page.wait_for_timeout(60)
+                await page.wait_for_timeout(300)
                 before = await top_offset(page, 3)
                 await page.get_by_title("Increase font size").click(); await page.get_by_title("Increase font size").click()
                 await expect(page.locator(P(3))).to_be_in_viewport()
@@ -210,7 +196,7 @@ async def main():
                 assert await page.evaluate("localStorage.getItem('clearread-book-place')") is None
                 print("10 ok link precedence, resume offer, forget")
 
-                # 11 own text: find my place works, no share, draft survives a link visit
+                # 11 own text: no share, draft survives a link visit
                 await page.goto(BASE + "/", wait_until="domcontentloaded")
                 d = page.get_by_role("dialog"); await expect(d).to_be_visible(); await page.keyboard.press("Escape"); await expect(d).to_be_hidden()
                 if width < 768: await page.get_by_role("button", name="Expand sidebar").click()
@@ -218,7 +204,6 @@ async def main():
                 await expect(chunks).to_have_count(1)
                 if width < 768: await page.get_by_role("button", name="Collapse sidebar").click(force=True)
                 await expect(page.get_by_role("button", name="Share passage")).to_have_count(0)
-                await expect(page.get_by_role("button", name="Find my place", exact=True)).to_be_visible()
                 await page.goto(LINK, wait_until="domcontentloaded"); await expect(chunks).to_have_count(2)
                 await about.get_by_role("button", name="Back to my text", exact=True).click()
                 await expect(page).to_have_url(BASE + "/"); await expect(chunks).to_have_count(1)
@@ -244,25 +229,22 @@ async def main():
                 await expect(chunks).to_contain_text("EXTENSION SELECTION")
                 print("12 ok /read ignores text= and url=; front page still accepts them")
 
-                # 13 an old jump does not steal focus back when the text changes
-                two = DRAFT + "\n\n" + DRAFT.replace("Alpha", "Beta")
-                await page.evaluate("sessionStorage.setItem('clearread-draft', %s)" % json.dumps(two))
+                # 13 reopening a book starts at the top, not at an old jump
+                await page.evaluate("""localStorage.setItem('clearread-book-place', '{"empty-chair-en-v1":"p3"}')""")
+                await page.goto(BASE + "/read/empty-chair-en-v1", wait_until="domcontentloaded")
+                place = page.get_by_role("region", name="Remembered place")
+                await place.get_by_role("button", name="Go to paragraph 3").click()
+                await expect(page.locator(P(3))).to_be_focused()
                 await page.goto(BASE + "/", wait_until="domcontentloaded")
                 if await page.get_by_role("dialog").count():
                     await page.keyboard.press("Escape"); await expect(page.get_by_role("dialog")).to_have_count(0)
-                await expect(chunks).to_have_count(2)
-                await page.get_by_role("button", name="Find my place", exact=True).click()
-                await page.get_by_label("A few words you remember from this text").fill("Beta synthetic")
-                await page.get_by_role("button", name="Find", exact=True).click()
-                await page.wait_for_function("document.activeElement && document.activeElement.hasAttribute('data-paragraph-id')")
                 if width < 768: await page.get_by_role("button", name="Expand sidebar").click()
-                box = page.get_by_role("textbox", name="Reading text")
-                # typing into the first paragraph leaves the jumped-to paragraph untouched
-                await box.fill("Extra words. " + two)
-                await page.wait_for_timeout(900)
-                active = await page.evaluate("document.activeElement ? document.activeElement.getAttribute('aria-label') : null")
-                assert active == "Reading text", active
-                print("13 ok an old jump does not steal focus while typing")
+                await page.get_by_role("button", name="Find a book", exact=True).click()
+                await page.get_by_role("dialog", name="Find a book").get_by_role("button", name=re.compile("^Read in Clarity")).click()
+                await expect(chunks).to_have_count(4)
+                await expect(page.locator(P(3))).not_to_be_focused()
+                assert await page.evaluate("document.querySelector('.h-full.overflow-y-auto').scrollTop") == 0
+                print("13 ok reopening a book starts at the top")
 
                 print("doc width", await page.evaluate("document.documentElement.scrollWidth"), "PASS", width)
             except Exception:

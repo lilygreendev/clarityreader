@@ -26,7 +26,6 @@ import { ExportShare } from "@/components/ExportShare";
 import { CloudImport } from "@/components/CloudImport";
 import { FindBook } from "@/components/FindBook";
 import { EditionRecord, editionAllows, editionChunks, getEdition, loadEditionText } from "@/lib/catalog";
-import { FindMyPlace } from "@/components/FindMyPlace";
 import { SharePassage } from "@/components/SharePassage";
 import { PASSAGE_PROBLEM_TEXT, buildPassageLink, canSharePassage, forgetPlace, readPlace, resolvePassage, savePlace, startingParagraph } from "@/lib/passage";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
@@ -269,7 +268,6 @@ const Index = () => {
 
   const range = book ? passage : null;
   const shownChunks = useMemo(() => (range ? chunks.slice(range.fromIndex, range.toIndex + 1) : chunks), [chunks, range]);
-  const placeParagraphs = useMemo(() => shownChunks.map(c => ({ id: c.id, text: c.content })), [shownChunks]);
   const shareParagraphs = useMemo(() => (book && canSharePassage(book.editionId) ? loadEditionText(book.editionId) : null), [book]);
   const savedPlaceIndex = book && savedPlace ? chunks.findIndex(c => c.id === `${book.editionId}-${savedPlace}`) : -1;
 
@@ -717,11 +715,8 @@ const Index = () => {
                       </div>
                     </section>
                   )}
-                  {shownChunks.length > 0 && (
+                  {book && shareParagraphs && (
                     <div className="mb-4 flex flex-wrap gap-2">
-                      <FindMyPlace key={book?.editionId ?? "own-text"} paragraphs={placeParagraphs} firstNumber={(range?.fromIndex ?? 0) + 1} onGo={goToParagraph} />
-                      {book && shareParagraphs && (
-                        <>
                           <Button variant="outline" className="min-h-11" onClick={() => setShowShare(true)}>
                             <Share2 aria-hidden="true" className="w-4 h-4 mr-1.5" />
                             Share passage
@@ -730,8 +725,6 @@ const Index = () => {
                             <Printer aria-hidden="true" className="w-4 h-4 mr-1.5" />
                             Print
                           </Button>
-                        </>
-                      )}
                     </div>
                   )}
                   {!(link && link.ok === false) && <ReadingDisplay

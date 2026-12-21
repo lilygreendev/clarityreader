@@ -3,78 +3,13 @@ import {
 } from '@/lib/catalog';
 
 /**
- * Passage sharing and "Find my place".
+ * Passage sharing.
  *
  * A passage link names an approved catalog edition and two paragraph IDs and
  * nothing else. It never carries text, notes, queries or anything from a
  * pasted, uploaded, imported or saved document: those have no edition ID, so
  * no link can be built for them.
  */
-
-// ---------- Find my place ----------
-
-export interface PlaceMatch {
-  paragraphId: string;
-  paragraphIndex: number;
-  /** Offsets into the paragraph's original, untouched text. */
-  start: number;
-  end: number;
-  /** Original text around the match, punctuation and line breaks intact. */
-  before: string;
-  match: string;
-  after: string;
-}
-
-const DOUBLE_QUOTES = '\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB';
-const SINGLE_QUOTES = '\u2018\u2019\u201A\u201B\u2032\u0060\u00B4';
-
-/** Folded copy for matching only, with each folded character mapped back to its original index. */
-export function foldForMatch(text: string): { folded: string; map: number[] } {
-  let folded = '';
-  const map: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (/\s/.test(ch)) {
-      if (folded.length && folded[folded.length - 1] !== ' ') { folded += ' '; map.push(i); }
-      continue;
-    }
-    const out = DOUBLE_QUOTES.includes(ch) ? '"' : SINGLE_QUOTES.includes(ch) ? "'" : ch.toLowerCase();
-    for (const c of out) { folded += c; map.push(i); }
-  }
-  return { folded, map };
-}
-
-export const MIN_PLACE_QUERY = 3;
-const SNIPPET_CONTEXT = 40;
-
-/**
- * Every place the typed words occur, in reading order. Matching ignores case,
- * runs of whitespace and straight versus curly quotes; nothing else is
- * loosened, so an empty result means the words are not in this text.
- */
-export function findPlace(paragraphs: EditionParagraph[], query: string): PlaceMatch[] {
-  const needle = foldForMatch(query).folded.trim();
-  if (needle.replace(/ /g, '').length < MIN_PLACE_QUERY) return [];
-  const out: PlaceMatch[] = [];
-  paragraphs.forEach((p, paragraphIndex) => {
-    const { folded, map } = foldForMatch(p.text);
-    let at = folded.indexOf(needle);
-    while (at !== -1) {
-      const start = map[at];
-      const end = map[at + needle.length - 1] + 1;
-      const from = Math.max(0, start - SNIPPET_CONTEXT);
-      const to = Math.min(p.text.length, end + SNIPPET_CONTEXT);
-      out.push({
-        paragraphId: p.id, paragraphIndex, start, end,
-        before: (from > 0 ? '…' : '') + p.text.slice(from, start),
-        match: p.text.slice(start, end),
-        after: p.text.slice(end, to) + (to < p.text.length ? '…' : ''),
-      });
-      at = folded.indexOf(needle, at + needle.length);
-    }
-  });
-  return out;
-}
 
 // ---------- Passage links ----------
 

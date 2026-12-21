@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test';
 import { EditionRecord } from './catalog';
 import {
-  CANONICAL_ORIGIN, buildPassageLink, canSharePassage, findPlace, foldForMatch, forgetPlace, keepForParagraphs,
+  CANONICAL_ORIGIN, buildPassageLink, canSharePassage, forgetPlace, keepForParagraphs,
   passageOrigin, readPlace, resolvePassage, savePlace, startingParagraph,
 } from './passage';
 
@@ -15,39 +15,6 @@ const memoryStore = () => {
   const data: Record<string, string> = {};
   return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v; }, removeItem: (k: string) => { delete data[k]; } };
 };
-
-describe('find my place', () => {
-  const doc = [
-    { id: 'a', text: 'Every Thursday, June took a picture.\nEvery   Thursday, the players dragged a chair.' },
-    { id: 'b', text: '“Who are you saving that seat for?” she asked. It wasn’t clear.' },
-  ];
-  test('ignores case, spacing and quote style, and reports original offsets', () => {
-    const [m] = findPlace(doc, '"WHO are   you saving');
-    expect(m.paragraphId).toBe('b');
-    expect(doc[1].text.slice(m.start, m.end)).toBe('“Who are you saving');
-    expect(m.match).toBe('“Who are you saving');
-    const [apostrophe] = findPlace(doc, "wasn't clear");
-    expect(apostrophe.match).toBe('wasn’t clear');
-  });
-  test('a repeated phrase returns every place, with the original line break kept', () => {
-    const hits = findPlace(doc, 'every thursday,');
-    expect(hits.map(h => [h.paragraphId, h.start])).toEqual([['a', 0], ['a', 37]]);
-    expect(hits[1].match).toBe('Every   Thursday,');
-    expect(hits[0].after).toContain('\n');
-  });
-  test('never invents a match', () => {
-    expect(findPlace(doc, 'every friday')).toEqual([]);
-    expect(findPlace(doc, 'page 12')).toEqual([]);
-    expect(findPlace(doc, 'Thursdays')).toEqual([]);
-    expect(findPlace(doc, ' a ')).toEqual([]);
-    expect(findPlace(doc, '')).toEqual([]);
-  });
-  test('the folded copy maps every character back to the original', () => {
-    const { folded, map } = foldForMatch('A  “B”\n c');
-    expect(folded).toBe('a "b" c');
-    expect(map).toEqual([0, 1, 3, 4, 5, 6, 8]);
-  });
-});
 
 describe('passage links', () => {
   test('the example link is built from IDs only', () => {
